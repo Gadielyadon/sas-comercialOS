@@ -63,7 +63,7 @@ async function iniciarServidor() {
       const r = await fetch(base + url, { method: metodo, redirect: 'manual',
         headers: headers({ 'Content-Type': 'application/json' }), body: JSON.stringify(body) });
       let data = null; try { data = await r.json(); } catch (_) {}
-      return { status: r.status, data };
+      return { status: r.status, data, location: r.headers.get('location') };
     },
     post(url, body)  { return this.enviar('POST', url, body); },
     put(url, body)   { return this.enviar('PUT', url, body); },

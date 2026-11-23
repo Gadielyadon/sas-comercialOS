@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Gastos' }) %>
+<script src="/js/axui.js"></script>
 
 <% const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre']; %>
 <% const fmt = n => '$' + Number(n||0).toLocaleString('es-AR', {minimumFractionDigits:2}); %>
@@ -841,24 +842,24 @@ async function confirmarPago() {
         pagar_todo: pagarTodo,   // ← el service decide si cierra el mes anterior
       }),
     });
-    if (!r.ok) { const d = await r.json(); alert(d.error || 'Error'); return; }
+    if (!r.ok) { const d = await r.json(); axAlert(d.error || 'Error'); return; }
     cerrarModalPago();
     location.reload();
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 // ── Marcar pendiente ───────────────────────────────────────────
 async function marcarPendiente(gastoId, mes, anio) {
-  if (!confirm('¿Marcar como pendiente?')) return;
+  if (!(await axConfirm('¿Marcar como pendiente?', {title:'Marcar',okText:'Marcar',danger:false}))) return;
   try {
     const r = await fetch(`/gastos/api/recurrentes/${gastoId}/pagar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mes, anio, pagado: false }),
     });
-    if (!r.ok) { const d = await r.json(); alert(d.error || 'Error'); return; }
+    if (!r.ok) { const d = await r.json(); axAlert(d.error || 'Error'); return; }
     location.reload();
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 // ── Editar monto ───────────────────────────────────────────────
@@ -877,17 +878,17 @@ async function confirmarMonto() {
   const mes   = document.getElementById('montoMes').value;
   const anio  = document.getElementById('montoAnio').value;
   const monto = parseFloat(document.getElementById('montoValor').value);
-  if (isNaN(monto) || monto < 0) { alert('Monto inválido'); return; }
+  if (isNaN(monto) || monto < 0) { axAlert('Monto inválido'); return; }
   try {
     const r = await fetch(`/gastos/api/recurrentes/${id}/pagar`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mes: Number(mes), anio: Number(anio), pagado: false, monto_real: monto }),
     });
-    if (!r.ok) { const d = await r.json(); alert(d.error || 'Error'); return; }
+    if (!r.ok) { const d = await r.json(); axAlert(d.error || 'Error'); return; }
     cerrarModalMonto();
     location.reload();
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 // ── Nuevo / editar gasto fijo ──────────────────────────────────
@@ -1078,21 +1079,21 @@ async function pgConfirmar() {
 }
 
 async function pgEliminar(pagoId) {
-  if (!confirm('¿Eliminar este pago?')) return;
+  if (!(await axConfirm('¿Eliminar este pago?', {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   try {
     await fetch('/gastos/api/pago/' + pagoId, { method: 'DELETE' });
     await pgCargar();
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 // ── Eliminar gasto fijo ────────────────────────────────────────
 async function eliminarGastoFijo(id, nombre) {
-  if (!confirm('¿Dar de baja el gasto "' + nombre + '"? Deja de generarse a partir de este mes (inclusive). Los meses anteriores ya cargados no se modifican.')) return;
+  if (!(await axConfirm('¿Dar de baja el gasto "' + nombre + '"? Deja de generarse a partir de este mes (inclusive). Los meses anteriores ya cargados no se modifican.', {title:'Dar de baja',okText:'Dar de baja',danger:true}))) return;
   try {
     const r = await fetch(`/gastos/api/gasto/${id}?mes=${_MES}&anio=${_ANIO}`, { method: 'DELETE' });
-    if (!r.ok) { const e = await r.json().catch(()=>({})); alert(e.error || 'Error al eliminar'); return; }
+    if (!r.ok) { const e = await r.json().catch(()=>({})); axAlert(e.error || 'Error al eliminar'); return; }
     location.reload();
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 // ── CSS filtros rápidos ────────────────────────────────────────
@@ -1152,7 +1153,7 @@ async function buscarGastos() {
   var desde = document.getElementById('filtroDesde').value;
   var hasta  = document.getElementById('filtroHasta').value;
   var q      = document.getElementById('filtroQ').value.trim();
-  if (!desde && !hasta && !q) { alert('Ingresá al menos una fecha o término'); return; }
+  if (!desde && !hasta && !q) { axAlert('Ingresá al menos una fecha o término'); return; }
   var params = new URLSearchParams();
   if (desde) params.set('desde', desde);
   if (hasta)  params.set('hasta',  hasta);
@@ -1160,7 +1161,7 @@ async function buscarGastos() {
   try {
     var r = await fetch('/gastos/api/buscar?' + params.toString());
     var d = await r.json();
-    if (!r.ok) { alert(d.error || 'Error'); return; }
+    if (!r.ok) { axAlert(d.error || 'Error'); return; }
     // KPIs
     var kpis = document.getElementById('buscarKpis');
     kpis.style.display = 'grid';
@@ -1214,16 +1215,16 @@ async function buscarGastos() {
         '<td style="padding:8px 12px;text-align:center;"><button onclick="eliminarGastoBuscador('+g.id+')" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size: 16px;padding:3px;" title="Eliminar"><i class="bi bi-trash3"></i></button></td>' +
         '</tr>';
     }).join('');
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 async function eliminarGastoBuscador(id) {
-  if (!confirm('¿Eliminar este gasto?')) return;
+  if (!(await axConfirm('¿Eliminar este gasto?', {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   try {
     const r = await fetch('/gastos/api/gasto/' + id, { method: 'DELETE' });
-    if (!r.ok) { const e = await r.json().catch(()=>({})); alert(e.error||'Error'); return; }
+    if (!r.ok) { const e = await r.json().catch(()=>({})); axAlert(e.error||'Error'); return; }
     buscarGastos(); // recargar resultados
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 
 document.addEventListener('keydown', e => {
@@ -1249,7 +1250,7 @@ function cerrarModalImprimir() {
 function confirmarImprimir() {
   const mes  = document.getElementById('imprimirMes').value;
   const anio = document.getElementById('imprimirAnio').value;
-  if (!anio || isNaN(Number(anio))) { alert('Año inválido'); return; }
+  if (!anio || isNaN(Number(anio))) { axAlert('Año inválido'); return; }
   cerrarModalImprimir();
   window.open(`/gastos/resumen?mes=${mes}&anio=${anio}`, '_blank');
 }
@@ -1285,12 +1286,12 @@ async function guardarCategoria() {
 }
 
 async function eliminarCategoria(id) {
-  if (!confirm('¿Eliminar esta categoría? Los gastos que la usen quedarán sin categoría.')) return;
+  if (!(await axConfirm('¿Eliminar esta categoría? Los gastos que la usen quedarán sin categoría.', {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   try {
     const r = await fetch(`/gastos/api/categorias/${id}`, { method: 'DELETE' });
-    if (!r.ok) { alert('Error al eliminar'); return; }
+    if (!r.ok) { axAlert('Error al eliminar'); return; }
     const row = document.getElementById(`cat-row-${id}`);
     if (row) row.remove();
-  } catch(e) { alert('Error de conexión'); }
+  } catch(e) { axAlert('Error de conexión'); }
 }
 </script>

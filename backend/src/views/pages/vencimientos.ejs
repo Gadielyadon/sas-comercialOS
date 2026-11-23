@@ -38,6 +38,7 @@
     <%- include('../partials/header', { module: 'Vencimientos', user }) %>
 
     <div class="page-body">
+      <%- include('../partials/inv_tabs', { active: 'vencimientos' }) %>
 
       <div class="vc-cards" id="vcCards">
         <div class="vc-card" data-f="vencidos" onclick="filtrar('vencidos')"><div class="vc-card-l">Ya vencidos</div><div class="vc-card-v vc-rojo" id="cVencidos">-</div><div class="vc-card-s" id="sVencidos"></div></div>
@@ -273,13 +274,13 @@ async function guardarEdicion() {
 async function darDeBaja(id) {
   const l = (_datos.lotes || []).find(x => x.id === id); if (!l) return;
   const vencido = l.dias < 0;
-  if (!confirm(`${vencido ? 'Dar de baja' : 'Tirar'} ${num(l.cantidad)} u. de "${l.name || l.sku}"?\n\nSe descuentan del stock como merma (${peso(l.valor)} a precio de venta).`)) return;
+  if (!(await axConfirm(`${num(l.cantidad)} u. de "${l.name || l.sku}" se descuentan del stock como merma (${peso(l.valor)} a precio de venta).`, { title: vencido ? 'Dar de baja' : 'Tirar producto', okText: vencido ? 'Dar de baja' : 'Tirar', danger: true }))) return;
   const r = await fetch('/vencimientos/api/lotes/' + id + '/baja', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ motivo: vencido ? 'Vencido' : 'Descartado antes de vencer' })
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) { alert(d.error || 'No se pudo dar de baja'); return; }
+  if (!r.ok) { axAlert(d.error || 'No se pudo dar de baja'); return; }
   cargar();
 }
 

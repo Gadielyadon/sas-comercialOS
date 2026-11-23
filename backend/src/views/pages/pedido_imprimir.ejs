@@ -7,7 +7,7 @@
   <style>
     * { box-sizing: border-box; }
     body { font-family: 'Arial', 'Helvetica Neue', sans-serif; color: #111; font-size: 15px; line-height: 1.5; margin: 0; padding: 24px; background: #f3f4f6; }
-    .doc { max-width: 800px; margin: 0 auto; background: #fff; padding: 32px 40px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+    .doc { max-width: 800px; margin: 0 auto; background: #fff; padding: 32px 40px; border-radius: 8px; box-shadow: 0 2px 12px rgba(0,0,0,.08); display: flex; flex-direction: column; min-height: 1000px; }
     .afip-header { display: grid; grid-template-columns: 1fr auto; gap: 0; border: 1.5px solid #333; margin-bottom: 18px; }
     .afip-col-empresa { padding: 16px 18px; border-right: 1.5px solid #333; }
     .afip-col-doc { padding: 16px 18px; text-align: right; min-width: 180px; }
@@ -30,12 +30,16 @@
     td { padding: 8px 10px; border-bottom: 1px solid #eee; font-size: 14px; }
     .badge-recibido { font-size: 11.5px; background: #d1fae5; color: #059669; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
     .badge-manual { font-size: 11.5px; background: #fef3c7; color: #d97706; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
-    .notas { font-size: 13.5px; color: #555; background: #f9fafb; padding: 10px 14px; border-radius: 6px; border-left: 3px solid #ddd; margin-top: 8px; }
+    .notas { font-size: 13.5px; color: #555; background: #f9fafb; padding: 10px 14px; border-radius: 6px; border-left: 3px solid #ddd; margin-top: auto; }
+    .notas-wrap { margin-top: auto; padding-top: 24px; }
     .toolbar { max-width: 800px; margin: 0 auto 14px; display: flex; justify-content: flex-end; }
     .btn-print { padding: 10px 20px; background: #4f46e5; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: 700; cursor: pointer; }
+    @page { size: A4; margin: 12mm; }
+    tr { page-break-inside: avoid; break-inside: avoid; }
+    thead { display: table-header-group; }
     @media print {
       body { background: #fff; padding: 0; }
-      .doc { box-shadow: none; padding: 0; max-width: 100%; }
+      .doc { box-shadow: none; padding: 0; max-width: 100%; min-height: 271mm; border-radius: 0; }
       .toolbar { display: none; }
     }
     .col-costo { display: none; }
@@ -64,7 +68,11 @@
         <div class="emp-dato">
           <% if (config && config.empresa_direccion) { %><div><%= config.empresa_direccion %></div><% } %>
           <% if (config && config.empresa_telefono)  { %><div>Tel: <%= config.empresa_telefono %></div><% } %>
-          <% if (config && config.afip_cuit)         { %><div>CUIT: <%= config.afip_cuit %></div><% } %>
+          <% const _afipOn = String(config && config.facturacion_habilitada) === '1';
+             const _cuit = _afipOn ? ((config && config.afip_cuit) || (config && config.empresa_cuit) || '') : ((config && config.empresa_cuit) || (config && config.afip_cuit) || ''); %>
+          <% if (config && config.empresa_email)     { %><div><%= config.empresa_email %></div><% } %>
+          <% if (config && config.empresa_cond_iva)  { %><div><%= config.empresa_cond_iva %></div><% } %>
+          <% if (_cuit)                              { %><div>CUIT: <%= _cuit %></div><% } %>
         </div>
       </div>
       <div class="afip-col-doc">
@@ -124,7 +132,7 @@
     </table>
 
     <% if (pedido.notas) { %>
-    <div class="notas">📝 <%= pedido.notas %></div>
+    <div class="notas-wrap"><div class="notas" style="margin-top:0;">📝 <%= pedido.notas %></div></div>
     <% } %>
   </div>
 

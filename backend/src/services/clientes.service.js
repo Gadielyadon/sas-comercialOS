@@ -166,6 +166,63 @@ function registrarCargo(clienteId, monto, descripcion = 'Cargo', saleId = null) 
 //  • metodo: con qué pagó ('Efectivo' por defecto). Se guarda para poder rendir cuentas.
 //  • Si pagó en EFECTIVO y hay caja abierta, el efectivo entra a la caja (así el cierre cuadra).
 //  • Devuelve el cliente actualizado + { caja_ingreso, movimiento_id }.
+// ─────────────────────────────────────────────────────────────
+// Cobranzas: antigüedad de la deuda, último pago y totales (para la pantalla de Clientes)
+// La deuda actual se arma con los cargos MÁS NUEVOS hasta completar el saldo
+// (equivale a imputar los pagos a las deudas más viejas primero).
+// ─────────────────────────────────────────────────────────────
+function getResumenCobranza() {
+  const hoy = new Date();
+  const hoy0 = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const fecha = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
+  const dias = s => { const d = fecha(s); return d ? Math.max(0, Math.round((hoy0 - d) / 86400000)) : null; };
+  const r2 = n => Math.round(n * 100) / 100;
+  const porCliente = {};
+  const k = { total_adeudado: 0, clientes_deudores: 0, vencida30: 0, clientes_vencida30: 0, vencida60: 0, clientes_vencida60: 0,
+              a_favor: 0, clientes_a_favor: 0, cobrado_mes: 0, cobros_mes: 0 };
+
+  const deudores = all(`SELECT id, saldo FROM clientes WHERE saldo > 0.005 AND id <> 1`);
+  if (deudores.length) {
+    const cargos = {};
+    all(`SELECT cliente_id, monto, created_at FROM clientes_movimientos
+          WHERE tipo = 'cargo' AND cliente_id IN (SELECT id FROM clientes WHERE saldo > 0.005 AND id <> 1)
+          ORDER BY cliente_id, id DESC`).forEach(m => { (cargos[m.cliente_id] = cargos[m.cliente_id] || []).push(m); });
+    deudores.forEach(cl => {
+      let resto = cl.saldo, masVieja = null, v30 = 0, v60 = 0;
+      for (const m of (cargos[cl.id] || [])) {
+        if (resto <= 0.005) break;
+        const toma = Math.min(m.monto, resto); resto -= toma;
+        masVieja = m.created_at;
+        const d = dias(m.created_at);
+        if (d != null && d > 30) v30 += toma;
+        if (d != null && d > 60) v60 += toma;
+      }
+      porCliente[cl.id] = { dias: masVieja ? dias(masVieja) : null, desde: masVieja };
+      k.total_adeudado += cl.saldo; k.clientes_deudores++;
+      if (v30 > 0.005) { k.vencida30 += v30; k.clientes_vencida30++; }
+      if (v60 > 0.005) { k.vencida60 += v60; k.clientes_vencida60++; }
+    });
+  }
+
+  // Último pago real de cada cliente (las anulaciones de deuda no cuentan como pago)
+  all(`SELECT cliente_id, monto, metodo, created_at FROM clientes_movimientos
+        WHERE id IN (SELECT MAX(id) FROM clientes_movimientos
+                      WHERE tipo = 'pago' AND LOWER(COALESCE(metodo, '')) <> 'anulacion' GROUP BY cliente_id)`)
+    .forEach(p => {
+      const o = porCliente[p.cliente_id] = porCliente[p.cliente_id] || {};
+      o.ultimo_pago = { fecha: p.created_at, dias: dias(p.created_at), monto: p.monto, metodo: p.metodo || '' };
+    });
+
+  const fav = get(`SELECT COUNT(*) n, COALESCE(SUM(-saldo), 0) t FROM clientes WHERE saldo < -0.005`);
+  k.a_favor = fav.t; k.clientes_a_favor = fav.n;
+  const mes = `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}-01`;
+  const cob = get(`SELECT COUNT(*) n, COALESCE(SUM(monto), 0) t FROM clientes_movimientos
+                    WHERE tipo = 'pago' AND LOWER(COALESCE(metodo, '')) <> 'anulacion' AND created_at >= ?`, [mes]);
+  k.cobrado_mes = cob.t; k.cobros_mes = cob.n;
+  Object.keys(k).forEach(x => { if (typeof k[x] === 'number') k[x] = r2(k[x]); });
+  return { porCliente, kpis: k };
+}
+
 function registrarPago(clienteId, monto, descripcion = 'Pago', opts = {}) {
   const importe = Number(monto);
   if (!Number.isFinite(importe) || importe <= 0) throw new Error('Monto inválido');
@@ -195,7 +252,8 @@ function registrarPago(clienteId, monto, descripcion = 'Pago', opts = {}) {
       const caja = require('./caja.service');
       const ing = caja.registrarIngreso(
         opts.sucursal_id || 1, importe,
-        `Cobro de cuenta corriente — ${c.nombre}`
+        `Cobro de cuenta corriente — ${c.nombre}`,
+        { categoria: 'cobro_deuda', origen: 'cliente_pago', origen_id: movId, usuario: opts.usuario || null }
       );
       cajaIngreso = !!ing.ok;
     }
@@ -266,6 +324,7 @@ function getEstadisticasCliente(clienteId) {
 }
 
 module.exports = {
+  getResumenCobranza,
   initClientesSchema, list, search, findById,
   create, update, remove,
   getMovimientos, registrarCargo, registrarPago,

@@ -1027,6 +1027,38 @@ router.get('/historial.xlsx', (req, res) => {
   }
 });
 
+// GET /api/sidebar/contadores — números chicos para las opciones del menú (vencimientos, stock).
+// También hace de "latido": si no responde, el sidebar avisa que no hay conexión con el servidor.
+// Cache corto por sucursal; ?fresh=1 lo saltea (lo usan las pantallas después de guardar algo).
+const _sbCont = new Map();   // sucursal_id → { at, data }
+router.get('/sidebar/contadores', (req, res) => {
+  try {
+    const suc = Number(res.locals.sucursal_id) || 1;
+    const hit = _sbCont.get(suc);
+    if (!req.query.fresh && hit && (Date.now() - hit.at) < 20000) return res.json(hit.data);
+    const { get: dbGet } = require('../db');
+    const data = { vencidos: 0, proximos7: 0, sin_stock: 0, stock_bajo: 0 };
+    try {
+      const v = require('../services/lotes.service').resumenCorto(suc);
+      data.vencidos = Number(v.vencidos) || 0;
+      data.proximos7 = Number(v.proximos7) || 0;
+    } catch (e) {}
+    try {
+      // Mismos criterios que las notificaciones de la campanita (no pesables, con control de stock)
+      const r = dbGet(`
+        SELECT SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END) AS sin,
+               SUM(CASE WHEN stock > 0 AND stock <= 3 THEN 1 ELSE 0 END) AS bajo
+        FROM products
+        WHERE pesable = 0 AND COALESCE(venta_sin_stock,0) = 0
+      `);
+      data.sin_stock = Number(r && r.sin) || 0;
+      data.stock_bajo = Number(r && r.bajo) || 0;
+    } catch (e) {}
+    _sbCont.set(suc, { at: Date.now(), data });
+    res.json(data);
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // GET /api/notificaciones — chequea stock bajo, pedidos urgentes, recordatorios
 // Cache de 30s para no sobrecargar la DB en cada poll del cliente
 // Algunas notificaciones (como las de copias de seguridad) son solo para administradores.

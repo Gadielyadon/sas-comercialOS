@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: title }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   .page-body { padding: 0; max-width: 100%; }
@@ -833,7 +834,7 @@ async function guardarNuevoCatalogoItem() {
     document.getElementById('catNuevoDesc').value = '';
     document.getElementById('catNuevoNombre').focus();
   } catch (e) {
-    alert(e.message || 'Error al guardar en el catálogo');
+    axAlert(e.message || 'Error al guardar en el catálogo');
   }
 }
 
@@ -875,12 +876,12 @@ async function guardarEditCat() {
     renderCatalogo();
     cerrarModalCat();
   } catch (e) {
-    alert(e.message || 'Error al actualizar');
+    axAlert(e.message || 'Error al actualizar');
   }
 }
 
 async function eliminarCatItem(id, nombre) {
-  if (!confirm(`¿Eliminar "${nombre}" del catálogo?`)) return;
+  if (!(await axConfirm(`¿Eliminar "${nombre}" del catálogo?`, {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
 
   try {
     const r = await fetch(`/presupuestos/api/catalogo/${id}`, { method: 'DELETE' });
@@ -890,7 +891,7 @@ async function eliminarCatItem(id, nombre) {
     CATALOGO = CATALOGO.filter(c => c.id !== id);
     renderCatalogo();
   } catch (e) {
-    alert(e.message || 'Error al eliminar');
+    axAlert(e.message || 'Error al eliminar');
   }
 }
 
@@ -1191,7 +1192,7 @@ function toggleDescuento() { toggleDescPopup(); }
 document.getElementById('formPpto').addEventListener('submit', function(e) {
   if (!items.length) {
     e.preventDefault();
-    alert('Agregá al menos un ítem al presupuesto.');
+    axAlert('Agregá al menos un ítem al presupuesto.');
     return;
   }
   calcularTotales(); // refresca hidden de descuento/recargo antes de enviar

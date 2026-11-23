@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Sucursales' }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   .main-content { margin-left: var(--sidebar-width); padding-top: var(--header-height); min-height: 100vh; }
@@ -221,7 +222,7 @@ async function guardarSucursal() {
   const nombre   = document.getElementById('sucNombre').value.trim();
   const direccion = document.getElementById('sucDireccion').value.trim();
   const telefono  = document.getElementById('sucTelefono').value.trim();
-  if (!nombre) { alert('El nombre es obligatorio'); return; }
+  if (!nombre) { axAlert('El nombre es obligatorio'); return; }
 
   const method = id ? 'PUT' : 'POST';
   const url    = id ? `/api/sucursales/${id}` : '/api/sucursales';
@@ -231,14 +232,14 @@ async function guardarSucursal() {
     body: JSON.stringify({ nombre, direccion: direccion||null, telefono: telefono||null })
   });
   if (r.ok) { cerrarModal(); location.reload(); }
-  else { const e = await r.json(); alert(e.error || 'Error al guardar'); }
+  else { const e = await r.json(); axAlert(e.error || 'Error al guardar'); }
 }
 
 async function eliminarSucursal(id, nombre) {
-  if (!confirm(`¿Eliminar "${nombre}"?\n\nLos productos, ventas y cajas de esta sucursal se reasignarán a Casa Central.`)) return;
+  if (!(await axConfirm(`¿Eliminar "${nombre}"?\n\nLos productos, ventas y cajas de esta sucursal se reasignarán a Casa Central.`, {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   const r = await fetch(`/api/sucursales/${id}`, { method: 'DELETE' });
   if (r.ok) location.reload();
-  else { const e = await r.json(); alert(e.error || 'Error al eliminar'); }
+  else { const e = await r.json(); axAlert(e.error || 'Error al eliminar'); }
 }
 
 document.addEventListener('keydown', e => {

@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Proveedores' }) %>
+<script src="/js/axui.js"></script>
 <style>
 .filtro-chip { padding:5px 12px;border-radius:6px;border:none;background:transparent;color:var(--text-secondary);font-size: 14px;font-weight:600;cursor:pointer;transition:all .15s;font-family:var(--font-body); }
 .filtro-chip:hover { background:var(--bg-body);color:var(--text-primary); }
@@ -634,18 +635,18 @@ function abrirEditar(p){
 function cerrarModal(){ document.getElementById('modalProv').classList.remove('open'); }
 async function guardar(){
   const nombre=document.getElementById('p_nombre').value.trim();
-  if(!nombre){alert('El nombre es obligatorio');return;}
+  if(!nombre){axAlert('El nombre es obligatorio');return;}
   const body={nombre,cuit:document.getElementById('p_cuit').value.trim(),rubro:document.getElementById('p_rubro').value.trim(),
     telefono:document.getElementById('p_telefono').value.trim(),email:document.getElementById('p_email').value.trim(),
     notas:document.getElementById('p_notas').value.trim()};
   const url=_editId?`/proveedores/api/${_editId}`:'/proveedores/api';
   const method=_editId?'PUT':'POST';
   const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  if(!r.ok){const e=await r.json().catch(()=>({}));alert(e.error||'Error');return;}
+  if(!r.ok){const e=await r.json().catch(()=>({}));axAlert(e.error||'Error');return;}
   location.reload();
 }
 async function eliminar(id){
-  if(!confirm('¿Eliminar proveedor y todo su historial?'))return;
+  if(!(await axConfirm('¿Eliminar proveedor y todo su historial?', {title:'Eliminar',okText:'Eliminar',danger:true})))return;
   await fetch(`/proveedores/api/${id}`,{method:'DELETE'});
   location.reload();
 }
@@ -662,10 +663,10 @@ function abrirFactura(id,nombre){
 }
 async function confirmarFactura(){
   const monto=parseFloat(document.getElementById('f_monto').value.replace(/\./g,'').replace(',','.'));
-  if(!monto||monto<=0){alert('Ingresá un monto válido');return;}
+  if(!monto||monto<=0){axAlert('Ingresá un monto válido');return;}
   const r=await fetch(`/proveedores/api/${_factId}/factura`,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({monto,nro_factura:document.getElementById('f_nro').value.trim(),descripcion:document.getElementById('f_desc').value.trim()||'Factura'})});
-  if(!r.ok){const e=await r.json().catch(()=>({}));alert(e.error||'Error');return;}
+  if(!r.ok){const e=await r.json().catch(()=>({}));axAlert(e.error||'Error');return;}
   document.getElementById('modalFactura').classList.remove('open');
   location.reload();
 }
@@ -693,10 +694,10 @@ function calcResto(){
 }
 async function confirmarPago(){
   const monto=parseFloat(document.getElementById('pp_monto').value.replace(/\./g,'').replace(',','.'));
-  if(!monto||monto<=0){alert('Ingresá un monto válido');return;}
+  if(!monto||monto<=0){axAlert('Ingresá un monto válido');return;}
   const r=await fetch(`/proveedores/api/${_pagoId}/pago`,{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({monto,descripcion:document.getElementById('pp_desc').value.trim()||'Pago'})});
-  if(!r.ok){const e=await r.json().catch(()=>({}));alert(e.error||'Error');return;}
+  if(!r.ok){const e=await r.json().catch(()=>({}));axAlert(e.error||'Error');return;}
   document.getElementById('modalPagoP').classList.remove('open');
   location.reload();
 }

@@ -138,9 +138,10 @@
   /* ───────── Estilos (usa las variables del sistema: claro/oscuro) ───────── */
   var css = '' +
     '#axAyuda,#axAyuda *{box-sizing:border-box;font-family:var(--font-body,system-ui,sans-serif)}' +
-    '#axaBtn{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:1040;height:52px;min-width:52px;padding:0 18px 0 16px;border:none;border-radius:26px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff;font-size:15px;font-weight:700;background:linear-gradient(135deg,var(--color-primary,#1B4FD8),#6366f1);box-shadow:0 8px 24px rgba(27,79,216,.35);transition:transform .15s,box-shadow .15s}' +
-    '#axaBtn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(27,79,216,.42)}' +
-    '#axaBtn i{font-size:20px;line-height:1}' +
+    '#axaBtn.axa-float{position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:1040;width:44px;height:44px;padding:0;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;font-weight:700;background:linear-gradient(135deg,var(--color-primary,#1B4FD8),#6366f1);box-shadow:0 4px 14px rgba(27,79,216,.3);opacity:.55;touch-action:none;user-select:none;-webkit-user-select:none;transition:opacity .15s,transform .15s,box-shadow .15s}' +
+    '#axaBtn.axa-float:hover,#axaBtn.axa-float.drag,#axaBtn.axa-float.open{opacity:1;box-shadow:0 8px 22px rgba(27,79,216,.42)}#axaBtn.drag{cursor:grabbing;transition:none}#axaBtn span{display:none}' +
+    '#axaBtn.axa-top{flex-shrink:0}#axaBtn.axa-top.open{background:rgba(255,255,255,.34);color:#fff}' +
+    '#axaBtn i{line-height:1;pointer-events:none}#axaBtn.axa-float i{font-size:20px}' +
     '#axaPanel{position:fixed;right:18px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:1045;width:380px;max-width:calc(100vw - 24px);height:min(560px,calc(100vh - 110px));display:none;flex-direction:column;background:var(--bg-surface,#fff);color:var(--text-primary,#111827);border:1px solid var(--border-strong,#d7dee8);border-radius:18px;box-shadow:0 24px 56px rgba(16,42,96,.22);overflow:hidden}' +
     '#axaPanel.on{display:flex;animation:axaIn .18s ease}' +
     '@keyframes axaIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}' +
@@ -172,8 +173,10 @@
     '#axaInput:focus{border-color:var(--color-primary,#1B4FD8)}' +
     '#axaSend{width:42px;border:none;border-radius:12px;background:var(--color-primary,#1B4FD8);color:#fff;cursor:pointer;font-size:17px;flex-shrink:0}' +
     '#axaSend:hover{opacity:.9}' +
-    '@media (max-width:600px){#axaPanel{right:8px;left:8px;width:auto;max-width:none;bottom:calc(76px + env(safe-area-inset-bottom,0px));height:min(75vh,calc(100vh - 100px))}#axaBtn{right:12px;height:48px;padding:0 15px}#axaBtn span{display:none}}' +
-    '@media print{#axAyuda{display:none!important}}';
+    '@media (max-width:600px){#axaPanel{right:8px;left:8px;width:auto;max-width:none;bottom:calc(76px + env(safe-area-inset-bottom,0px));height:min(75vh,calc(100vh - 100px))}#axaBtn.axa-float{right:12px}}' +
+    '#axaPanel.axa-pt{top:58px;right:10px;bottom:auto;height:min(560px,calc(100vh - 72px))}' +
+    '@media (max-width:600px){#axaPanel.axa-pt{left:8px;right:8px;top:56px;bottom:auto;height:min(80vh,calc(100vh - 70px))}}' +
+    '@media print{#axAyuda,#axaBtn{display:none!important}}';
 
   var st = document.createElement('style');
   st.textContent = css;
@@ -202,8 +205,96 @@
 
   var $btn = root.querySelector('#axaBtn');
   var $panel = root.querySelector('#axaPanel');
+
+  /* ───────── Dónde va el botón ─────────
+     Normal: dentro del encabezado, a la izquierda de la campanita (no tapa nada de la pantalla).
+     Respaldo: en pantallas sin encabezado queda flotante abajo a la derecha (se puede arrastrar). */
+  var $top = document.querySelector('.ax-topbar-right');
+  var FLOTANTE = !$top;
+  if ($top) {
+    $btn.className = 'ax-notif-btn axa-top';
+    $btn.innerHTML = '<i class="bi bi-question-circle-fill"></i>';
+    $btn.title = 'Ayuda — preguntame cómo se hace algo';
+    $top.insertBefore($btn, $top.firstChild);
+    $panel.classList.add('axa-pt');
+  } else {
+    $btn.classList.add('axa-float');
+  }
   var $msgs = root.querySelector('#axaMsgs');
   var $input = root.querySelector('#axaInput');
+
+  /* ───────── Botón movible (solo en el modo flotante): se arrastra y recuerda dónde lo dejaste ───────── */
+  var POS_KEY = 'ax_ayuda_pos';
+  var dragged = false;
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function aplicarPos(x, y) {
+    var w = $btn.offsetWidth || 44, h = $btn.offsetHeight || 44;
+    x = clamp(x, 4, window.innerWidth - w - 4);
+    y = clamp(y, 4, window.innerHeight - h - 4);
+    $btn.style.left = x + 'px'; $btn.style.top = y + 'px';
+    $btn.style.right = 'auto'; $btn.style.bottom = 'auto';
+    return { x: x, y: y };
+  }
+  function posPanel() {
+    var ps = $panel.style;
+    ps.left = ps.right = ps.top = ps.bottom = ps.maxHeight = '';
+    if (!FLOTANTE || window.innerWidth <= 600 || !$btn.style.left) return;
+    var r = $btn.getBoundingClientRect();
+    var pw = $panel.offsetWidth || 380;
+    ps.right = 'auto';
+    ps.left = clamp(r.right - pw, 8, window.innerWidth - pw - 8) + 'px';
+    if (r.top + r.height / 2 > window.innerHeight / 2) {
+      ps.bottom = (window.innerHeight - r.top + 10) + 'px'; ps.top = 'auto';
+      ps.maxHeight = Math.max(240, r.top - 18) + 'px';
+    } else {
+      ps.top = (r.bottom + 10) + 'px'; ps.bottom = 'auto';
+      ps.maxHeight = Math.max(240, window.innerHeight - r.bottom - 18) + 'px';
+    }
+  }
+  try {
+    var gp = FLOTANTE && JSON.parse(localStorage.getItem(POS_KEY) || 'null');
+    if (gp && typeof gp.x === 'number') aplicarPos(gp.x, gp.y);
+  } catch (e) {}
+  if (FLOTANTE) (function () {
+    var sx, sy, ox, oy, down = false;
+    $btn.addEventListener('click', function (ev) {
+      if (dragged) { ev.stopImmediatePropagation(); ev.preventDefault(); dragged = false; }
+    });
+    $btn.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== undefined && ev.button !== 0) return;
+      var r = $btn.getBoundingClientRect();
+      sx = ev.clientX; sy = ev.clientY; ox = r.left; oy = r.top; down = true; dragged = false;
+      try { $btn.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    $btn.addEventListener('pointermove', function (ev) {
+      if (!down) return;
+      var dx = ev.clientX - sx, dy = ev.clientY - sy;
+      if (!dragged && Math.abs(dx) + Math.abs(dy) < 6) return;
+      dragged = true; $btn.classList.add('drag');
+      aplicarPos(ox + dx, oy + dy);
+      if ($panel.classList.contains('on')) posPanel();
+    });
+    function fin() {
+      if (!down) return;
+      down = false; $btn.classList.remove('drag');
+      if (dragged) {
+        try { localStorage.setItem(POS_KEY, JSON.stringify({ x: Math.round(parseFloat($btn.style.left)), y: Math.round(parseFloat($btn.style.top)) })); } catch (e) {}
+        setTimeout(function () { dragged = false; }, 0);
+      }
+    }
+    $btn.addEventListener('pointerup', fin);
+    $btn.addEventListener('pointercancel', fin);
+    // doble clic: vuelve a la esquina original
+    $btn.addEventListener('dblclick', function () {
+      $btn.style.left = $btn.style.top = $btn.style.right = $btn.style.bottom = '';
+      try { localStorage.removeItem(POS_KEY); } catch (e) {}
+      posPanel();
+    });
+    window.addEventListener('resize', function () {
+      if ($btn.style.left) { aplicarPos(parseFloat($btn.style.left), parseFloat($btn.style.top)); }
+      if ($panel.classList.contains('on')) posPanel();
+    });
+  })();
 
   /* ───────── Persistencia por pestaña (sobrevive al cambiar de pantalla) ───────── */
   var KEY = 'ax_ayuda_chat';
@@ -345,13 +436,13 @@
   /* ───────── Abrir / cerrar ───────── */
   function abrir() {
     abierto = true;
-    $panel.classList.add('on');
+    $panel.classList.add('on'); $btn.classList.add('open'); posPanel();
     guardar();
     setTimeout(function () { $input.focus(); scrollAbajo(); }, 60);
   }
   function cerrar() {
     abierto = false;
-    $panel.classList.remove('on');
+    $panel.classList.remove('on'); $btn.classList.remove('open');
     guardar();
   }
   function reiniciar() {
@@ -370,6 +461,7 @@
   });
   $input.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { var v = $input.value; $input.value = ''; preguntar(v); }
+    if (e.key === 'Escape') cerrar();
     e.stopPropagation(); // no dispara atajos del punto de venta mientras se escribe
   });
   $input.addEventListener('keyup', function (e) { e.stopPropagation(); });
@@ -417,7 +509,7 @@
   } else {
     agregar('b', saludoInicial());
   }
-  if (abierto) { $panel.classList.add('on'); }
+  if (abierto) { $panel.classList.add('on'); $btn.classList.add('open'); posPanel(); }
 
   // Para probar desde la consola del navegador: AxAyuda.buscar('anular venta')
   window.AxAyuda = { buscar: function (t, m) { return buscar(t, m || MODULO).slice(0, 5).map(function (r) { return [r.it.id, +r.score.toFixed(2)]; }); }, abrir: abrir };

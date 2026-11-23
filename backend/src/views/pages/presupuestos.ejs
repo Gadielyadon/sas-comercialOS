@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Presupuestos' }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   /* ── Solo lo que no está en el sistema global ── */
@@ -173,7 +174,7 @@
                   <a href="/presupuestos/ver/<%= p.id %>" class="btn-accion ver" title="Ver / Imprimir"><i class="bi bi-eye"></i></a>
                   <a href="/presupuestos/editar/<%= p.id %>" class="btn-accion editar" title="Editar"><i class="bi bi-pencil"></i></a>
                   <a href="/remitos/desde-presupuesto/<%= p.id %>" class="btn-accion remito" title="Generar remito"><i class="bi bi-truck"></i></a>
-                  <form method="POST" action="/presupuestos/eliminar/<%= p.id %>" style="margin:0" onsubmit="return confirm('¿Eliminar este presupuesto?')">
+                  <form method="POST" action="/presupuestos/eliminar/<%= p.id %>" style="margin:0" onsubmit="return axConfirmForm(event,'¿Eliminar este presupuesto?',{title:'Eliminar',okText:'Eliminar',danger:true})">
                     <button type="submit" class="btn-accion danger" title="Eliminar"><i class="bi bi-trash"></i></button>
                   </form>
                 </div>

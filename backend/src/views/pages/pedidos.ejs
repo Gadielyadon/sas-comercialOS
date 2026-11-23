@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title }) %>
+<script src="/js/axui.js"></script>
 
 <style>
 .tab-btn { padding:8px 18px;border-radius:20px;border:1.5px solid var(--border-color);background:transparent;color:var(--text-secondary);font-size: 15px;font-weight:700;cursor:pointer;font-family:var(--font-body);transition:all .15s;display:flex;align-items:center;gap:6px; }
@@ -469,7 +470,7 @@ function agregarProducto(prod) {
 
 function agregarManual() {
   const nombre = document.getElementById('manualNombre').value.trim();
-  if (!nombre) { alert('Ingresá el nombre del producto'); return; }
+  if (!nombre) { axAlert('Ingresá el nombre del producto'); return; }
   const cantidad = parseFloat(document.getElementById('manualCantidad').value) || 1;
   const costo    = parseFloat(document.getElementById('manualCosto').value)    || 0;
   _pedItems.push({ sku: null, nombre, cantidad, precio_costo: costo, precio_venta: 0, es_manual: true });
@@ -603,7 +604,7 @@ function togglePedido(id) {
 window.togglePedido = togglePedido;
 
 // ── Delegación de eventos ──────────────────────────────────────
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   // Cerrar dropdown buscador
   if (!e.target.closest('#pedBuscador') && !e.target.closest('#pedBuscadorDrop')) {
     document.getElementById('pedBuscadorDrop').style.display = 'none';
@@ -624,7 +625,7 @@ document.addEventListener('click', e => {
 
   const btnEliminar = e.target.closest('.btn-eliminar-pedido');
   if (btnEliminar) {
-    if (!confirm('¿Eliminar este pedido?')) return;
+    if (!(await axConfirm('¿Eliminar este pedido?', {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
     fetch(`/pedidos/api/${btnEliminar.dataset.id}`, {method:'DELETE'})
       .then(() => location.reload());
     return;

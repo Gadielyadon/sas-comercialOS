@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Remitos' }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   .stats-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--page-gap); }
@@ -154,7 +155,7 @@
                 <div class="acciones-cell">
                   <a href="/remitos/ver/<%= r.id %>" class="btn-accion ver" title="Ver / Imprimir"><i class="bi bi-printer"></i></a>
                   <button class="btn-accion" onclick="abrirEstado(<%= r.id %>, '<%= r.estado %>')" title="Cambiar estado"><i class="bi bi-arrow-repeat"></i></button>
-                  <form method="POST" action="/remitos/eliminar/<%= r.id %>" style="margin:0" onsubmit="return confirm('¿Eliminar este remito?')">
+                  <form method="POST" action="/remitos/eliminar/<%= r.id %>" style="margin:0" onsubmit="return axConfirmForm(event,'¿Eliminar este remito?',{title:'Eliminar',okText:'Eliminar',danger:true})">
                     <button type="submit" class="btn-accion danger" title="Eliminar"><i class="bi bi-trash"></i></button>
                   </form>
                 </div>

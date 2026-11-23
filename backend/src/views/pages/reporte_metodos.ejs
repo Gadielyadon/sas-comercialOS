@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Reporte Métodos de Pago' }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   .main-content { margin-left: var(--sidebar-width); padding-top: var(--header-height); min-height: 100vh; }
@@ -162,7 +163,7 @@ const COLS = ['#6366f1','#10b981','#f59e0b','#3b82f6','#ec4899','#8b5cf6','#14b8
 async function buscar() {
   const desde = document.getElementById('fDesde').value;
   const hasta  = document.getElementById('fHasta').value;
-  if (!desde || !hasta) { alert('Seleccioná un período'); return; }
+  if (!desde || !hasta) { axAlert('Seleccioná un período'); return; }
 
   const div = document.getElementById('resultados');
   div.innerHTML = '<div class="empty-state"><i class="bi bi-hourglass-split" style="font-size:36px;display:block;margin-bottom:12px;opacity:.4;"></i>Cargando...</div>';
@@ -259,7 +260,7 @@ function imprimir() {
 function exportarXlsx() {
   const desde = document.getElementById('fDesde').value;
   const hasta  = document.getElementById('fHasta').value;
-  if (!desde || !hasta) { alert('Seleccioná un período primero y hacé click en Buscar'); return; }
+  if (!desde || !hasta) { axAlert('Seleccioná un período primero y hacé click en Buscar'); return; }
   window.location.href = '/api/reporte/metodos.xlsx?' + new URLSearchParams({ desde, hasta });
 }
 </script>

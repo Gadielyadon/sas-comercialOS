@@ -31,6 +31,16 @@ function initCajaSchema() {
   // ── Nota persistente de caja (una por sucursal) ───────────────
   // Para dejar aviso de "quedaron $40.000 en la caja" entre turnos,
   // fines de semana, etc. No depende de que la caja esté abierta.
+  // Columnas agregadas después (si ya existen, se ignora el error)
+  [
+    `ALTER TABLE caja ADD COLUMN observacion TEXT`,
+    `ALTER TABLE caja ADD COLUMN fondo_siguiente REAL`,
+    `ALTER TABLE caja_movimientos ADD COLUMN categoria TEXT`,
+    `ALTER TABLE caja_movimientos ADD COLUMN usuario TEXT`,
+    `ALTER TABLE caja_movimientos ADD COLUMN origen TEXT`,
+    `ALTER TABLE caja_movimientos ADD COLUMN origen_id TEXT`,
+  ].forEach(q => { try { run(q); } catch (_) {} });
+
   run(`CREATE TABLE IF NOT EXISTS caja_nota (
     sucursal_id   INTEGER PRIMARY KEY,
     nota          TEXT,
@@ -150,7 +160,41 @@ function open(user, sucursal_id = 1, monto_inicial = 0) {
   return { ok: true, caja_id: res.lastInsertRowid };
 }
 
-function close(user, sucursal_id = 1, monto_contado = null) {
+// ── Cuenta única del turno ───────────────────────────────────────────────────
+// La usan la pantalla de Caja, el cierre y el comprobante, para que SIEMPRE den lo mismo.
+// Ventas = las de ESTE turno (desde que se abrió la caja hasta que se cerró, o hasta ahora).
+function resumenTurno(caja_id) {
+  const caja = get(`SELECT * FROM caja WHERE id = ?`, [Number(caja_id)]);
+  if (!caja) return null;
+  const hasta = caja.closed_at || nowArgentina();
+  const ventasTodas = all(
+    `SELECT id, total, payment_method, cash_received, monto_mixto2, created_at, COALESCE(status,'completada') AS status
+       FROM sales
+      WHERE sucursal_id = ? AND created_at >= ? AND created_at <= ?
+      ORDER BY id ASC`,
+    [Number(caja.sucursal_id || 1), caja.opened_at, hasta]
+  );
+  const vigentes = pagos.vigentes(ventasTodas);
+  const total = vigentes.reduce((a, v) => a + (Number(v.total) || 0), 0);
+  // Efectivo real (en un pago mixto solo cuenta la parte cobrada en efectivo)
+  const efectivoVentas = vigentes.reduce((a, v) => a + pagos.efectivoDe(v), 0);
+  const porMetodo = pagos.agruparPorMetodo(ventasTodas)
+    .map(m => ({ metodo: m.payment_method, total: m.total, cantidad: m.count }));
+  const movimientos = all(`SELECT * FROM caja_movimientos WHERE caja_id = ? ORDER BY id ASC`, [caja.id]);
+  const ingresos = movimientos.filter(m => m.tipo === 'ingreso').reduce((a, m) => a + Number(m.monto || 0), 0);
+  const retiros  = movimientos.filter(m => m.tipo !== 'ingreso').reduce((a, m) => a + Number(m.monto || 0), 0);
+  const apertura = Number(caja.monto_inicial || 0);
+  const r2 = n => Math.round(n * 100) / 100;
+  return {
+    caja, apertura,
+    ventasTodas, cantidad: vigentes.length, anuladas: ventasTodas.length - vigentes.length,
+    total: r2(total), efectivoVentas: r2(efectivoVentas), porMetodo,
+    movimientos, ingresos: r2(ingresos), retiros: r2(retiros),
+    esperado: r2(apertura + efectivoVentas + ingresos - retiros),
+  };
+}
+
+function close(user, sucursal_id = 1, monto_contado = null, extra = {}) {
   const cajaAbierta = get(
     `SELECT * FROM caja WHERE closed_at IS NULL AND sucursal_id = ?`,
     [Number(sucursal_id)]
@@ -160,60 +204,75 @@ function close(user, sucursal_id = 1, monto_contado = null) {
     return { ok: false, error: 'No hay caja abierta en esta sucursal' };
   }
 
-  let totalVentas = 0;
-  let totalEfectivo = 0;
-
-  try {
-    const hasta = nowArgentina();
-
-    // Ventas vigentes del turno (las anuladas no cuentan ni como venta ni como efectivo)
-    const ventasTurno = all(
-      `SELECT total, payment_method, cash_received, monto_mixto2
-       FROM sales
-       WHERE sucursal_id = ?
-         AND created_at >= ?
-         AND created_at <= ?
-         AND COALESCE(status,'completada') != 'anulada'`,
-      [Number(sucursal_id), cajaAbierta.opened_at, hasta]
-    );
-
-    totalVentas = ventasTurno.reduce((a, v) => a + (Number(v.total) || 0), 0);
-
-    // Efectivo real (en un pago mixto solo cuenta la parte cobrada en efectivo)
-    totalEfectivo = ventasTurno.reduce((a, v) => a + pagos.efectivoDe(v), 0);
-  } catch (e) {
-    totalVentas = 0;
-  }
-
-  // Ingresos/retiros manuales de caja durante el turno
-  let movsCaja = 0;
-  try {
-    const movs = all(`SELECT tipo, monto FROM caja_movimientos WHERE caja_id = ?`, [cajaAbierta.id]);
-    movsCaja = movs.reduce((s, m) => s + (m.tipo === 'ingreso' ? Number(m.monto) : -Number(m.monto)), 0);
-  } catch (e) {}
-
-  const efectivoEsperado = Number(cajaAbierta.monto_inicial || 0) + totalEfectivo + movsCaja;
+  let rs = null;
+  try { rs = resumenTurno(cajaAbierta.id); } catch (e) { rs = null; }
+  const totalVentas = rs ? rs.total : 0;
+  const efectivoEsperado = rs ? rs.esperado : Number(cajaAbierta.monto_inicial || 0);
   const contado = monto_contado != null && monto_contado !== '' ? Number(monto_contado) : null;
   const diferencia = contado != null ? Math.round((contado - efectivoEsperado) * 100) / 100 : null;
+  const observacion = extra && extra.observacion ? String(extra.observacion).trim().slice(0, 500) : null;
+  const fondo = extra && extra.fondo_siguiente != null && extra.fondo_siguiente !== '' && Number.isFinite(Number(extra.fondo_siguiente))
+    ? Number(extra.fondo_siguiente) : null;
 
   run(
     `UPDATE caja
-     SET closed_at = ?, closed_by = ?, total_sales = ?, status = 'cerrada', monto_final = ?, monto_contado = ?, diferencia = ?
+     SET closed_at = ?, closed_by = ?, total_sales = ?, status = 'cerrada', monto_final = ?, monto_contado = ?, diferencia = ?,
+         observacion = ?, fondo_siguiente = ?
      WHERE id = ?`,
-    [nowArgentina(), user, totalVentas, efectivoEsperado, contado, diferencia, cajaAbierta.id]
+    [nowArgentina(), user, totalVentas, efectivoEsperado, contado, diferencia, observacion, fondo, cajaAbierta.id]
   );
 
-  return { ok: true, efectivoEsperado, contado, diferencia };
+  return { ok: true, caja_id: cajaAbierta.id, efectivoEsperado, contado, diferencia };
+}
+
+// Si la caja quedó abierta de un día para otro: { dias, desde } (dias >= 1); si no, null
+function diasAbierta(caja_id) {
+  const c = get(`SELECT opened_at, closed_at FROM caja WHERE id = ?`, [Number(caja_id)]);
+  if (!c || c.closed_at || !c.opened_at) return null;
+  const d1 = String(c.opened_at).slice(0, 10), d2 = nowArgentina().slice(0, 10);
+  if (d1 >= d2) return null;
+  const dias = Math.round((Date.parse(d2) - Date.parse(d1)) / 86400000);
+  return { dias, desde: c.opened_at };
+}
+
+// ── Egresos de efectivo que vienen de otros módulos (ej. Gastos pagados en efectivo) ──
+// Solo afectan a la caja ABIERTA: los turnos ya cerrados no se tocan nunca.
+function registrarEgresoEfectivo({ sucursal_id = 1, monto, descripcion = '', categoria = 'gasto', origen = null, origen_id = null, usuario = null }) {
+  const m = Math.round(Number(monto) * 100) / 100;
+  if (!(m > 0)) return { ok: false, motivo: 'monto' };
+  const caja = get(`SELECT * FROM caja WHERE closed_at IS NULL AND sucursal_id = ?`, [Number(sucursal_id || 1)]);
+  if (!caja) return { ok: false, motivo: 'sin_caja' };
+  if (origen && origen_id != null) {
+    const ya = get(`SELECT id FROM caja_movimientos WHERE caja_id = ? AND origen = ? AND origen_id = ?`, [caja.id, origen, String(origen_id)]);
+    if (ya) {
+      run(`UPDATE caja_movimientos SET monto = ?, descripcion = ? WHERE id = ?`, [m, descripcion, ya.id]);
+      return { ok: true, caja_id: caja.id, actualizado: true };
+    }
+  }
+  run(
+    `INSERT INTO caja_movimientos (caja_id, tipo, monto, descripcion, categoria, usuario, origen, origen_id, created_at) VALUES (?, 'retiro', ?, ?, ?, ?, ?, ?, ?)`,
+    [caja.id, m, descripcion, categoria, usuario, origen, origen_id != null ? String(origen_id) : null, nowArgentina()]
+  );
+  return { ok: true, caja_id: caja.id };
+}
+function actualizarMovimientoOrigen(origen, origen_id, monto) {
+  run(`UPDATE caja_movimientos SET monto = ? WHERE origen = ? AND origen_id = ? AND caja_id IN (SELECT id FROM caja WHERE closed_at IS NULL)`,
+    [Math.round(Number(monto) * 100) / 100, origen, String(origen_id)]);
+}
+function quitarMovimientoOrigen(origen, origen_id) {
+  const r = run(`DELETE FROM caja_movimientos WHERE origen = ? AND origen_id = ? AND caja_id IN (SELECT id FROM caja WHERE closed_at IS NULL)`, [origen, String(origen_id)]);
+  return (r && r.changes) || 0;
 }
 
 // Registra un ingreso de efectivo en la caja ABIERTA de la sucursal (ej: cobro de una deuda).
 // Si no hay caja abierta no hace nada y lo informa (ok:false) — no rompe el cobro.
-function registrarIngreso(sucursal_id, monto, descripcion) {
+function registrarIngreso(sucursal_id, monto, descripcion, extra = {}) {
   const cur = getCurrentCaja(sucursal_id);
   if (!cur.ok) return { ok: false, motivo: 'sin_caja_abierta' };
   const r = run(
-    `INSERT INTO caja_movimientos (caja_id, tipo, monto, descripcion, created_at) VALUES (?, 'ingreso', ?, ?, ?)`,
-    [cur.caja.id, Number(monto), descripcion || '', nowArgentina()]
+    `INSERT INTO caja_movimientos (caja_id, tipo, monto, descripcion, categoria, usuario, origen, origen_id, created_at) VALUES (?, 'ingreso', ?, ?, ?, ?, ?, ?, ?)`,
+    [cur.caja.id, Number(monto), descripcion || '', extra.categoria || null, extra.usuario || null,
+     extra.origen || null, extra.origen_id != null ? String(extra.origen_id) : null, nowArgentina()]
   );
   return { ok: true, caja_id: cur.caja.id, id: r.lastInsertRowid };
 }
@@ -256,6 +315,8 @@ module.exports = {
   registrarIngreso,
   open,
   close,
+  resumenTurno,
+  registrarEgresoEfectivo, actualizarMovimientoOrigen, quitarMovimientoOrigen, diasAbierta,
   getMovimientos,
   getHistorial
 };

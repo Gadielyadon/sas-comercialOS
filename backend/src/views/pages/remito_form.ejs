@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   .rem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -191,7 +192,7 @@ document.getElementById('formRemito').addEventListener('submit', function(e) {
 
   if (!items.length) {
     e.preventDefault();
-    alert('Agregá al menos un ítem para el remito.');
+    axAlert('Agregá al menos un ítem para el remito.');
     return;
   }
   document.getElementById('items_json').value = JSON.stringify(items);

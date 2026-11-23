@@ -6,7 +6,6 @@
   <title>Remito - <%= remito.numero %></title>
   <style>
     * { box-sizing: border-box; }
-    html, body { height: 100%; }
     body {
       font-family: 'Arial', 'Helvetica Neue', sans-serif;
       color: #111;
@@ -22,6 +21,8 @@
       background: #fff;
       padding: 26px 30px;
       border: 1px solid #ddd;
+      display: flex; flex-direction: column;
+      min-height: 1000px;
     }
 
     /* ── Encabezado limpio, sin recuadro ── */
@@ -30,7 +31,7 @@
     .emp-logo { max-height: 34px; max-width: 100px; object-fit: contain; display: block; }
     .emp-nombre { font-size: 15px; font-weight: 800; color: #111; }
     .emp-tagline { font-size: 10px; color: #555; font-weight: 600; font-style: italic; }
-    .emp-dato-row { font-size: 9.5px; color: #666; font-weight: 600; margin-top: 3px; }
+    .emp-dato-row { font-size: 9.5px; color: #666; font-weight: 600; margin-top: 3px; line-height: 1.5; }
     .top-der { text-align: right; }
     .doc-titulo { font-size: 18px; font-weight: 800; color: #111; margin-bottom: 1px; }
     .doc-nro { font-size: 11px; color: #555; font-weight: 700; }
@@ -68,7 +69,7 @@
     .notas { font-size: 10.5px; color: #444; font-weight: 600; margin-bottom: 16px; padding-top: 8px; border-top: 1px solid #ddd; }
 
     /* ── Firmas: en el flujo normal, sin caja, sin posición fija ── */
-    .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 50px; page-break-inside: avoid; break-inside: avoid; }
+    .firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: auto; padding-top: 30px; page-break-inside: avoid; break-inside: avoid; }
     .firma-box { text-align: center; }
     .firma-linea { border-top: 1px solid #111; padding-top: 5px; margin-top: 36px; }
     .firma-label { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; color: #111; }
@@ -83,7 +84,7 @@
     @page { size: A4; margin: 14mm; }
     @media print {
       body { background: #fff; padding: 0; font-size: 10.5px; }
-      .doc { border: none; padding: 0; max-width: 100%; }
+      .doc { border: none; padding: 0; max-width: 100%; min-height: 267mm; display: flex; flex-direction: column; }
       .toolbar { display: none; }
     }
   </style>
@@ -114,13 +115,13 @@
           <div class="emp-nombre"><%= (config && config.empresa_nombre) || 'Mi Empresa' %></div>
           <% if (config && config.empresa_tagline) { %><div class="emp-tagline"><%= config.empresa_tagline %></div><% } %>
           <div class="emp-dato-row">
-            <% const datosEmp = []; %>
-            <% if (config && config.empresa_direccion) datosEmp.push(config.empresa_direccion); %>
-            <% if (config && config.empresa_telefono) datosEmp.push('Tel: ' + config.empresa_telefono); %>
-            <% if (emisorCondIva) datosEmp.push(emisorCondIva); %>
-            <% if (emisorCuit) datosEmp.push('CUIT: ' + emisorCuit); %>
-            <% if (emisorIibb) datosEmp.push('IIBB: ' + emisorIibb); %>
-            <%= datosEmp.join('  ·  ') %>
+            <% if (config && config.empresa_direccion) { %><div><%= config.empresa_direccion %></div><% } %>
+            <% if (config && config.empresa_telefono)  { %><div>Tel: <%= config.empresa_telefono %></div><% } %>
+            <% if (config && config.empresa_email)     { %><div><%= config.empresa_email %></div><% } %>
+            <% if (emisorCondIva) { %><div><%= emisorCondIva %></div><% } %>
+            <% if (emisorCuit)    { %><div>CUIT: <%= emisorCuit %></div><% } %>
+            <% if (emisorInicio)  { %><div>Inicio Act.: <%= emisorInicio %></div><% } %>
+            <% if (emisorIibb)    { %><div>Ing. Brutos: <%= emisorIibb %></div><% } %>
           </div>
         </div>
       </div>

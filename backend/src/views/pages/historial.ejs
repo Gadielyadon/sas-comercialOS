@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title }) %>
+<script src="/js/axui.js"></script>
 
 <style>
 /* ── FILTROS ── */
@@ -117,6 +118,33 @@
 .afip-cae-val{font-size: 17px;font-weight:800;color:var(--color-primary);}
 .afip-spinner{display:none;align-items:center;justify-content:center;gap:8px;font-size: 15px;color:var(--text-secondary);margin:8px 0;}
 .afip-spinner.show{display:flex;}
+
+/* ═══ Rediseño del historial ═══ */
+.hist-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px;}
+@media (max-width:900px){.hist-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.hist-kpi{background:var(--bg-card);border:1.5px solid var(--border-color);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:2px;}
+.hist-kpi small{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--text-secondary);}
+.hist-kpi b{font-size:28px;font-weight:800;line-height:1.2;color:var(--text-primary);}
+.hist-kpi span{font-size:12.5px;color:var(--text-muted);}
+.hist-kpi-anul{cursor:pointer;border-color:rgba(239,68,68,.35);transition:background .12s;}
+.hist-kpi-anul small,.hist-kpi-anul b{color:#dc2626;}
+.hist-kpi-anul:hover{background:rgba(239,68,68,.06);}
+.hist-search-wrap{max-width:none;min-width:320px;}
+.hist-search-wrap input{height:46px;border:2px solid var(--color-primary);border-radius:12px;font-size:15.5px;padding-right:44px;}
+.hist-kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:2px 8px;border-radius:6px;background:rgba(27,79,216,.12);color:var(--color-primary);font:700 12px var(--font-mono,monospace);}
+.hist-quick{display:flex;gap:8px;flex-wrap:wrap;}
+.hist-quick button{height:40px;padding:0 14px;border-radius:12px;border:1.5px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font:600 14px var(--font-body,inherit);cursor:pointer;}
+.hist-quick button:hover{border-color:var(--color-primary);}
+.hist-quick button.on{background:var(--color-primary);border-color:var(--color-primary);color:#fff;}
+.estado-cnt{margin-left:6px;padding:1px 8px;border-radius:20px;background:rgba(0,0,0,.08);font-size:12px;font-weight:800;}
+.estado-tab.on .estado-cnt,.estado-tab.on-anulada .estado-cnt{background:rgba(255,255,255,.25);}
+.hist-row.kb-sel td{background:rgba(27,79,216,.08);}
+.hist-row.kb-sel td:first-child{box-shadow:inset 4px 0 0 var(--color-primary);}
+.hist-hints{font-size:12.5px;color:var(--text-muted);}
+.hist-hints kbd{display:inline-block;margin:0 2px;padding:1px 6px;border-radius:5px;border:1px solid var(--border-color);background:var(--bg-surface-2);font:700 11px var(--font-mono,monospace);color:var(--text-secondary);}
+@media (max-width:900px){.hist-hints{display:none;}}
+#histResumen{justify-content:flex-end;}
+#histResumen > div:first-child{display:none;}   /* las tarjetas de arriba lo reemplazan; queda la paginación */
 </style>
 
 <div class="app-wrapper">
@@ -137,6 +165,14 @@
         </button>
       </div>
 
+      <!-- RESUMEN (tarjetas) -->
+      <div class="hist-kpis">
+        <div class="hist-kpi"><small>TOTAL VENDIDO</small><b id="kpiTotal" style="color:var(--color-primary);">$0,00</b><span>con los filtros actuales</span></div>
+        <div class="hist-kpi"><small>VENTAS</small><b id="kpiCant">0</b><span>completadas</span></div>
+        <div class="hist-kpi"><small>TICKET PROMEDIO</small><b id="kpiTicket">$0,00</b><span>por venta</span></div>
+        <div class="hist-kpi hist-kpi-anul" onclick="setTab('anulada')" title="Ver solo las anuladas"><small>ANULADAS</small><b id="kpiAnul">0</b><span>tocá para verlas</span></div>
+      </div>
+
       <!-- CARD PRINCIPAL -->
       <div class="ax-card">
 
@@ -145,7 +181,16 @@
           <!-- Búsqueda -->
           <div class="hist-search-wrap">
             <i class="bi bi-search"></i>
-            <input type="text" class="hist-input" id="filtroQ" placeholder="Buscar por N°, producto, CAE..." oninput="debounceSearch()">
+            <input type="text" class="hist-input" id="filtroQ" placeholder="Buscar por N°, producto, cliente o CAE…" oninput="debounceSearch()">
+            <kbd class="hist-kbd">/</kbd>
+          </div>
+
+          <!-- Fechas rápidas -->
+          <div class="hist-quick" id="histQuick">
+            <button type="button" data-q="hoy"  onclick="rangoRapido('hoy')">Hoy</button>
+            <button type="button" data-q="ayer" onclick="rangoRapido('ayer')">Ayer</button>
+            <button type="button" data-q="7d"   onclick="rangoRapido('7d')">7 días</button>
+            <button type="button" data-q="mes"  onclick="rangoRapido('mes')">Este mes</button>
           </div>
 
           <!-- Fechas -->
@@ -187,7 +232,7 @@
             <button class="estado-tab"     id="tabCompletada" onclick="setTab('completada')">✅ Completadas</button>
             <button class="estado-tab"     id="tabAnulada"    onclick="setTab('anulada')">❌ Anuladas</button>
           </div>
-          <span id="infoResultados" style="font-size: 13.5px;color:var(--text-muted);"></span>
+          <span style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;"><span class="hist-hints"><kbd>↑</kbd><kbd>↓</kbd> moverte · <kbd>Enter</kbd> detalle · <kbd>P</kbd> ticket · <kbd>F</kbd> facturar · <kbd>/</kbd> buscar</span><span id="infoResultados" style="font-size: 13.5px;color:var(--text-muted);"></span></span>
         </div>
 
         <!-- TABLA -->
@@ -313,7 +358,7 @@
     </div>
 
     <div class="afip-field" id="afipCuitField">
-      <label>CUIT del receptor (solo Factura A)</label>
+      <label>CUIT o DNI del receptor (obligatorio en Factura A)</label>
       <input type="text" id="afipCuit" placeholder="20-12345678-9" maxlength="13"/>
     </div>
     <div class="afip-field">
@@ -351,6 +396,13 @@
 </div>
 
 <%- include('../partials/scripts') %>
+<script src="/js/padron.js"></script>
+<script>
+AxPadron.auto({ doc: 'afipCuit', nombre: 'afipReceptorNombre', onResultado: function (d) {
+  var b = document.getElementById('tipo' + d.tipoSugerido);
+  if (b && b.style.display !== 'none') selTipo(d.tipoSugerido);
+}});
+</script>
 <script>
 'use strict';
 
@@ -459,6 +511,7 @@ async function buscar(page = 1) {
         No hay ventas para ese filtro
       </td></tr>`;
       document.getElementById('infoResultados').textContent = '0 resultados';
+      { const r0 = data.resumen || {}; actualizarKpis(r0, (r0.total_metodo != null ? r0.total_metodo : (r0.total || 0)), r0.anuladas || 0, 0); }
       return;
     }
 
@@ -477,8 +530,9 @@ async function buscar(page = 1) {
     document.getElementById('resCant').textContent   = rs.cantidad != null ? rs.cantidad : (data.total || _ventas.length);
     document.getElementById('resAnuladas').textContent = anuladasN;
     document.getElementById('resAnuladasWrap').style.display = anuladasN ? 'flex' : 'none';
-    document.getElementById('infoResultados').textContent = `${data.total} resultado${data.total!==1?'s':''}`;
+    { const d1 = (page - 1) * 25 + 1, d2 = Math.min(page * 25, data.total); document.getElementById('infoResultados').textContent = data.total > 25 ? `Mostrando ${d1}–${d2} de ${data.total}` : `${data.total} resultado${data.total!==1?'s':''}`; }
     document.getElementById('histResumen').style.display = 'flex';
+    actualizarKpis(rs, totalPeriodo, anuladasN, data.total);
 
     // Paginación
     const totalPags = Math.ceil(data.total / 25);
@@ -603,7 +657,7 @@ function renderTabla(ventas) {
     ].filter(Boolean);
 
     return `
-      <tr class="hist-row ${esAnulada?'anulada':''}" onclick="toggleDetalle(${v.id})">
+      <tr class="hist-row ${esAnulada?'anulada':''}" data-id="${v.id}" onclick="toggleDetalle(${v.id})">
         <td class="hist-td" style="padding:10px 6px 10px 14px;">
           <i class="bi bi-chevron-right" id="hchev-${v.id}" style="font-size: 12.5px;color:var(--text-muted);transition:transform .15s;"></i>
         </td>
@@ -647,6 +701,81 @@ function renderTabla(ventas) {
       </tr>`;
   }).join('');
 }
+
+// ═══════════ Tarjetas, contadores, fechas rápidas y teclado ═══════════
+let _cnt = { todas: null, completada: null, anulada: null };
+function actualizarKpis(rs, total, anuladas, totalRegistros) {
+  const cant = (rs && rs.cantidad != null) ? rs.cantidad : totalRegistros;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set('kpiTotal', fmt(total)); set('kpiCant', cant); set('kpiTicket', fmt(cant > 0 ? total / cant : 0)); set('kpiAnul', anuladas);
+  if (_tabActual === 'todas') _cnt = { todas: cant + anuladas, completada: cant, anulada: anuladas };
+  else if (_tabActual === 'completada') _cnt.completada = totalRegistros;
+  else if (_tabActual === 'anulada') _cnt.anulada = totalRegistros;
+  pintarContadores();
+}
+function pintarContadores() {
+  [['tabTodas', 'todas'], ['tabCompletada', 'completada'], ['tabAnulada', 'anulada']].forEach(([id, k]) => {
+    const b = document.getElementById(id); if (!b) return;
+    let c = b.querySelector('.estado-cnt');
+    if (!c) { c = document.createElement('span'); c.className = 'estado-cnt'; b.appendChild(c); }
+    c.textContent = _cnt[k] == null ? '' : _cnt[k]; c.style.display = _cnt[k] == null ? 'none' : '';
+  });
+}
+
+const _fStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function _rango(k) {
+  const h = new Date(); let d1 = new Date(h), d2 = new Date(h);
+  if (k === 'ayer') { d1.setDate(h.getDate() - 1); d2 = new Date(d1); }
+  else if (k === '7d') { d1.setDate(h.getDate() - 6); }
+  else if (k === 'mes') { d1 = new Date(h.getFullYear(), h.getMonth(), 1); }
+  return [_fStr(d1), _fStr(d2)];
+}
+function syncChips() {
+  const d = document.getElementById('filtroDesde').value, h = document.getElementById('filtroHasta').value;
+  document.querySelectorAll('#histQuick button').forEach(b => { const r = _rango(b.dataset.q); b.classList.toggle('on', r[0] === d && r[1] === h); });
+}
+function rangoRapido(k) {
+  const r = _rango(k);
+  document.getElementById('filtroDesde').value = r[0]; document.getElementById('filtroHasta').value = r[1];
+  syncChips(); buscar(1);
+}
+['filtroDesde', 'filtroHasta'].forEach(id => document.getElementById(id).addEventListener('change', syncChips));
+const _limpiar0 = limpiar; limpiar = function () { const r = _limpiar0.apply(this, arguments); syncChips(); return r; };
+window.addEventListener('DOMContentLoaded', () => { syncChips(); pintarContadores(); });
+
+// Teclado: / busca · ↑↓ mueve · Enter abre el detalle · P ticket · F facturar
+function _filasHist() { return [...document.querySelectorAll('#histTbody tr.hist-row')]; }
+function _selFila(i) {
+  const rows = _filasHist(); rows.forEach(r => r.classList.remove('kb-sel'));
+  if (rows[i]) { rows[i].classList.add('kb-sel'); rows[i].scrollIntoView({ block: 'nearest' }); }
+}
+document.addEventListener('keydown', e => {
+  const t = e.target, tag = t && t.tagName;
+  const escribiendo = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+  if (document.querySelector('.anular-overlay.open, .afip-overlay.open, [id$="Overlay"].open') || document.querySelector('.ax-ov')) return;
+  if (e.key === '/' && !escribiendo) { e.preventDefault(); const q = document.getElementById('filtroQ'); q.focus(); q.select(); return; }
+  if (escribiendo) {
+    if (t.id === 'filtroQ' && e.key === 'Escape') { t.blur(); }
+    if (t.id === 'filtroQ' && e.key === 'ArrowDown') { e.preventDefault(); t.blur(); _selFila(0); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const rows = _filasHist(); if (!rows.length) return;
+  const i = rows.findIndex(r => r.classList.contains('kb-sel'));
+  if (e.key === 'ArrowDown') { e.preventDefault(); _selFila(i < 0 ? 0 : Math.min(i + 1, rows.length - 1)); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); _selFila(i < 0 ? 0 : Math.max(i - 1, 0)); }
+  else if (i >= 0) {
+    const id = Number(rows[i].dataset.id), k = e.key.toLowerCase();
+    if (e.key === 'Enter') { e.preventDefault(); toggleDetalle(id); }
+    else if (k === 'p') { e.preventDefault(); reimprimirTicket(id); }
+    else if (k === 'f') {
+      e.preventDefault();
+      const v = _ventas.find(x => x.id === id);
+      if (v && !v.facturada && v.status !== 'anulada' && window.__facturacionHabilitada) abrirModalFacturaHist(id);
+      else axToast(v && v.facturada ? 'Esa venta ya está facturada' : (v && v.status === 'anulada' ? 'No se puede facturar una venta anulada' : 'La facturación electrónica no está habilitada'), 'info');
+    }
+  }
+});
 
 function toggleDetalle(id) {
   const det  = document.getElementById(`hdet-${id}`);
@@ -860,7 +989,7 @@ async function reimprimirTicket(id) {
 </html>`;
 
   const w = window.open('','_blank',`width=${winWidth},height=900`);
-  if (!w) { alert('Permití ventanas emergentes'); return; }
+  if (!w) { axAlert('Permití ventanas emergentes'); return; }
   w.document.open(); w.document.write(html); w.document.close();
   w.focus(); setTimeout(()=>w.print(),250);
 }
@@ -877,7 +1006,7 @@ function selTipo(tipo) {
     if (el) el.classList.toggle('sel', t === tipo);
   });
   var cuitField = document.getElementById('afipCuitField');
-  if (cuitField) cuitField.style.display = tipo === 'A' ? 'block' : 'none';
+  if (cuitField) cuitField.style.display = 'block';
 }
 
 function abrirModalFacturaHist(id) {
@@ -889,6 +1018,7 @@ function abrirModalFacturaHist(id) {
   afipEmitido = false;
   afipTipoSel = 'B';
   selTipo('B');
+  aplicarTiposPermitidos();
 
   document.getElementById('afipSubVenta').textContent = `Venta #${id} · ${fmt(v.total)}`;
   document.getElementById('afipCuit').value = (v.cliente_documento && v.cliente_id !== 1) ? v.cliente_documento : '';
@@ -899,6 +1029,21 @@ function abrirModalFacturaHist(id) {
   document.getElementById('afipSpinner').classList.remove('show');
 
   document.getElementById('afipOverlay').classList.add('open');
+}
+
+// Muestra solo los tipos de comprobante que la condición IVA del emisor permite
+// y deja preseleccionado el más común (B para Resp. Inscripto, C para el resto).
+function aplicarTiposPermitidos() {
+  fetch('/afip/tipos').then(function(r){ return r.json(); }).then(function(d) {
+    if (!d || !d.permitidos) return;
+    ['A','B','C'].forEach(function(t) {
+      var b = document.getElementById('tipo' + t);
+      if (b) b.style.display = d.permitidos.indexOf(t) >= 0 ? '' : 'none';
+    });
+    var g = document.querySelector('.afip-tipo-grid');
+    if (g) g.style.gridTemplateColumns = 'repeat(' + d.permitidos.length + ',1fr)';
+    selTipo(d.defecto);
+  }).catch(function(){});
 }
 
 function cerrarModalFactura() {
@@ -922,7 +1067,7 @@ async function emitirFacturaHist() {
     const r = await fetch('/afip/emitir', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sale_id: afipSaleId, tipo: afipTipoSel, cliente: { cuit: cuit || null, nombre: nombre } })
+      body: JSON.stringify({ sale_id: afipSaleId, tipo: afipTipoSel, cliente: AxPadron.cliente(cuit, nombre) })
     });
     const data = await r.json();
     document.getElementById('afipSpinner').classList.remove('show');
@@ -969,7 +1114,7 @@ function showToastHist(msg, tipo) {
 
 // ── EXPORTAR XLSX ──
 function exportarXLSX() {
-  if (!_ventas.length) { alert('No hay datos para exportar. Hacé una búsqueda primero.'); return; }
+  if (!_ventas.length) { axAlert('No hay datos para exportar. Hacé una búsqueda primero.'); return; }
   const params = new URLSearchParams();
   const desde  = document.getElementById('filtroDesde')?.value || '';
   const hasta  = document.getElementById('filtroHasta')?.value  || '';

@@ -1,0 +1,60 @@
+<%
+  // Pestañas de la sección Inventario (Productos · Control de stock · Etiquetado · Vencimientos)
+  const _tabAct = (typeof active !== 'undefined') ? active : '';
+  const _can = (k) => (typeof tienePermiso === 'undefined') || tienePermiso(k);
+  const _tabs = [
+    { id: 'inventario',   href: '/inventario',           icon: 'bi-box-seam',         label: 'Productos',        sub: 'Catálogo y precios',  perm: 'inventario' },
+    { id: 'stock',        href: '/stock',                icon: 'bi-clipboard2-check', label: 'Control de stock', sub: 'Contar y reponer',    perm: 'stock' },
+    { id: 'etiquetas',    href: '/inventario/etiquetas', icon: 'bi-upc-scan',         label: 'Etiquetado',       sub: 'Imprimir códigos',    perm: 'inventario' },
+    { id: 'vencimientos', href: '/vencimientos',         icon: 'bi-hourglass-split',  label: 'Vencimientos',     sub: 'Lotes y mermas',      perm: 'stock' },
+  ].filter(t => _can(t.perm));
+%>
+<script src="/js/axui.js"></script>
+<% if (_tabs.length > 1) { %>
+<style>
+  .inv-tabs {
+    display:flex; gap:6px; padding:6px; margin:0 0 20px;
+    background:var(--bg-surface); border:1px solid var(--border-color); border-radius:18px;
+    box-shadow:0 4px 18px rgba(15,23,42,.08);
+    overflow-x:auto; scrollbar-width:none;
+  }
+  .inv-tabs::-webkit-scrollbar { display:none; }
+  .inv-tab {
+    flex:1 1 0; min-width:max-content;
+    display:flex; align-items:center; gap:12px; padding:11px 18px;
+    border-radius:13px; text-decoration:none; color:var(--text-primary);
+    transition:background .15s, transform .15s, box-shadow .15s, color .15s;
+  }
+  .inv-tab:hover { background:rgba(27,79,216,.08); transform:translateY(-1px); }
+  .inv-tab-ico {
+    width:40px; height:40px; flex-shrink:0; border-radius:11px;
+    display:flex; align-items:center; justify-content:center;
+    background:rgba(27,79,216,.10); color:var(--color-primary,#1B4FD8); font-size:20px;
+    transition:background .15s, color .15s;
+  }
+  .inv-tab-txt { display:flex; flex-direction:column; line-height:1.2; min-width:0; }
+  .inv-tab-txt b { font-size:15.5px; font-weight:800; letter-spacing:-.01em; }
+  .inv-tab-txt small { font-size:12.5px; font-weight:500; color:var(--text-secondary); margin-top:2px; }
+  .inv-tab.active {
+    background:linear-gradient(135deg, var(--color-primary,#1B4FD8), #6366f1);
+    color:#fff; box-shadow:0 8px 20px rgba(27,79,216,.35); transform:none;
+  }
+  .inv-tab.active .inv-tab-ico { background:rgba(255,255,255,.2); color:#fff; }
+  .inv-tab.active .inv-tab-txt small { color:rgba(255,255,255,.85); }
+  .inv-tab:focus-visible { outline:3px solid rgba(27,79,216,.4); outline-offset:2px; }
+  @media (max-width:900px) {
+    .inv-tab { flex:0 0 auto; padding:9px 14px; }
+    .inv-tab-txt small { display:none; }
+    .inv-tab-ico { width:34px; height:34px; font-size:17px; }
+  }
+</style>
+<nav class="inv-tabs" aria-label="Secciones de inventario">
+  <% _tabs.forEach(t => { %>
+    <a href="<%= t.href %>" class="inv-tab <%= _tabAct === t.id ? 'active' : '' %>" <%- _tabAct === t.id ? 'aria-current="page"' : '' %>>
+      <span class="inv-tab-ico"><i class="bi <%= t.icon %>"></i></span>
+      <span class="inv-tab-txt"><b><%= t.label %></b><small><%= t.sub %></small></span>
+    </a>
+  <% }) %>
+</nav>
+<% } %>
+

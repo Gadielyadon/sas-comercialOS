@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title }) %>
+<script src="/js/axui.js"></script>
 <div class="app-wrapper">
 <%- include('../partials/sidebar', { active: 'caja', user }) %>
 
@@ -7,26 +8,33 @@
 
   <div class="page-body" style="padding:24px;">
 
+    <% if (typeof cajaVieja !== 'undefined' && cajaVieja) {
+     const _f = String(cajaVieja.desde || ''); const _hm = _f.slice(11, 16);
+     const _cuando = cajaVieja.dias === 1 ? 'ayer a las ' + _hm : 'el ' + _f.slice(8, 10) + '/' + _f.slice(5, 7) + ' a las ' + _hm;
+%>
+      <div class="cj-alerta" role="alert">
+        <span>⚠️ <b>La caja está abierta desde <%= _cuando %></b> (<%= cajaVieja.dias %> día<%= cajaVieja.dias !== 1 ? 's' : '' %>). Cerrala y abrí una nueva: así cada día queda cuadrado y las ventas no se mezclan.</span>
+        <% if (cajaActual) { %><button type="button" class="cj-alerta-btn" onclick="abrirCierre()">Cerrar caja ahora</button><% } %>
+      </div>
+      <% } %>
     <!-- ── TÍTULO ── -->
-    <div class="page-header" style="margin-bottom:24px;">
+    <div class="page-header">
       <div class="page-header-title">
-        <h2>Caja</h2>
-        <p>Panel de caja y reportes de turnos</p>
+        <h2><%= cajaActual ? 'Caja del turno' : 'Caja' %></h2>
+        <p>
+          <% if (cajaActual) { %>
+            <span class="cj-tag cj-tag-ok">● Abierta</span>
+            desde las <%= new Date(cajaActual.opened_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false}) %>
+            · <%= cajaActual.user_open || '—' %> · <%= (sucursal && sucursal.nombre) || 'Casa Central' %>
+          <% } else { %>No hay una caja abierta en esta sucursal<% } %>
+        </p>
       </div>
-    </div>
-
-    <!-- ── BANNER INFORMATIVO ── -->
-    <div style="background:rgba(27,79,216,.06);border:1px solid rgba(27,79,216,.15);border-radius:var(--radius-md);padding:10px 16px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-      <div style="display:flex;align-items:center;gap:9px;">
-        <i class="bi bi-info-circle" style="color:var(--color-primary);font-size: 17px;flex-shrink:0;"></i>
-        <span style="font-size: 14px;color:var(--text-secondary);">
-          Esta pantalla muestra el <strong style="color:var(--text-primary);">efectivo del turno actual</strong> para cuadrar la caja.
-          Para ver el historial completo de ventas con filtros y anulaciones →
-        </span>
+      <% if (cajaActual) { %>
+      <div class="cj-actions">
+        <button type="button" class="cj-btn cj-btn-out" onclick="abrirModalMovimiento()">+ Movimiento <kbd>M</kbd></button>
+        <button type="button" class="cj-btn cj-btn-dark" onclick="abrirCierre()">Cerrar caja <kbd>C</kbd></button>
       </div>
-      <a href="/historial" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--color-primary);background:rgba(27,79,216,.07);color:var(--color-primary);font-size: 13.5px;font-weight:700;text-decoration:none;white-space:nowrap;flex-shrink:0;">
-        <i class="bi bi-clock-history"></i> Ver Historial
-      </a>
+      <% } %>
     </div>
 
     <!-- ── NOTA DE CAJA (editable) ── -->
@@ -49,104 +57,66 @@
       </div>
     </div>
 
-    <!-- ── BANNER CAJA ABIERTA / CERRADA ── -->
+    <!-- ── TURNO ABIERTO ── -->
     <% if (cajaActual) { %>
-    <div style="background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(5,150,105,.04));border:1.5px solid rgba(16,185,129,.3);border-radius:14px;padding:18px 22px;margin-bottom:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-      <div style="display:flex;align-items:center;gap:12px;">
-        <div style="width:10px;height:10px;border-radius:50%;background:#10b981;box-shadow:0 0 8px #10b981;animation:pulse 2s infinite;"></div>
-        <div>
-          <div style="font-size: 16px;font-weight:700;color:#065f46;">Caja abierta</div>
-          <div style="font-size: 14px;color:#047857;">
-            Cajero: <strong><%= cajaActual.user_open %></strong>
-            · Desde: <strong><%= new Date(cajaActual.opened_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false}) %></strong>
-            · Inicial: <strong>$<%= (cajaActual.monto_inicial||0).toLocaleString('es-AR',{minimumFractionDigits:2}) %></strong>
-          </div>
-        </div>
+    <% const R = (typeof resumen !== 'undefined' && resumen) ? resumen : null; %>
+    <% const fm = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+    <% const lblM = m => { const t = String(m || '').replace(/_/g, ' ').replace(/\+/g, ' + ').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Otro'; }; %>
+    <% const catL = { gasto: 'Gasto', proveedor: 'Proveedor', retiro_dueno: 'Retiro del dueño', deposito: 'Depósito', cobro_deuda: 'Cobro de deuda', cambio: 'Cambio', aporte: 'Aporte' }; %>
+    <% if (!R) { %>
+      <div class="section-card" style="padding:22px;">No se pudo calcular el resumen del turno. Recargá la página.</div>
+    <% } else { %>
+    <div class="cj-grid">
+      <div class="cj-card">
+        <div class="cj-h">EFECTIVO QUE DEBERÍA HABER EN EL CAJÓN</div>
+        <div class="cj-r"><span>Apertura</span><b><%= fm(R.apertura) %></b></div>
+        <div class="cj-r"><span>+ Ventas cobradas en efectivo</span><b class="cj-pos"><%= fm(R.efectivoVentas) %></b></div>
+        <div class="cj-r"><span>+ Ingresos</span><b class="cj-pos"><%= fm(R.ingresos) %></b></div>
+        <div class="cj-r"><span>− Retiros y gastos</span><b class="cj-neg">−<%= fm(R.retiros) %></b></div>
+        <div class="cj-esp"><span>ESPERADO</span><b><%= fm(R.esperado) %></b></div>
+        <div class="cj-note">No incluye tarjeta, transferencia ni cuenta corriente: eso no es plata del cajón.</div>
       </div>
-      <form method="POST" action="/caja/cerrar" onsubmit="return window.axConfirmarCierre ? axConfirmarCierre() : confirm('¿Seguro que querés cerrar la caja?')" style="margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <input type="number" name="monto_contado" step="0.01" min="0" placeholder="Efectivo contado (opcional)"
-          style="padding:10px 12px;border-radius:10px;border:1.5px solid rgba(16,185,129,.4);background:var(--bg-surface);color:var(--text-primary);font-size: 15px;width:190px;">
-        <button type="submit" style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:10px;background:#ef4444;color:#fff;font-size: 15px;font-weight:700;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(239,68,68,.35);">
-          <i class="bi bi-lock-fill"></i> Cerrar Caja
-        </button>
-      </form>
-    </div>
-    <div style="font-size: 12px;color:var(--text-muted);margin:-18px 0 24px 2px;">
-      Si contás el efectivo antes de cerrar, queda registrado en Auditoría junto con la diferencia si la hubiera.
-    </div>
-
-    <!-- ── STATS DEL TURNO ── -->
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:28px;">
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(27,79,216,.1);color:var(--color-primary);"><i class="bi bi-cash-coin"></i></div>
-        <div class="stat-value">$<%= totalTurno.toLocaleString('es-AR',{minimumFractionDigits:2}) %></div>
-        <div class="stat-label">Total del turno</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(16,185,129,.1);color:#10b981;"><i class="bi bi-receipt"></i></div>
-        <div class="stat-value"><%= ventasTurno.length %></div>
-        <div class="stat-label">Ventas del turno</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(59,130,246,.1);color:#3b82f6;"><i class="bi bi-arrow-left-right"></i></div>
-        <div class="stat-value">$<%= totalMovimientos.toLocaleString('es-AR',{minimumFractionDigits:2}) %></div>
-        <div class="stat-label">Movimientos netos</div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-icon" style="background:rgba(245,158,11,.1);color:#f59e0b;"><i class="bi bi-wallet2"></i></div>
-        <div class="stat-value">$<%= ((cajaActual.monto_inicial||0) + totalTurno + totalMovimientos).toLocaleString('es-AR',{minimumFractionDigits:2}) %></div>
-        <div class="stat-label">Efectivo esperado</div>
-      </div>
-    </div>
-
-    <!-- ── VENTAS POR MÉTODO ── -->
-    <% const metodos = Object.entries(porMetodo); %>
-    <% if (metodos.length > 0) { %>
-    <div class="section-card" style="margin-bottom:24px;">
-      <div class="section-title"><i class="bi bi-credit-card"></i> Ventas por método de pago</div>
-      <div style="display:flex;flex-wrap:wrap;gap:10px;padding:16px 20px;">
-        <% metodos.forEach(([metodo, monto]) => { %>
-          <div style="padding:10px 18px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-body);">
-            <div style="font-size: 12.5px;font-weight:700;text-transform:uppercase;color:var(--text-secondary);margin-bottom:3px;"><%= metodo %></div>
-            <div style="font-size: 18px;font-weight:800;color:var(--text-primary);">$<%= monto.toLocaleString('es-AR',{minimumFractionDigits:2}) %></div>
+      <div class="cj-card">
+        <div class="cj-h">VENTAS DEL TURNO · <%= R.cantidad %> venta<%= R.cantidad !== 1 ? 's' : '' %><%= R.anuladas ? ' · ' + R.anuladas + ' anulada' + (R.anuladas !== 1 ? 's' : '') : '' %></div>
+        <% const maxM = Math.max(1, ...R.porMetodo.map(m => m.total)); %>
+        <% R.porMetodo.forEach(m => { %>
+          <div class="cj-met">
+            <div class="cj-r2"><span><%= lblM(m.metodo) %> <small>(<%= m.cantidad %>)</small></span><b><%= fm(m.total) %></b></div>
+            <div class="cj-bar"><i style="width:<%= Math.max(2, Math.round(m.total / maxM * 100)) %>%"></i></div>
           </div>
         <% }) %>
+        <% if (!R.porMetodo.length) { %><div class="cj-note">Todavía no hay ventas en este turno.</div><% } %>
+        <div class="cj-tot"><b>Total vendido</b><b><%= fm(R.total) %></b></div>
+      </div>
+    </div>
+
+    <div class="section-card" style="margin-top:16px;">
+      <div class="cj-mh">
+        <div class="cj-h" style="margin:0;">MOVIMIENTOS DE CAJA</div>
+        <div class="cj-q">
+          <button type="button" class="cj-qb cj-in"  onclick="abrirModalMovimiento('ingreso')">+ Ingreso</button>
+          <button type="button" class="cj-qb cj-out" onclick="abrirModalMovimiento('retiro')">− Retiro</button>
+          <button type="button" class="cj-qb cj-gas" onclick="abrirModalMovimiento('retiro','gasto')">− Gasto en efectivo</button>
+        </div>
+      </div>
+      <div id="listaMovimientos">
+        <% if (!R.movimientos.length) { %>
+          <div id="movVacio" class="cj-vacio">Sin movimientos todavía. Usá los botones de arriba cuando entre o salga efectivo del cajón.</div>
+        <% } else { R.movimientos.slice().reverse().forEach(m => { const hm = (String(m.created_at || '').match(/(\d{2}):(\d{2})/) || []); %>
+          <div class="mov-row">
+            <div>
+              <span style="color:var(--text-muted);font-size:13px;margin-right:8px;"><%= hm[0] || '' %></span>
+              <span class="cj-tag <%= m.tipo === 'ingreso' ? 'cj-tag-ok' : 'cj-tag-no' %>"><%= m.tipo === 'ingreso' ? 'Ingreso' : 'Retiro' %><%= m.categoria && catL[m.categoria] ? ' · ' + catL[m.categoria] : '' %></span>
+              <span style="font-weight:600;margin-left:6px;"><%= m.descripcion || '' %></span>
+              <% if (m.origen) { %><span style="color:var(--text-muted);font-size:12.5px;margin-left:6px;">· desde <%= m.origen === 'cliente_pago' ? 'Clientes' : 'Gastos' %></span><% } %>
+              <% if (m.usuario) { %><span style="color:var(--text-muted);font-size:12.5px;margin-left:8px;"><%= m.usuario %></span><% } %>
+            </div>
+            <strong class="<%= m.tipo === 'ingreso' ? 'cj-pos' : 'cj-neg' %>"><%= m.tipo === 'ingreso' ? '+' : '−' %><%= fm(m.monto) %></strong>
+          </div>
+        <% }) } %>
       </div>
     </div>
     <% } %>
-
-    <!-- ── MOVIMIENTOS DEL TURNO ── -->
-    <div class="section-card" style="margin-bottom:24px;">
-      <div class="section-title" style="justify-content:space-between;">
-        <span><i class="bi bi-arrow-left-right"></i> Movimientos manuales</span>
-        <button onclick="abrirModalMovimiento()"
-          style="padding:6px 14px;border-radius:8px;background:var(--color-primary);color:#fff;font-size: 13.5px;font-weight:700;border:none;cursor:pointer;">
-          + Agregar
-        </button>
-      </div>
-      <div id="listaMovimientos">
-      <% if (movimientos.length === 0) { %>
-        <div style="padding:30px;text-align:center;color:var(--text-muted);font-size: 15px;" id="movVacio">Sin movimientos en este turno</div>
-      <% } else { %>
-        <% movimientos.forEach(m => { %>
-          <div class="mov-row">
-            <div>
-              <span style="font-size: 15.5px;color:var(--text-primary);font-weight:600;"><%= m.descripcion || (m.tipo === 'ingreso' ? 'Ingreso' : 'Retiro') %></span>
-              <span style="font-size: 12.5px;color:var(--text-muted);margin-left:8px;"><%= m.tipo === 'ingreso' ? '▲ Ingreso' : '▼ Retiro' %></span>
-              <% if (m.created_at) { %>
-                <span style="font-size: 12.5px;color:var(--text-muted);margin-left:8px;">
-                  <%= new Date(m.created_at.includes('T') ? m.created_at : m.created_at.replace(' ','T')).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false}) %>
-                </span>
-              <% } %>
-            </div>
-            <strong style="color:<%= m.tipo==='ingreso' ? '#10b981' : '#ef4444' %>;">
-              <%= m.tipo==='ingreso' ? '+' : '−' %>$<%= m.monto.toLocaleString('es-AR',{minimumFractionDigits:2}) %>
-            </strong>
-          </div>
-        <% }) %>
-      <% } %>
-      </div>
-    </div>
 
     <% } else { %>
     <!-- ── SIN CAJA ABIERTA ── -->
@@ -181,6 +151,8 @@
               <th class="th caja-col-cierre">Cierre</th>
               <th class="th caja-col-inicial" style="text-align:right;">Inicial</th>
               <th class="th" style="text-align:right;">Ventas</th>
+            <th class="th">Contado</th>
+            <th class="th">Diferencia</th>
               <th class="th" style="text-align:center;">Estado</th>
               <th class="th"></th>
             </tr>
@@ -194,6 +166,8 @@
               <td class="td caja-col-cierre"><%= c.closed_at ? new Date(c.closed_at).toLocaleString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}) : '—' %></td>
               <td class="td caja-col-inicial" style="text-align:right;">$<%= (c.monto_inicial||0).toLocaleString('es-AR',{minimumFractionDigits:2}) %></td>
               <td class="td" style="text-align:right;font-weight:700;color:var(--color-primary);">$<%= (c.total_sales||0).toLocaleString('es-AR',{minimumFractionDigits:2}) %></td>
+            <td class="td"><%= c.monto_contado != null ? '$' + Number(c.monto_contado).toLocaleString('es-AR',{minimumFractionDigits:2}) : '—' %></td>
+            <td class="td"><% if (c.diferencia == null) { %><span style="color:var(--text-muted)">—</span><% } else if (Math.abs(c.diferencia) < 0.005) { %><span class="cj-tag cj-tag-ok">Sin diferencia</span><% } else { %><span class="cj-tag <%= c.diferencia < 0 ? 'cj-tag-no' : 'cj-tag-warn' %>"><%= c.diferencia < 0 ? 'Faltante −' : 'Sobrante +' %>$<%= Math.abs(c.diferencia).toLocaleString('es-AR',{minimumFractionDigits:2}) %></span><% } %></td>
               <td class="td" style="text-align:center;">
                 <span style="padding:3px 10px;border-radius:20px;font-size: 12.5px;font-weight:700;
                   background:<%= c.status==='abierta' ? 'rgba(16,185,129,.1)' : 'rgba(107,114,128,.1)' %>;
@@ -206,6 +180,7 @@
                   style="padding:5px 12px;border-radius:7px;border:1.5px solid var(--border-color);background:var(--bg-body);color:var(--text-secondary);font-size: 13.5px;font-weight:600;cursor:pointer;">
                   <i class="bi bi-eye"></i> Ver
                 </button>
+            <a href="/caja/comprobante/<%= c.id %>" target="_blank" class="cj-lnk-btn"><i class="bi bi-printer"></i> Comprobante</a>
               </td>
             </tr>
             <% }) %>
@@ -283,7 +258,8 @@
           </button>
           <% }) %>
         </div>
-        <div class="field">
+        <div id="movCats" class="cj-chips"></div>
+          <div class="field">
           <label>Monto</label>
           <input type="text" inputmode="decimal" id="mov_monto" class="fmt-precio" placeholder="0,00" required>
         </div>
@@ -300,6 +276,46 @@
     </div>
   </div>
 </div>
+
+<% if (cajaActual && typeof resumen !== 'undefined' && resumen) { %>
+<!-- ── MODAL CIERRE CON ARQUEO ── -->
+<div class="modal-overlay" id="modalCierre" onclick="if(event.target===this)cerrarCierre()">
+  <div class="cj-box" role="dialog" aria-modal="true" aria-label="Cerrar caja">
+    <div class="cj-bh"><b>Cerrar caja · contá el efectivo</b><span class="cj-k">Esc volver</span></div>
+    <div class="cj-cols">
+      <div>
+        <div class="cj-h" style="display:flex;align-items:center;">BILLETES Y MONEDAS <button type="button" class="cj-lnk" id="cjModoBtn" onclick="cjModo()">Total directo</button></div>
+        <div id="cjBilletes"></div>
+        <div id="cjDirecto" style="display:none;">
+          <label class="cj-lbl">Total contado en efectivo</label>
+          <input type="number" id="cjTotalDirecto" min="0" step="0.01" placeholder="0,00" class="cj-in2" oninput="cjRecalc()">
+        </div>
+        <div class="cj-note" style="margin-top:8px;"><kbd>↑</kbd> <kbd>↓</kbd> o <kbd>Enter</kbd> pasan de una denominación a otra.</div>
+      </div>
+      <div>
+        <div class="cj-sum">
+          <div class="cj-r"><span>Esperado en el cajón</span><b id="cjEsp"></b></div>
+          <div class="cj-r"><span>Contado</span><b id="cjCont">$0,00</b></div>
+          <div class="cj-dif" id="cjDif"><span id="cjDifL">Sin conteo</span><b id="cjDifV">—</b></div>
+        </div>
+        <label class="cj-lbl">Observación <small>(queda en Auditoría y en el comprobante)</small></label>
+        <textarea id="cjObs" rows="2" maxlength="500" class="cj-in2" placeholder="Ej: faltó dar el vuelto de una venta…"></textarea>
+        <div class="cj-prox">
+          <div class="cj-r2"><span>Dejar en la caja para el próximo turno</span><input type="number" id="cjDejar" min="0" step="0.01" class="cj-in2" style="width:130px;text-align:right;" oninput="cjRecalc()"></div>
+          <div class="cj-r2" style="margin-top:6px;"><span>A retirar / depositar</span><b id="cjRetirar" style="color:var(--color-primary);">—</b></div>
+        </div>
+      </div>
+    </div>
+    <div class="cj-bf">
+      <button type="button" class="cj-b2" onclick="cerrarCierre()">Volver <kbd>Esc</kbd></button>
+      <button type="button" class="cj-b1" id="cjBtn" onclick="cjCerrar()">Cerrar caja e imprimir comprobante <kbd>Ctrl+Enter</kbd></button>
+    </div>
+  </div>
+</div>
+<form id="cjForm" method="POST" action="/caja/cerrar" style="display:none;">
+  <input type="hidden" name="monto_contado"><input type="hidden" name="observacion"><input type="hidden" name="fondo_siguiente">
+</form>
+<% } %>
 
 <!-- ── MODAL DETALLE TURNO ── -->
 <div class="modal-overlay" id="modalDetalle" onclick="if(event.target===this)this.classList.remove('active')">
@@ -319,17 +335,24 @@
 /* ── Movimientos ── */
 let _tipoMov = 'ingreso';
 
-function abrirModalMovimiento() {
-  _tipoMov = 'ingreso';
-  selTipoMov('ingreso');
-  document.getElementById('mov_monto').value = '';
-  document.getElementById('mov_descripcion').value = '';
-  document.getElementById('movError').style.display = 'none';
-  document.getElementById('modalMovimiento').classList.add('active');
-  setTimeout(() => document.getElementById('mov_monto').focus(), 100);
+let _catMov = null;
+const CATS_MOV = {
+  ingreso: [['cobro_deuda', 'Cobro de deuda'], ['cambio', 'Cambio recibido'], ['aporte', 'Aporte']],
+  retiro:  [['gasto', 'Gasto en efectivo'], ['proveedor', 'Pago a proveedor'], ['retiro_dueno', 'Retiro del dueño'], ['deposito', 'Depósito en banco'], ['cambio', 'Cambio']],
+};
+function renderCatsMov() {
+  const box = document.getElementById('movCats'); if (!box) return;
+  box.innerHTML = (CATS_MOV[_tipoMov] || []).map(c => `<button type="button" class="cj-chip ${_catMov === c[0] ? 'on' : ''}" data-k="${c[0]}">${c[1]}</button>`).join('');
 }
-
-function selTipoMov(tipo) {
+function selTipoMov(tipo) { _estiloTipoMov(tipo); if (!(CATS_MOV[tipo] || []).some(c => c[0] === _catMov)) _catMov = null; renderCatsMov(); }
+document.addEventListener('click', e => {
+  const c = e.target.closest && e.target.closest('#movCats .cj-chip'); if (!c) return;
+  _catMov = (_catMov === c.dataset.k) ? null : c.dataset.k;
+  const d = document.getElementById('mov_descripcion');
+  if (_catMov && !d.value.trim()) d.value = c.textContent.trim();
+  renderCatsMov();
+});
+function _estiloTipoMov(tipo) {
   _tipoMov = tipo;
   const btnI = document.getElementById('btnTipoIngreso');
   const btnR = document.getElementById('btnTipoRetiro');
@@ -342,6 +365,18 @@ function selTipoMov(tipo) {
   }
 }
 
+function abrirModalMovimiento(tipo, cat) {
+  _tipoMov = tipo || 'ingreso'; _catMov = cat || null;
+  selTipoMov(_tipoMov);
+  document.getElementById('mov_monto').value = '';
+  const d = document.getElementById('mov_descripcion');
+  d.value = '';
+  if (_catMov) { const c = (CATS_MOV[_tipoMov] || []).find(x => x[0] === _catMov); if (c) d.value = c[1]; renderCatsMov(); }
+  document.getElementById('movError').style.display = 'none';
+  document.getElementById('modalMovimiento').classList.add('active');
+  setTimeout(() => document.getElementById('mov_monto').focus(), 100);
+}
+
 async function confirmarMovimiento() {
   const monto = parseFloat(document.getElementById('mov_monto').value.replace(/\./g,'').replace(',','.')) || 0;
   const desc  = document.getElementById('mov_descripcion').value.trim();
@@ -351,46 +386,22 @@ async function confirmarMovimiento() {
   if (monto <= 0) { errEl.textContent = 'Ingresá un monto mayor a 0'; errEl.style.display = 'block'; return; }
 
   btn.disabled = true;
-  btn.innerHTML = '<span style="width:16px;height:16px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;display:inline-block;animation:spin .7s linear infinite;margin-right:6px;"></span> Guardando…';
   errEl.style.display = 'none';
-
   try {
     const r = await fetch('/caja/movimiento', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tipo: _tipoMov, monto, descripcion: desc })
+      body: JSON.stringify({ tipo: _tipoMov, monto, descripcion: desc, categoria: _catMov })
     });
     const data = await r.json();
-
-    if (data.ok) {
-      const lista = document.getElementById('listaMovimientos');
-      const vacio = document.getElementById('movVacio');
-      if (vacio) vacio.remove();
-      const now   = new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
-      const color = _tipoMov === 'ingreso' ? '#10b981' : '#ef4444';
-      const signo = _tipoMov === 'ingreso' ? '+' : '−';
-      const label = _tipoMov === 'ingreso' ? '▲ Ingreso' : '▼ Retiro';
-      const row   = document.createElement('div');
-      row.className = 'mov-row';
-      row.innerHTML = `
-        <div>
-          <span style="font-size: 15.5px;color:var(--text-primary);font-weight:600;">${desc || (_tipoMov==='ingreso'?'Ingreso':'Retiro')}</span>
-          <span style="font-size: 12.5px;color:var(--text-muted);margin-left:8px;">${label}</span>
-          <span style="font-size: 12.5px;color:var(--text-muted);margin-left:8px;">${now}</span>
-        </div>
-        <strong style="color:${color};">${signo}$${monto.toLocaleString('es-AR',{minimumFractionDigits:2})}</strong>`;
-      lista.appendChild(row);
-      document.getElementById('modalMovimiento').classList.remove('active');
-    } else {
-      errEl.textContent = data.error || 'Error al guardar';
-      errEl.style.display = 'block';
-    }
+    if (data.ok) { window.location.reload(); return; }   // se recarga para que el esperado y las listas queden al día
+    errEl.textContent = data.error || 'Error al guardar';
+    errEl.style.display = 'block';
   } catch(e) {
     errEl.textContent = 'Error de conexión';
     errEl.style.display = 'block';
   }
   btn.disabled = false;
-  btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Confirmar';
 }
 
 async function abrirCaja() {
@@ -493,12 +504,126 @@ async function guardarNotaCaja() {
         `Editado el ${fecha} a las ${hora}${data.nota.actualizado_by ? ' por ' + data.nota.actualizado_by : ''}`;
     }
   } catch (e) {
-    alert('No se pudo guardar la nota: ' + e.message);
+    axAlert('No se pudo guardar la nota: ' + e.message);
   } finally {
     btn.disabled = false;
     btn.textContent = textoOriginal;
   }
 }
+</script>
+
+<% if (cajaActual && typeof resumen !== 'undefined' && resumen) { %>
+<script>
+/* ═══ Cierre con arqueo ═══ */
+const CJ = { esperado: <%= resumen.esperado %>, apertura: <%= resumen.apertura %> };
+const CJ_DENOMS = [20000, 10000, 2000, 1000, 500, 200, 100];
+let _cjDirecto = false;
+const cjFmt = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+(function armar() {
+  const box = document.getElementById('cjBilletes');
+  box.innerHTML = CJ_DENOMS.map(d => `<div class="cj-r"><span>$${d.toLocaleString('es-AR')} ×</span><input type="number" min="0" step="1" class="cj-qty" data-d="${d}" oninput="cjRecalc()"><b class="cj-sub" data-s="${d}">$0</b></div>`).join('')
+    + `<div class="cj-r"><span>Monedas y otros ($)</span><input type="number" min="0" step="0.01" class="cj-qty" id="cjOtros" style="width:110px" oninput="cjRecalc()"><b class="cj-sub" id="cjOtrosS">$0</b></div>`;
+})();
+function cjNum(v) { const n = parseFloat(v); return Number.isFinite(n) && n > 0 ? n : 0; }
+function cjEstado() {
+  let contado = 0, hay = false;
+  if (_cjDirecto) { const v = document.getElementById('cjTotalDirecto').value; hay = v !== ''; contado = cjNum(v); }
+  else {
+    document.querySelectorAll('.cj-qty[data-d]').forEach(i => { const q = cjNum(i.value), d = Number(i.dataset.d); if (q > 0) hay = true; contado += q * d; document.querySelector(`[data-s="${d}"]`).textContent = cjFmt(q * d).replace(',00', ''); });
+    const o = cjNum(document.getElementById('cjOtros').value); if (o > 0) hay = true; contado += o;
+    document.getElementById('cjOtrosS').textContent = cjFmt(o).replace(',00', '');
+  }
+  contado = Math.round(contado * 100) / 100;
+  return { contado, hay };
+}
+function cjRecalc() {
+  const { contado, hay } = cjEstado();
+  document.getElementById('cjEsp').textContent = cjFmt(CJ.esperado);
+  document.getElementById('cjCont').textContent = cjFmt(contado);
+  const dif = Math.round((contado - CJ.esperado) * 100) / 100;
+  const el = document.getElementById('cjDif'), L = document.getElementById('cjDifL'), V = document.getElementById('cjDifV');
+  el.className = 'cj-dif';
+  if (!hay) { L.textContent = 'Sin conteo'; V.textContent = '—'; el.classList.add('cj-neutro'); }
+  else if (Math.abs(dif) < 0.005) { L.textContent = 'Sin diferencia'; V.textContent = cjFmt(0); el.classList.add('cj-ok'); }
+  else if (dif < 0) { L.textContent = 'FALTANTE'; V.textContent = '−' + cjFmt(Math.abs(dif)); el.classList.add('cj-falta'); }
+  else { L.textContent = 'SOBRANTE'; V.textContent = '+' + cjFmt(dif); el.classList.add('cj-sobra'); }
+  const dejar = cjNum(document.getElementById('cjDejar').value);
+  document.getElementById('cjRetirar').textContent = hay ? cjFmt(Math.max(0, contado - dejar)) : '—';
+}
+function cjModo() {
+  _cjDirecto = !_cjDirecto;
+  document.getElementById('cjBilletes').style.display = _cjDirecto ? 'none' : '';
+  document.getElementById('cjDirecto').style.display = _cjDirecto ? '' : 'none';
+  document.getElementById('cjModoBtn').textContent = _cjDirecto ? 'Contar por billetes' : 'Total directo';
+  cjRecalc();
+  setTimeout(() => (_cjDirecto ? document.getElementById('cjTotalDirecto') : document.querySelector('.cj-qty')).focus(), 30);
+}
+function abrirCierre() {
+  document.getElementById('cjDejar').value = CJ.apertura || '';
+  document.getElementById('cjObs').value = '';
+  document.querySelectorAll('.cj-qty').forEach(i => i.value = '');
+  document.getElementById('cjTotalDirecto').value = '';
+  if (_cjDirecto) cjModo();
+  cjRecalc();
+  document.getElementById('modalCierre').classList.add('active');
+  setTimeout(() => document.querySelector('.cj-qty').focus(), 80);
+}
+function cerrarCierre() { document.getElementById('modalCierre').classList.remove('active'); }
+async function cjCerrar() {
+  // No se puede cerrar con ventas sin sincronizar (modo sin internet)
+  if (typeof axConfirmarCierre === 'function' && !axConfirmarCierre({ sinPreguntar: true })) return;
+  const { contado, hay } = cjEstado();
+  const obs = document.getElementById('cjObs').value.trim();
+  if (!hay) {
+    const ok = await axConfirm('No contaste el efectivo. La caja se cierra sin arqueo y no se controla si falta o sobra plata.', { title: 'Cerrar sin contar', okText: 'Cerrar igual', danger: true });
+    if (!ok) return;
+  } else {
+    const dif = Math.round((contado - CJ.esperado) * 100) / 100;
+    if (Math.abs(dif) >= 0.005 && !obs) {
+      const ok = await axConfirm(`Hay ${dif < 0 ? 'un faltante' : 'un sobrante'} de ${cjFmt(Math.abs(dif))} y no dejaste ninguna observación. ¿Cerrar igual?`, { title: 'Diferencia sin observación', okText: 'Cerrar igual', danger: true });
+      if (!ok) { document.getElementById('cjObs').focus(); return; }
+    }
+  }
+  const f = document.getElementById('cjForm');
+  f.elements['monto_contado'].value = hay ? contado : '';
+  f.elements['observacion'].value = obs;
+  f.elements['fondo_siguiente'].value = hay ? cjNum(document.getElementById('cjDejar').value) : '';
+  document.getElementById('cjBtn').disabled = true;
+  f.submit();
+}
+document.getElementById('modalCierre').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarCierre(); return; }
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); cjCerrar(); return; }
+  const t = e.target;
+  if (t.tagName === 'TEXTAREA') return;
+  const campos = [...document.querySelectorAll('#modalCierre .cj-qty, #modalCierre #cjTotalDirecto, #modalCierre #cjObs, #modalCierre #cjDejar')].filter(x => x.offsetParent !== null);
+  const i = campos.indexOf(t);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter') {
+    if (i < 0) return; e.preventDefault();
+    const n = campos[i + (e.key === 'ArrowUp' ? -1 : 1)];
+    if (n) { n.focus(); if (n.select) n.select(); }
+  }
+});
+</script>
+<% } %>
+<script>
+/* ═══ Atajos de la pantalla de caja ═══ */
+document.addEventListener('keydown', e => {
+  const t = e.target, tag = t && t.tagName;
+  const escribiendo = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  const abierto = document.querySelector('.modal-overlay.active');
+  if (e.key === 'Escape' && abierto) { abierto.classList.remove('active'); return; }
+  if (abierto || escribiendo || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.ax-ov')) return;
+  const k = e.key.toLowerCase();
+  if (k === 'm' && typeof abrirModalMovimiento === 'function' && document.getElementById('modalMovimiento')) { e.preventDefault(); abrirModalMovimiento(); }
+  else if (k === 'c' && typeof abrirCierre === 'function') { e.preventDefault(); abrirCierre(); }
+});
+(function () {
+  const m = document.getElementById('modalMovimiento'); if (!m) return;
+  const monto = document.getElementById('mov_monto'), desc = document.getElementById('mov_descripcion');
+  if (monto) monto.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); desc.focus(); } });
+  if (desc) desc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); confirmarMovimiento(); } });
+})();
 </script>
 
 <style>
@@ -645,5 +770,59 @@ async function guardarNotaCaja() {
   /* Ocultar columnas no críticas en mobile */
   .caja-col-cierre, .caja-col-inicial { display: none; }
 }
+
+  /* ═══ Caja: rediseño ═══ */
+  .cj-actions{display:flex;gap:10px;align-items:center;}
+  .cj-btn{display:inline-flex;align-items:center;gap:8px;height:46px;padding:0 18px;border-radius:12px;font:800 15px var(--font-body,inherit);cursor:pointer;}
+  .cj-btn-out{border:2px solid var(--color-primary);color:var(--color-primary);background:var(--bg-card);}
+  .cj-btn-dark{border:none;background:#0F172A;color:#fff;}
+  .cj-btn kbd,.cj-b1 kbd,.cj-b2 kbd,.cj-k,.cj-note kbd{padding:1px 7px;border-radius:6px;font:700 11.5px var(--font-mono,monospace);background:rgba(27,79,216,.14);color:var(--color-primary);}
+  .cj-btn-dark kbd,.cj-b1 kbd{background:rgba(255,255,255,.9);color:#0F172A;}
+  .cj-tag{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12.5px;font-weight:800;}
+  .cj-tag-ok{background:rgba(16,185,129,.14);color:#047857;}
+  .cj-tag-no{background:rgba(239,68,68,.12);color:#b91c1c;}
+  .cj-tag-warn{background:rgba(245,158,11,.16);color:#b45309;}
+  .cj-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media (max-width:900px){.cj-grid,.cj-cols{grid-template-columns:1fr !important;}.cj-actions{flex-wrap:wrap;}}
+  .cj-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);box-shadow:var(--shadow-sm);padding:18px 20px;}
+  .cj-h{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--text-secondary);margin:0 0 10px;}
+  .cj-r{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;font-size:15px;color:var(--text-secondary);border-bottom:1px solid var(--border-color);}
+  .cj-r b{color:var(--text-primary);}
+  .cj-pos{color:#059669 !important;} .cj-neg{color:#dc2626 !important;}
+  .cj-esp{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;}
+  .cj-esp span{font-size:15px;font-weight:800;color:var(--text-secondary);} .cj-esp b{font-size:40px;font-weight:800;color:var(--color-primary);}
+  .cj-note{font-size:12.5px;color:var(--text-muted);margin-top:6px;}
+  .cj-met{margin-bottom:10px;} .cj-r2{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14.5px;} .cj-r2 small{color:var(--text-muted);}
+  .cj-bar{height:8px;border-radius:99px;background:var(--border-color);overflow:hidden;margin-top:5px;} .cj-bar i{display:block;height:100%;background:var(--color-primary);}
+  .cj-tot{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--text-primary);padding-top:9px;margin-top:6px;font-size:17px;} .cj-tot b:last-child{color:var(--color-primary);font-size:22px;}
+  .cj-mh{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 20px 4px;} .cj-q{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;}
+  .cj-qb{height:38px;padding:0 14px;border-radius:10px;border:none;font:800 14px var(--font-body,inherit);cursor:pointer;}
+  .cj-in{background:rgba(16,185,129,.14);color:#047857;} .cj-out{background:rgba(239,68,68,.12);color:#b91c1c;} .cj-gas{background:rgba(245,158,11,.16);color:#b45309;}
+  .cj-vacio{padding:22px;text-align:center;color:var(--text-muted);font-size:14px;}
+  .cj-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 4px;}
+  .cj-chip{padding:7px 12px;border-radius:99px;border:1.5px solid var(--border-color);background:var(--bg-card);color:var(--text-primary);font:600 13px var(--font-body,inherit);cursor:pointer;}
+  .cj-chip.on{background:var(--color-primary);border-color:var(--color-primary);color:#fff;}
+  .cj-lnk{margin-left:auto;border:none;background:none;color:var(--color-primary);font:700 13px var(--font-body,inherit);cursor:pointer;text-decoration:underline;}
+  .cj-lnk-btn{margin-left:6px;padding:5px 10px;border-radius:8px;border:1.5px solid var(--border-color);color:var(--text-primary);font:600 13px var(--font-body,inherit);text-decoration:none;white-space:nowrap;}
+  .cj-lnk-btn:hover{border-color:var(--color-primary);color:var(--color-primary);}
+  .cj-box{width:min(920px,96vw);max-height:calc(100vh - 36px);overflow:auto;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-color);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:22px 24px;}
+  .cj-bh{display:flex;align-items:center;margin-bottom:14px;font-size:21px;} .cj-bh .cj-k{margin-left:auto;font-size:12.5px;}
+  .cj-cols{display:grid;grid-template-columns:1.1fr 1fr;gap:22px;}
+  .cj-qty{width:80px;height:36px;border:1.5px solid var(--border-color);border-radius:9px;background:var(--bg-body);color:var(--text-primary);font:700 16px var(--font-mono,monospace);text-align:center;}
+  .cj-qty:focus,.cj-in2:focus{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px rgba(27,79,216,.15);}
+  .cj-sub{width:96px;text-align:right;font-family:var(--font-mono,monospace);}
+  .cj-lbl{display:block;font-size:12.5px;font-weight:700;color:var(--text-secondary);margin:12px 0 5px;} .cj-lbl small{font-weight:400;}
+  .cj-in2{width:100%;border:1.5px solid var(--border-color);border-radius:10px;background:var(--bg-body);color:var(--text-primary);font:500 15px var(--font-body,inherit);padding:9px 12px;}
+  .cj-sum{background:var(--bg-body);border-radius:14px;padding:4px 16px 12px;} .cj-sum .cj-r:last-of-type{border-bottom:none;}
+  .cj-dif{display:flex;justify-content:space-between;align-items:baseline;padding:10px 12px;border-radius:10px;font-weight:800;margin-top:6px;} .cj-dif b{font-size:28px;}
+  .cj-neutro{background:rgba(100,116,139,.12);color:var(--text-secondary);} .cj-ok{background:rgba(16,185,129,.14);color:#047857;} .cj-falta{background:rgba(239,68,68,.12);color:#b91c1c;} .cj-sobra{background:rgba(245,158,11,.16);color:#b45309;}
+  .cj-prox{margin-top:14px;background:rgba(99,102,241,.08);border-radius:12px;padding:10px 14px;font-size:14px;}
+  .cj-bf{display:grid;grid-template-columns:1fr 2fr;gap:12px;margin-top:18px;}
+  .cj-b1,.cj-b2{height:54px;border-radius:14px;font:800 16px var(--font-body,inherit);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;}
+  .cj-b2{border:2px solid var(--border-color);background:transparent;color:var(--text-secondary);} .cj-b1{border:none;background:#0F172A;color:#fff;} .cj-b1:disabled{opacity:.6;cursor:wait;}
+
+  .cj-alerta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 0 16px;padding:12px 16px;border-radius:12px;background:rgba(245,158,11,.14);border:1.5px solid rgba(245,158,11,.5);color:var(--text-primary);font-size:14.5px;}
+  .cj-alerta span{flex:1;min-width:240px;}
+  .cj-alerta-btn{padding:8px 16px;border-radius:10px;background:#b45309;color:#fff;font-weight:800;text-decoration:none;white-space:nowrap;border:none;cursor:pointer;font-family:var(--font-body,inherit);font-size:14px;}
 </style>
 </div><!-- /app-wrapper -->

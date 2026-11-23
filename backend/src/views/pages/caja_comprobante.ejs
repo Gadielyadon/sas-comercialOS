@@ -1,0 +1,131 @@
+<%
+  const caja = rs.caja;
+  const cerrada = !!caja.closed_at;
+  const $ = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const lbl = m => { const t = String(m || '').replace(/_/g, ' ').replace(/\+/g, ' + ').trim(); return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'Otro'; };
+  const fh = s => { if (!s) return '—'; const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : s; };
+  const hh = s => { const m = String(s || '').match(/(\d{2}):(\d{2})/); return m ? `${m[1]}:${m[2]}` : ''; };
+  const contado = caja.monto_contado;
+  const dif = caja.diferencia;
+  const fondo = caja.fondo_siguiente;
+  const catLbl = { gasto: 'Gasto', retiro_dueno: 'Retiro del dueño', proveedor: 'Pago a proveedor', deposito: 'Depósito', cobro_deuda: 'Cobro de deuda', cambio: 'Cambio', aporte: 'Aporte' };
+%><!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cierre de caja #<%= caja.id %></title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#e8edf7;font-family:Inter,Arial,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .bar{position:sticky;top:0;display:flex;gap:10px;align-items:center;padding:10px 16px;background:#0F172A;color:#fff;z-index:5}
+  .bar b{font-size:15px;margin-right:auto}
+  .bar button,.bar a{border:1.5px solid rgba(255,255,255,.35);background:transparent;color:#fff;font:600 14px Inter,Arial,sans-serif;padding:8px 14px;border-radius:9px;cursor:pointer;text-decoration:none}
+  .bar button.on{background:#1B4FD8;border-color:#1B4FD8}
+  .bar .go{background:#fff;color:#0F172A;border-color:#fff}
+  .hoja{width:190mm;margin:18px auto;background:#fff;padding:12mm 12mm;box-shadow:0 8px 30px rgba(15,23,42,.15)}
+  body.f80 .hoja{width:76mm;padding:3mm 3mm;margin:12px auto;font-size:11px}
+  h1{margin:0;font-size:20px} h2{margin:14px 0 6px;font-size:12px;letter-spacing:.06em;color:#475569;border-bottom:1.5px solid #111;padding-bottom:3px}
+  .sub{font-size:13px;color:#475569}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  td{padding:4px 0;vertical-align:top} td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tot td{border-top:1.5px solid #111;font-weight:800;padding-top:6px}
+  .big{font-size:18px} .dif{font-weight:800;padding:8px 10px;border-radius:8px;margin-top:8px;display:flex;justify-content:space-between;font-size:15px}
+  .ok{background:#ECFDF5;color:#065F46}.falta{background:#FEF2F2;color:#B91C1C}.sobra{background:#FFFBEB;color:#92400E}.neutro{background:#F1F5F9;color:#334155}
+  .firmas{display:flex;gap:24px;margin-top:34px}.firmas div{flex:1;border-top:1.5px solid #111;text-align:center;font-size:12px;padding-top:4px;color:#475569}
+  .mov td:first-child{color:#64748B;width:44px}
+  body.f80 h1{font-size:15px} body.f80 table{font-size:11px} body.f80 .big{font-size:14px} body.f80 .firmas{flex-direction:column;gap:22px}
+  @page{margin:8mm}
+  @media print{body{background:#fff}.bar{display:none}.hoja{margin:0;box-shadow:none;width:auto}body.f80 .hoja{width:76mm}}
+</style>
+</head>
+<body class="<%= (config.ticket_formato === '58mm' || config.ticket_formato === '80mm') ? 'f80' : '' %>">
+<div class="bar">
+  <b>Cierre de caja #<%= caja.id %></b>
+  <button type="button" id="bA4" onclick="formato('A4')">A4</button>
+  <button type="button" id="b80" onclick="formato('80')">Rollo 80 mm</button>
+  <button type="button" class="go" onclick="window.print()">Imprimir</button>
+  <a href="/caja">Volver a Caja</a>
+</div>
+
+<div class="hoja">
+  <h1><%= config.empresa_nombre || 'Mi Comercio' %></h1>
+  <div class="sub"><%= (sucursal && sucursal.nombre) || 'Casa Central' %> · Cierre de caja N° <%= caja.id %><%= cerrada ? '' : ' (turno todavía abierto)' %></div>
+
+  <h2>TURNO</h2>
+  <table>
+    <tr><td>Apertura</td><td class="n"><%= fh(caja.opened_at) %> · <%= caja.opened_by || '—' %></td></tr>
+    <tr><td>Cierre</td><td class="n"><%= cerrada ? fh(caja.closed_at) + ' · ' + (caja.closed_by || '—') : 'Aún abierto' %></td></tr>
+  </table>
+
+  <h2>VENTAS POR MEDIO DE PAGO</h2>
+  <table>
+    <% rs.porMetodo.forEach(m => { %>
+      <tr><td><%= lbl(m.metodo) %> <span class="sub">(<%= m.cantidad %>)</span></td><td class="n"><%= $(m.total) %></td></tr>
+    <% }) %>
+    <% if (!rs.porMetodo.length) { %><tr><td class="sub">Sin ventas en el turno</td><td></td></tr><% } %>
+    <tr class="tot"><td>Total vendido <span class="sub" style="font-weight:400">· <%= rs.cantidad %> venta<%= rs.cantidad !== 1 ? 's' : '' %><%= rs.anuladas ? ' · ' + rs.anuladas + ' anulada' + (rs.anuladas !== 1 ? 's' : '') : '' %></span></td><td class="n"><%= $(rs.total) %></td></tr>
+  </table>
+
+  <h2>EFECTIVO EN EL CAJÓN</h2>
+  <table>
+    <tr><td>Apertura</td><td class="n"><%= $(rs.apertura) %></td></tr>
+    <tr><td>+ Ventas cobradas en efectivo</td><td class="n"><%= $(rs.efectivoVentas) %></td></tr>
+    <tr><td>+ Ingresos</td><td class="n"><%= $(rs.ingresos) %></td></tr>
+    <tr><td>− Retiros y gastos</td><td class="n">−<%= $(rs.retiros) %></td></tr>
+    <tr class="tot big"><td>Esperado</td><td class="n"><%= $(rs.esperado) %></td></tr>
+    <% if (contado != null) { %><tr><td>Contado</td><td class="n"><b><%= $(contado) %></b></td></tr><% } %>
+  </table>
+  <% if (cerrada) { %>
+    <% if (dif == null) { %>
+      <div class="dif neutro"><span>Sin conteo de efectivo</span><span>—</span></div>
+    <% } else if (Math.abs(dif) < 0.005) { %>
+      <div class="dif ok"><span>Sin diferencia</span><span><%= $(0) %></span></div>
+    <% } else if (dif < 0) { %>
+      <div class="dif falta"><span>Faltante</span><span>−<%= $(Math.abs(dif)) %></span></div>
+    <% } else { %>
+      <div class="dif sobra"><span>Sobrante</span><span>+<%= $(dif) %></span></div>
+    <% } %>
+    <% if (fondo != null && contado != null) { %>
+      <table style="margin-top:8px">
+        <tr><td>Queda en caja para el próximo turno</td><td class="n"><%= $(fondo) %></td></tr>
+        <tr><td><b>A retirar / depositar</b></td><td class="n"><b><%= $(Math.max(0, contado - fondo)) %></b></td></tr>
+      </table>
+    <% } %>
+  <% } %>
+
+  <% if (rs.movimientos.length) { %>
+    <h2>MOVIMIENTOS DE CAJA</h2>
+    <table class="mov">
+      <% rs.movimientos.forEach(m => { %>
+        <tr><td><%= hh(m.created_at) %></td>
+          <td><%= m.tipo === 'ingreso' ? 'Ingreso' : 'Retiro' %><%= m.categoria && catLbl[m.categoria] ? ' · ' + catLbl[m.categoria] : '' %><%= m.descripcion ? ' — ' + m.descripcion : '' %></td>
+          <td class="n"><%= m.tipo === 'ingreso' ? '+' : '−' %><%= $(m.monto) %></td></tr>
+      <% }) %>
+    </table>
+  <% } %>
+
+  <% if (caja.observacion) { %>
+    <h2>OBSERVACIÓN</h2>
+    <div style="font-size:13px;white-space:pre-wrap"><%= caja.observacion %></div>
+  <% } %>
+
+  <div class="firmas"><div>Cajero</div><div>Responsable</div></div>
+</div>
+
+<script>
+  function formato(f) {
+    document.body.classList.toggle('f80', f === '80');
+    document.getElementById('bA4').classList.toggle('on', f !== '80');
+    document.getElementById('b80').classList.toggle('on', f === '80');
+    try { localStorage.setItem('caja_comprobante_fmt', f); } catch (e) {}
+  }
+  (function () {
+    let f = null; try { f = localStorage.getItem('caja_comprobante_fmt'); } catch (e) {}
+    if (!f) f = document.body.classList.contains('f80') ? '80' : 'A4';
+    formato(f);
+    <% if (auto) { %>setTimeout(() => window.print(), 400);<% } %>
+  })();
+</script>
+</body>
+</html>

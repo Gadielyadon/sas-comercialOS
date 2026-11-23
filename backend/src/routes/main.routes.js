@@ -350,42 +350,68 @@ router.get('/api/dashboard/periodo', requirePermiso('dashboard'), (req, res) => 
   }
 });
 
-router.get('/dashboard', requirePermiso('dashboard'), (req, res) => {
-  const user        = req.session?.user || { name: 'Admin', role: 'admin' };
-  const sucursal_id = res.locals?.sucursal_filtro ?? null;
-  const gastosMes    = getGastosMes();
-  const ventasMes    = getVentasMes();
-  const deudaProvs   = getDeudaProveedores();
-  const stockCritico = getStockCritico();
-  const productosEstancados = getProductosEstancados(sucursal_id);
-  const clientesDeuda       = getClientesDeuda();
-  const ventasPorVendedor   = getVentasPorVendedor(sucursal_id);
-  // Mercadería por vencer (solo si el comercio cargó vencimientos)
-  let porVencer = { hayLotes: false, vencidos: 0, d7: 0, lista: [] };
+// ── Dashboard · centro de comando ─────────────────────────────
+// Todos los datos salen de dashboard.service.js: UN resumen con las secciones
+// del sistema (ventas, caja, inventario, vencimientos, clientes, proveedores,
+// gastos, pedidos, presupuestos, remitos, facturación, catálogo y sucursales).
+// Cada empleado ve solo las secciones a las que tiene permiso.
+function permisosDashboard(req, res) {
+  const u = req.session?.user || {};
+  const rol = String(u.role || '').trim().toLowerCase();
+  const t = (k) => (typeof res.locals?.tienePermiso === 'function' ? !!res.locals.tienePermiso(k) : true);
+  return {
+    caja: t('caja'), inventario: t('inventario'), stock: t('stock'), clientes: t('clientes'),
+    proveedores: t('proveedores'), gastos: t('gastos'), presupuestos: t('presupuestos'),
+    admin: rol === 'admin' || rol === 'administrador',
+  };
+}
+
+// Versión de los archivos del dashboard según SU fecha de modificación.
+// (La versión global del sistema no los incluye: sin esto el navegador y el
+// service worker seguirían mostrando el CSS/JS viejo después de actualizar.)
+function versionAssetsDx() {
   try {
-    const L = require('../services/lotes.service').listar({ sucursal_id: res.locals?.sucursal_id || 1, dias: null });
-    porVencer = {
-      hayLotes: L.lotes.length > 0,
-      vencidos: L.resumen.vencidos.lotes,
-      d7: L.resumen.d7.lotes,
-      lista: L.lotes.filter(l => l.dias <= 15).slice(0, 8),
-    };
-  } catch (e) { /* sin lotes: el tablero sigue igual */ }
+    const fs = require('fs'), path = require('path');
+    const base = path.join(__dirname, '..', 'public');
+    return Math.floor(Math.max(
+      fs.statSync(path.join(base, 'css', 'dashboard-dx.css')).mtimeMs,
+      fs.statSync(path.join(base, 'js', 'dashboard-dx.js')).mtimeMs
+    ));
+  } catch (e) { return Date.now(); }
+}
+
+function resumenDashboard(req, res) {
+  return require('../services/dashboard.service').getResumen({
+    sucursal_filtro: res.locals?.sucursal_filtro ?? null,
+    sucursal_activa: res.locals?.sucursal_id || 1,
+    permisos: permisosDashboard(req, res),
+  });
+}
+
+// Refresco en vivo: el dashboard vuelve a pedir esto cada tanto y anima los cambios
+router.get('/api/dashboard/resumen', requirePermiso('dashboard'), (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true, dx: resumenDashboard(req, res) });
+  } catch (e) {
+    console.error('[dashboard/resumen]', e.message);
+    res.status(500).json({ ok: false, error: e.message });
+  }
+});
+
+router.get('/dashboard', requirePermiso('dashboard'), (req, res) => {
+  const user = req.session?.user || { name: 'Admin', role: 'admin' };
+  let dx;
+  try { dx = resumenDashboard(req, res); }
+  catch (e) { console.error('[dashboard]', e.message); dx = null; }
   res.render('pages/dashboard', {
     title: 'Dashboard', user, active: 'dashboard', activeSub: null, module: 'Dashboard',
     empresaNombre: getConfigValue('empresa_nombre', 'Mi Comercio'),
-    cajaActual:     getCajaActual(res.locals?.sucursal_id || 1),
-    stats:          getStats(sucursal_id),
-    graficoSemana:  JSON.stringify(getVentasSemana(sucursal_id)),
-    graficoMetodos: JSON.stringify(getVentasPorMetodo(sucursal_id)),
-    graficoTopProd: JSON.stringify(getTopProductos(sucursal_id)),
-    metricasExtra:  getMetricasExtra(sucursal_id),
-    resumenMes:     getResumenMes(sucursal_id),
-    topGanancia:    getTopGanancia(sucursal_id),
-    sucursal:       res.locals?.sucursal || { id: 1, nombre: 'Casa Central' },
-    modulo_sucursales: false, recentSales: [],
-    gastosMes, ventasMes, deudaProvs, stockCritico,
-    productosEstancados, clientesDeuda, ventasPorVendedor, porVencer
+    sucursal: res.locals?.sucursal || { id: 1, nombre: 'Casa Central' },
+    // "<" escapado para que el JSON embebido en la página no pueda cerrar el <script>
+    dx: JSON.stringify(dx).replace(/</g, '\\u003c'),
+    permisos: permisosDashboard(req, res),
+    dxv: versionAssetsDx(),
   });
 });
 
@@ -426,12 +452,37 @@ router.get('/inventario', requirePermiso('inventario'), (req, res) => {
 // ── Inventario · Etiquetado ─────────────────────────────────────
 // Pantalla para elegir productos (por categoría o búsqueda) y generar
 // etiquetas con código de barras para imprimir.
+// Memoria de lo que ya se imprimió: así se sabe qué productos nunca tuvieron etiqueta
+// o cuáles cambiaron de precio después de imprimirla.
+try {
+  run(`CREATE TABLE IF NOT EXISTS etiquetas_impresas (
+    sku        TEXT PRIMARY KEY,
+    precio     REAL,
+    impreso_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
+  )`);
+} catch (e) { console.log('⚠️  etiquetas_impresas:', e.message); }
+
 router.get('/inventario/etiquetas', requirePermiso('inventario'), (req, res) => {
   const user        = req.session?.user || { name: 'Admin' };
   const sucursal_id = res.locals.sucursal_id || 1;
   let products = [];
   try       { products = productsService.list(sucursal_id); }
   catch(e)  { products = productsService.list(); }
+
+  // Estado de cada producto: 'nuevo' (nunca se imprimió), 'cambio' (el precio cambió) o 'ok'
+  const impresas = {};
+  try { all(`SELECT sku, precio, impreso_at FROM etiquetas_impresas`).forEach(r => { impresas[r.sku] = r; }); } catch (e) {}
+  const r2 = n => Math.round(Number(n || 0) * 100) / 100;
+  products = products.map(p => {
+    const precio = r2(p.precio_efectivo ?? p.price);
+    const imp = impresas[p.sku];
+    let estado = 'nuevo';
+    if (imp) estado = (imp.precio != null && Math.abs(r2(imp.precio) - precio) > 0.004) ? 'cambio' : 'ok';
+    return Object.assign({}, p, {
+      etq_precio: precio, etq_estado: estado,
+      etq_fecha: imp ? imp.impreso_at : null, etq_precio_impreso: imp ? imp.precio : null,
+    });
+  });
 
   const categorias = [...new Set(
     products.map(p => (p.category || '').trim()).filter(Boolean)
@@ -441,6 +492,7 @@ router.get('/inventario/etiquetas', requirePermiso('inventario'), (req, res) => 
     title: 'Etiquetado de productos', user, active: 'etiquetas', module: 'Inventario',
     products, categorias,
     ticketFormato: getConfigValue('ticket_formato', '58mm'),
+    empresaNombre: getConfigValue('empresa_nombre', ''),
   });
 });
 
@@ -448,7 +500,14 @@ router.get('/inventario/etiquetas', requirePermiso('inventario'), (req, res) => 
 router.post('/inventario/etiquetas/imprimir', requirePermiso('inventario'), (req, res) => {
   let itemsRaw = [];
   try { itemsRaw = JSON.parse(req.body.items_json || '[]'); } catch (e) { itemsRaw = []; }
-  const formato = ['A4', '58mm', '80mm'].includes(req.body.formato) ? req.body.formato : '58mm';
+  // ADH = etiquetas adhesivas sueltas (una por etiqueta, con tamaño a elección)
+  const formato = ['A4', '58mm', '80mm', 'ADH'].includes(req.body.formato) ? req.body.formato : '58mm';
+  const num = (v, min, max, def) => { v = parseFloat(String(v).replace(',', '.')); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def; };
+  const ancho = num(req.body.ancho_mm, 25, 190, formato === 'ADH' ? 50 : 60);
+  const alto  = num(req.body.alto_mm,  15, 120, formato === 'ADH' ? 30 : 32);
+  const escala = [0.85, 1, 1.2].includes(parseFloat(req.body.escala)) ? parseFloat(req.body.escala) : 1;
+  const codigoTipo = req.body.codigo_tipo === 'code128' ? 'code128' : 'auto';
+  const mostrarCodigo = req.body.mostrar_codigo !== '0';
 
   if (!Array.isArray(itemsRaw) || !itemsRaw.length) {
     return res.redirect('/inventario/etiquetas');
@@ -463,8 +522,20 @@ router.post('/inventario/etiquetas/imprimir', requirePermiso('inventario'), (req
     return { sku: prod.sku, nombre: prod.name, price: prod.precio_efectivo ?? prod.price, category: prod.category || '', cantidad };
   });
 
+  // Dejar anotado qué se imprimió (y a qué precio) para avisar después si el precio cambia
+  try {
+    const up = db.prepare(`INSERT INTO etiquetas_impresas (sku, precio, impreso_at) VALUES (?, ?, datetime('now','localtime'))
+                           ON CONFLICT(sku) DO UPDATE SET precio = excluded.precio, impreso_at = excluded.impreso_at`);
+    db.transaction(() => {
+      items.forEach(it => { if (it.price !== null && it.price !== undefined) up.run(String(it.sku), Number(it.price)); });
+    })();
+  } catch (e) { console.log('⚠️  no se pudo registrar el etiquetado:', e.message); }
+
   res.render('pages/etiquetas_imprimir', {
     title: 'Imprimir etiquetas',
+    mostrarPrecio: req.body.mostrar_precio !== '0',
+    mostrarMarca:  req.body.mostrar_marca  !== '0',
+    ancho, alto, escala, codigoTipo, mostrarCodigo,
     items, formato,
     empresaNombre: getConfigValue('empresa_nombre', ''),
     empresaLogo:   getConfigValue('empresa_logo', ''),
@@ -584,9 +655,10 @@ router.delete('/departamentos/api/:id', (req, res) => {
 router.get('/clientes', requirePermiso('clientes'), (req, res) => {
   const user = req.session?.user || { name: 'Admin', role: 'admin' };
   let clientes = [];
-  try { const clientesSvc = require('../services/clientes.service'); clientes = clientesSvc.list(); } catch(e) {}
+  let cobranza = { porCliente: {}, kpis: {} };
+  try { const clientesSvc = require('../services/clientes.service'); clientes = clientesSvc.list(); cobranza = clientesSvc.getResumenCobranza(); } catch(e) { console.error('clientes:', e.message); }
   res.render('pages/clientes', {
-    title: 'Clientes', user, active: 'clientes', module: 'Clientes',
+    title: 'Clientes', user, active: 'clientes', module: 'Clientes', cobranza,
     empresaNombre: getConfigValue('empresa_nombre', 'Mi Comercio'),
     clientes, sucursal: res.locals?.sucursal || { id: 1, nombre: 'Casa Central' }
   });

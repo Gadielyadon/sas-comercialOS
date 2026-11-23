@@ -1,0 +1,15 @@
+ZIP FINAL - como instalarlo
+===========================
+1) HACE UNA COPIA de tu carpeta actual (por las dudas).
+2) Descomprimi este zip SOBRE tu carpeta del sistema, aceptando "reemplazar".
+   (No incluye tu base de datos, ni .env, ni backups, ni node_modules: no se toca nada de eso.)
+3) Hace doble clic en  BORRAR-carga-automatica.bat  (o borra a mano estos 2 archivos):
+     backend\src\views\pages\carga_automatica.ejs
+     backend\src\services\carga_automatica.service.js
+4) Reinicia el servidor y refresca el navegador con Ctrl+F5.
+
+Que cambia respecto de tu carpeta actual:
+  - sidebar.ejs  -> vuelve TU menu (buscador Ctrl K, Recientes, numeritos de Stock y Vencimientos)
+  - historial.ejs -> Historial rediseñado (tarjetas, fechas rapidas, atajos de teclado)
+  - se quitan los 2 archivos de la carga automatica
+Todo lo demas es identico a tu carpeta.

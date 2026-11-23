@@ -155,7 +155,7 @@ router.post('/emitir', async (req, res) => {
     res.json(resultado);
   } catch (e) {
     console.error('AFIP emitir error:', e.message);
-    res.status(getAfipErrorStatus(e.message)).json({ error: e.message });
+    res.status(getAfipErrorStatus(e.message)).json({ error: require('../services/afip.asistente.service').traducirError(e.message) });
   }
 });
 
@@ -250,6 +250,23 @@ router.get('/facturas', (req, res) => {
 // ─────────────────────────────────────────────────────────────
 // GET /afip/test — verificar conexión con AFIP
 // ─────────────────────────────────────────────────────────────
+// GET /afip/tipos — tipos de comprobante que puede emitir según la condición IVA del emisor
+router.get('/tipos', (req, res) => {
+  const cond = String(configService.getAll().empresa_cond_iva || '').toLowerCase();
+  const inscripto = cond.includes('inscripto');
+  res.json({ permitidos: inscripto ? ['A', 'B'] : ['C'], defecto: inscripto ? 'B' : 'C' });
+});
+
+// GET /afip/padron/:doc — consulta el padrón de ARCA por CUIT o DNI (autocompletar cliente)
+router.get('/padron/:doc', async (req, res) => {
+  try {
+    res.json(await require('../services/afip.padron.service').consultar(req.params.doc));
+  } catch (e) {
+    console.error('AFIP padron error:', e.message);
+    res.json({ ok: false, motivo: 'error', mensaje: 'No se pudo consultar el padrón en este momento.' });
+  }
+});
+
 router.get('/test', ensureFacturacionHabilitada, async (req, res) => {
   try {
     const result = await afipSvc.testConexion();

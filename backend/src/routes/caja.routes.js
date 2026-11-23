@@ -124,19 +124,16 @@ router.get('/', (req, res) => {
   const user   = req.session?.user || { name: 'Admin', role: 'admin' };
   const suc_id = user.sucursal_id || 1;
   const caja   = cajaActual(req);
-  const ventas = caja ? ventasDelTurno(suc_id) : [];
-  const total  = pagos.vigentes(ventas).reduce((s, v) => s + Number(v.total || 0), 0);
 
+  // Cuenta única del turno (ventas DESDE que se abrió esta caja, efectivo real, movimientos)
+  let resumen = null;
+  if (caja) { try { resumen = cajaSvc.resumenTurno(caja.id); } catch (e) { console.error('resumenTurno:', e.message); } }
+  const ventas = resumen ? resumen.ventasTodas : [];
+  const total  = resumen ? resumen.total : 0;
   const porMetodo = {};
-  pagos.agruparPorMetodo(ventas).forEach(m => { porMetodo[m.payment_method] = m.total; });
-
-  let movimientos = [];
-  let totalMov = 0;
-
-  if (caja) {
-    try { movimientos = cajaSvc.getMovimientos(caja.id); } catch (e) {}
-    totalMov = movimientos.reduce((s, m) => s + (m.tipo === 'ingreso' ? m.monto : -m.monto), 0);
-  }
+  (resumen ? resumen.porMetodo : []).forEach(m => { porMetodo[m.metodo] = m.total; });
+  const movimientos = resumen ? resumen.movimientos : [];
+  const totalMov = resumen ? resumen.ingresos - resumen.retiros : 0;
 
   let historial = [];
   try {
@@ -149,6 +146,7 @@ router.get('/', (req, res) => {
     active: 'caja',
     module: 'Caja',
     cajaActual: caja,
+    resumen,
     ventasTurno: ventas,
     totalTurno: total,
     porMetodo,
@@ -225,12 +223,13 @@ router.post('/abrir', (req, res) => {
 router.post('/cerrar', (req, res) => {
   const suc = req.session?.user?.sucursal_id || 1;
   const montoContado = req.body?.monto_contado;
+  const extra = { observacion: req.body?.observacion, fondo_siguiente: req.body?.fondo_siguiente };
 
   let resultado = null;
   try {
-    resultado = cajaSvc.close(getUser(req), suc, montoContado);
+    resultado = cajaSvc.close(getUser(req), suc, montoContado, extra);
   } catch (e) {
-    try { resultado = cajaSvc.close(getUser(req), undefined, montoContado); } catch (e2) {}
+    try { resultado = cajaSvc.close(getUser(req), undefined, montoContado, extra); } catch (e2) {}
   }
 
   try {
@@ -247,6 +246,7 @@ router.post('/cerrar', (req, res) => {
       } else {
         detalle += ' · No se registró conteo de efectivo';
       }
+      if (extra.observacion && String(extra.observacion).trim()) detalle += ` · Observación: ${String(extra.observacion).trim().slice(0, 200)}`;
       auditoriaSvc.registrar({
         tipo: 'cierre_caja',
         usuario: getUser(req),
@@ -257,6 +257,8 @@ router.post('/cerrar', (req, res) => {
     }
   } catch (_) {}
 
+  // Después de cerrar: comprobante imprimible
+  if (resultado && resultado.ok && resultado.caja_id) return res.redirect('/caja/comprobante/' + resultado.caja_id + '?auto=1');
   res.redirect('/caja');
 });
 
@@ -268,10 +270,13 @@ router.post('/movimiento', (req, res) => {
   try {
     const monto = parseFloat(req.body.monto) || 0;
     if (monto <= 0) return res.status(400).json({ ok: false, error: 'El monto debe ser mayor a 0' });
+    const tipo = req.body.tipo;
+    if (tipo !== 'ingreso' && tipo !== 'retiro') return res.status(400).json({ ok: false, error: 'Tipo de movimiento inválido' });
+    const categoria = req.body.categoria ? String(req.body.categoria).slice(0, 40) : null;
 
     const result = run(
-      `INSERT INTO caja_movimientos (caja_id, tipo, monto, descripcion, created_at) VALUES (?, ?, ?, ?, ?)`,
-      [caja.id, req.body.tipo, monto, req.body.descripcion || '', nowArgentina()]
+      `INSERT INTO caja_movimientos (caja_id, tipo, monto, descripcion, categoria, usuario, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [caja.id, tipo, monto, req.body.descripcion || '', categoria, getUser(req), nowArgentina()]
     );
     res.json({ ok: true, id: result.lastInsertRowid });
   } catch (e) {
@@ -283,5 +288,22 @@ router.post('/movimiento', (req, res) => {
 /* ── Rutas de compatibilidad ── */
 router.get('/reporte', (req, res) => res.redirect('/caja'));
 router.get('/turno',   (req, res) => res.redirect('/caja'));
+
+/* ── GET /caja/comprobante/:id ── comprobante imprimible del turno (abierto o cerrado) */
+router.get('/comprobante/:id', (req, res) => {
+  let rs = null;
+  try { rs = cajaSvc.resumenTurno(Number(req.params.id)); } catch (e) { console.error('comprobante:', e.message); }
+  if (!rs) return res.status(404).send('No se encontró ese turno de caja');
+  const user = req.session?.user || { name: 'Admin', role: 'admin' };
+  // un usuario que no es admin solo ve los turnos de su sucursal
+  if (user.role !== 'admin' && Number(rs.caja.sucursal_id || 1) !== Number(user.sucursal_id || 1)) return res.status(403).send('Sin permiso para ver este turno');
+  let config = {};
+  try { config = require('../services/config.service').getAll() || {}; } catch (e) {}
+  res.render('pages/caja_comprobante', {
+    title: 'Comprobante de caja', user, config, rs,
+    sucursal: res.locals?.sucursal || { id: 1, nombre: 'Casa Central' },
+    auto: req.query.auto === '1',
+  });
+});
 
 module.exports = router;

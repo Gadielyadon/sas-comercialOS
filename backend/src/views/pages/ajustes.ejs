@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Ajustes' }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   .main-content { min-height: 100vh; display: flex; flex-direction: column; padding-top: var(--header-height); background: var(--bg-surface-2); }
@@ -458,7 +459,12 @@
               </label>
             </div>
           </div>
+          <!-- Asistente de conexión con ARCA (se dibuja por JS) -->
+          <div id="afipWz" style="margin-bottom:16px;"></div>
+
           <div id="afipConfigWrap">
+            <details id="afipAvanzado">
+              <summary style="cursor:pointer;font-size:14px;font-weight:700;color:var(--text-secondary);margin-bottom:12px;">Opciones avanzadas (rutas de certificados, subida manual)</summary>
             <div class="aj-grid aj-grid-2" style="margin-bottom:14px;">
               <div class="aj-field">
                 <label>CUIT del emisor</label>
@@ -525,6 +531,7 @@
               </button>
               <span id="afipTestResult" style="margin-left:12px;font-size: 15px;font-weight:600;"></span>
             </div>
+            </details>
           </div>
         </div>
       </div>
@@ -1394,6 +1401,254 @@ async function subirCertificados() {
   }
 }
 
+// ══ Asistente "Conectar con ARCA" ══════════════════════════════
+const AFWZ = { e: null, abierto: null, pvs: null, msg: '', msgOk: true, ocupado: false };
+const WZ_VERDE = '#16a34a', WZ_NARANJA = '#ea580c';
+
+function wzEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+}
+
+async function wzApi(url, body) {
+  const opts = body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {}),
+  };
+  const r = await fetch(url, opts);
+  let data = {};
+  try { data = await r.json(); } catch (_) {}
+  if (!r.ok) throw new Error(data.error || 'No se pudo completar la operación');
+  return data;
+}
+
+function wzSyncCampos(e) {
+  // Mantiene los campos viejos de Ajustes iguales al estado real, así "Guardar" no los pisa.
+  const c = e.config || {};
+  [['afip_env', c.afip_env], ['afip_cert_path', c.afip_cert_path],
+   ['afip_key_path', c.afip_key_path], ['afip_punto_venta', c.afip_punto_venta]].forEach(([id, v]) => {
+    const el = document.getElementById(id);
+    if (el && v !== undefined) el.value = v;
+  });
+  const chk = document.getElementById('facturacion_habilitada');
+  if (chk && e.habilitada && !chk.checked) { chk.checked = true; toggleFacturacionHabilitada(chk); }
+}
+
+async function wzCargar() {
+  try {
+    AFWZ.e = await wzApi('/afip/asistente/estado');
+    wzSyncCampos(AFWZ.e);
+  } catch (err) {
+    const el = document.getElementById('afipWz');
+    if (el) el.innerHTML = '<div style="font-size:14px;color:var(--text-muted);">El asistente de conexión solo está disponible para administradores.</div>';
+    return;
+  }
+  wzRender();
+}
+
+function wzMsg(texto, ok) { AFWZ.msg = texto || ''; AFWZ.msgOk = ok !== false; wzRender(); }
+
+function wzAbrir(n) { AFWZ.abierto = (AFWZ.abierto === n ? 0 : n); AFWZ.msg = ''; wzRender(); }
+
+async function wzAccion(fn) {
+  if (AFWZ.ocupado) return;
+  AFWZ.ocupado = true; wzMsg('⏳ Procesando...', true);
+  try { await fn(); }
+  catch (err) { wzMsg('❌ ' + err.message, false); }
+  finally { AFWZ.ocupado = false; }
+}
+
+function wzAplicarEstado(e, msg) {
+  AFWZ.e = e; wzSyncCampos(e);
+  AFWZ.abierto = e.listo && e.habilitada ? 0 : e.pasoActual;
+  AFWZ.msg = msg || ''; AFWZ.msgOk = true;
+  wzRender();
+}
+
+function wzCambiarAmbiente(env) {
+  wzAccion(async () => wzAplicarEstado(await wzApi('/afip/asistente/ambiente', { env })));
+}
+
+function wzDescargarCsr(regenerar) {
+  if (regenerar && !confirm('Se va a crear una clave nueva y el certificado actual dejará de servir. ¿Continuar?')) return;
+  wzAccion(async () => {
+    const d = await wzApi('/afip/asistente/csr', { regenerar: !!regenerar });
+    const blob = new Blob([d.csr], { type: 'application/x-pem-file' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = d.nombreArchivo;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    wzAplicarEstado(await wzApi('/afip/asistente/estado'),
+      '✅ Descargaste ' + d.nombreArchivo + '. Ahora seguí las instrucciones de abajo en la página de ARCA.');
+    AFWZ.abierto = 2; wzRender();
+  });
+}
+
+function wzSubirCert(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  wzAccion(async () => {
+    const cert = await _leerArchivoTexto(f);
+    const e = await wzApi('/afip/asistente/certificado', { cert });
+    wzAplicarEstado(e, '✅ Certificado válido. Vence el ' + wzFecha(e.certificado && e.certificado.vence) + '.');
+  });
+}
+
+function wzFecha(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = String(iso).split('-');
+  return d + '/' + m + '/' + y;
+}
+
+function wzBuscarPv() {
+  wzAccion(async () => {
+    const d = await wzApi('/afip/asistente/puntos-venta');
+    if (!d.ok) { AFWZ.pvs = null; return wzMsg('❌ ' + d.error, false); }
+    AFWZ.pvs = d.puntos;
+    wzMsg(d.puntos.length ? '' : 'ARCA no devolvió puntos de venta. Podés escribir el número a mano.', !!d.puntos.length);
+  });
+}
+
+function wzElegirPv(n) {
+  wzAccion(async () => wzAplicarEstado(await wzApi('/afip/asistente/punto-venta', { pv: n }), '✅ Punto de venta ' + n + ' guardado.'));
+}
+
+function wzPvManual() {
+  const n = parseInt(document.getElementById('wzPvManual')?.value, 10);
+  if (!n) return wzMsg('Escribí el número de punto de venta.', false);
+  wzElegirPv(n);
+}
+
+function wzProbar() {
+  wzAccion(async () => {
+    const d = await wzApi('/afip/asistente/probar', {});
+    AFWZ.probado = !!d.ok;
+    let txt = d.ok ? '✅ Conexión correcta con ARCA (' + (d.ambiente === 'produccion' ? 'producción' : 'pruebas') + ', punto de venta ' + d.puntoVenta + ').'
+                   : '❌ ' + d.error;
+    if (d.ok && d.padron) {
+      txt += '\nAutocompletar clientes por CUIT: ' + (d.padron.constancia.ok ? '✅ disponible' : '⚠️ falta autorizar el servicio "Constancia de Inscripción" en ARCA') +
+             '\nAutocompletar por DNI: ' + (d.padron.dni.ok ? '✅ disponible' : '⚠️ falta autorizar "Padrón Alcance 13" en ARCA (opcional)');
+    }
+    wzMsg(txt, !!d.ok);
+  });
+}
+
+function wzActivar() {
+  wzAccion(async () => {
+    wzAplicarEstado(await wzApi('/afip/asistente/activar', {}), '✅ Facturación electrónica activada.');
+    showToast('Facturación electrónica activada', true);
+  });
+}
+
+function wzRender() {
+  const el = document.getElementById('afipWz');
+  const e = AFWZ.e;
+  if (!el || !e) return;
+  const abierto = AFWZ.abierto === null ? (e.listo && e.habilitada ? 0 : e.pasoActual) : AFWZ.abierto;
+  const prod = e.ambiente === 'produccion';
+  const nombreAmb = prod ? 'Producción' : 'Pruebas';
+
+  const pasos = [
+    { n: 1, t: 'Ambiente y datos', ok: e.datosOk },
+    { n: 2, t: 'Solicitud de certificado', ok: e.tieneClave },
+    { n: 3, t: 'Certificado de ARCA', ok: e.certOk },
+    { n: 4, t: 'Punto de venta', ok: e.pvConfirmado },
+    { n: 5, t: 'Probar y activar', ok: e.listo && e.habilitada },
+  ];
+
+  const btn = (txt, fn, primario) =>
+    '<button type="button" onclick="' + fn + '" style="padding:9px 16px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font-body);' +
+    (primario ? 'border:none;background:' + WZ_NARANJA + ';color:#fff;' : 'border:1.5px solid var(--border-color);background:var(--bg-surface);color:var(--text-primary);') + '">' + txt + '</button>';
+
+  const lista = (items) => '<ol style="margin:8px 0 0 18px;padding:0;font-size:13.5px;line-height:1.6;color:var(--text-secondary);">' +
+    items.map(i => '<li>' + i + '</li>').join('') + '</ol>';
+
+  let cuerpo = '';
+  if (abierto === 1) {
+    cuerpo =
+      '<div style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">¿Para qué vas a conectar?</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">' +
+        '<button type="button" onclick="wzCambiarAmbiente(\'homologacion\')" style="flex:1;min-width:150px;padding:10px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;border:2px solid ' + (!prod ? WZ_NARANJA : 'var(--border-color)') + ';background:' + (!prod ? 'rgba(234,88,12,.08)' : 'var(--bg-surface)') + ';color:var(--text-primary);">🧪 Pruebas<div style="font-weight:400;font-size:12px;">No genera facturas reales</div></button>' +
+        '<button type="button" onclick="wzCambiarAmbiente(\'produccion\')" style="flex:1;min-width:150px;padding:10px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;border:2px solid ' + (prod ? WZ_NARANJA : 'var(--border-color)') + ';background:' + (prod ? 'rgba(234,88,12,.08)' : 'var(--bg-surface)') + ';color:var(--text-primary);">🚀 Facturación real<div style="font-weight:400;font-size:12px;">Comprobantes válidos ante ARCA</div></button>' +
+      '</div>' +
+      '<div style="font-size:14px;line-height:1.7;">' +
+        '<div>CUIT: <b>' + (e.cuit ? wzEsc(e.cuit) : '<span style="color:' + WZ_NARANJA + ';">sin cargar</span>') + '</b></div>' +
+        '<div>Condición IVA: <b>' + (e.condicionIva ? wzEsc(e.condicionIva) : '<span style="color:' + WZ_NARANJA + ';">sin cargar</span>') + '</b></div>' +
+      '</div>' +
+      (e.datosOk ? '' : '<div style="margin-top:8px;font-size:13.5px;color:' + WZ_NARANJA + ';">Completá el CUIT (11 dígitos) y la condición IVA en <a href="#sec-empresa" style="color:' + WZ_NARANJA + ';font-weight:700;">Datos de la empresa</a>, guardá y volvé acá.</div>') +
+      (e.datosOk ? '<div style="margin-top:12px;">' + btn('Continuar', 'wzAbrir(2)', true) + '</div>' : '');
+  } else if (abierto === 2) {
+    cuerpo =
+      '<div style="font-size:14px;color:var(--text-secondary);">El sistema crea la clave de seguridad y la guarda en el servidor. Vos solo descargás la solicitud y se la das a ARCA.</div>' +
+      '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">' + btn(e.tieneClave ? 'Descargar la solicitud otra vez' : 'Generar y descargar solicitud', 'wzDescargarCsr(false)', !e.tieneClave) +
+      (e.tieneClave ? btn('Crear clave nueva', 'wzDescargarCsr(true)', false) : '') + '</div>' +
+      '<div style="margin-top:14px;font-size:14px;font-weight:700;">Qué hacer en ARCA (' + nombreAmb.toLowerCase() + ')</div>' +
+      (prod
+        ? lista([
+            'Entrá a <b>arca.gob.ar</b> con la Clave Fiscal del CUIT de la empresa.',
+            'Abrí <b>Administración de Certificados Digitales</b> (si no aparece, agregalo desde <b>Administrador de Relaciones de Clave Fiscal</b> → Nueva relación).',
+            'Agregá un alias nuevo (por ejemplo <b>axsoft</b>), subí o pegá el archivo <b>.csr</b> que descargaste y bajá el certificado <b>.crt</b>.',
+            'En <b>Administrador de Relaciones de Clave Fiscal</b> → Nueva relación → ARCA → WebServices → <b>Facturación Electrónica</b>. En el representante elegí el alias que creaste.',
+            'Si todavía no tenés punto de venta: <b>Administración de puntos de venta y domicilios</b> → A/B/M → sistema <b>Factura Electrónica - Web Services</b>.',
+            '<b>Opcional, para autocompletar clientes por CUIT o DNI:</b> repetí el paso 4 con los servicios <b>Constancia de Inscripción</b> (ws_sr_constancia_inscripcion) y <b>Padrón Alcance 13</b> (ws_sr_padron_a13), con el mismo alias.',
+          ])
+        : lista([
+            'Entrá a <b>arca.gob.ar</b> con tu Clave Fiscal y agregá el servicio <b>WSASS - Autogestión Certificados Homologación</b> desde el Administrador de Relaciones.',
+            'Creá un certificado de pruebas con el archivo <b>.csr</b> y descargá el <b>.crt</b>.',
+            'Asocialo al servicio <b>wsfe</b> (Facturación Electrónica) desde el mismo servicio.',
+          ])) +
+      '<div style="margin-top:8px;font-size:12.5px;color:var(--text-muted);">Los nombres de los menús de ARCA pueden variar un poco con el tiempo.</div>' +
+      (e.tieneClave ? '<div style="margin-top:12px;">' + btn('Ya tengo el certificado', 'wzAbrir(3)', true) + '</div>' : '');
+  } else if (abierto === 3) {
+    const c = e.certificado;
+    cuerpo =
+      '<div style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">Subí el archivo <b>.crt</b> que te dio ARCA. El sistema comprueba que sea el correcto.</div>' +
+      '<label style="display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;background:' + WZ_NARANJA + ';color:#fff;font-weight:700;font-size:14px;cursor:pointer;">Elegir certificado (.crt)' +
+        '<input type="file" accept=".crt,.cer,.pem" style="display:none;" onchange="wzSubirCert(this)"></label>' +
+      (c ? '<div style="margin-top:10px;font-size:14px;color:' + (c.vencido ? '#dc2626' : WZ_VERDE) + ';">' + (c.vencido ? '⚠️ Vencido el ' : '✅ Certificado cargado, vence el ') + wzFecha(c.vence) + '</div>' : '');
+  } else if (abierto === 4) {
+    const pvs = AFWZ.pvs;
+    cuerpo =
+      '<div style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">Elegí el punto de venta con el que vas a facturar' + (e.puntoVenta && e.pvConfirmado ? ' (ahora: <b>' + e.puntoVenta + '</b>)' : '') + '.</div>' +
+      btn('Buscar mis puntos de venta en ARCA', 'wzBuscarPv()', !pvs) +
+      (pvs && pvs.length ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">' +
+        pvs.map(p => '<button type="button" onclick="wzElegirPv(' + p.numero + ')" style="padding:10px 18px;border-radius:8px;border:2px solid ' + (e.pvConfirmado && e.puntoVenta === p.numero ? WZ_VERDE : 'var(--border-color)') + ';background:var(--bg-surface);font-weight:800;font-size:16px;cursor:pointer;color:var(--text-primary);">' + p.numero + '</button>').join('') + '</div>' : '') +
+      '<div style="margin-top:14px;font-size:13px;color:var(--text-muted);">¿No aparece o estás en pruebas? Escribilo a mano:</div>' +
+      '<div style="display:flex;gap:8px;margin-top:6px;"><input type="number" id="wzPvManual" min="1" max="99999" placeholder="1" style="width:110px;padding:8px 10px;border-radius:8px;" value="' + (e.puntoVenta || '') + '">' + btn('Usar este', 'wzPvManual()', false) + '</div>';
+  } else if (abierto === 5) {
+    cuerpo =
+      '<div style="font-size:14px;color:var(--text-secondary);margin-bottom:10px;">Esta prueba usa tu certificado de verdad y consulta a ARCA.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' + btn('Probar conexión', 'wzProbar()', !AFWZ.probado) +
+      (e.listo && !e.habilitada ? btn('Activar facturación', 'wzActivar()', !!AFWZ.probado) : '') + '</div>' +
+      (e.habilitada ? '<div style="margin-top:10px;font-size:14px;color:' + WZ_VERDE + ';font-weight:700;">Facturación activada.</div>' : '');
+  }
+
+  const conectado = e.listo && e.habilitada;
+  const faltan = pasos.find(p => !p.ok);
+  const banner = conectado
+    ? '<div style="padding:12px 14px;border-radius:10px;background:rgba(22,163,74,.10);border:1px solid rgba(22,163,74,.35);color:var(--text-primary);font-size:14.5px;"><b style="color:' + WZ_VERDE + ';">✅ Conectado con ARCA</b> · ' + nombreAmb +
+      ' · punto de venta ' + e.puntoVenta + (e.certificado ? ' · certificado vence el ' + wzFecha(e.certificado.vence) : '') + '</div>'
+    : '<div style="padding:12px 14px;border-radius:10px;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.35);color:var(--text-primary);font-size:14.5px;"><b style="color:' + WZ_NARANJA + ';">Falta completar la conexión</b>' +
+      (faltan ? ' · siguiente: ' + faltan.t : '') + '</div>';
+
+  const avisos = (e.avisos || []).map(a => '<div style="margin-top:8px;font-size:13.5px;color:' + WZ_NARANJA + ';">⚠️ ' + wzEsc(a) + '</div>').join('');
+
+  const filas = pasos.map(p => {
+    const esAbierto = abierto === p.n;
+    const icono = p.ok ? '<span style="color:' + WZ_VERDE + ';font-weight:900;">✓</span>' : '<span style="color:' + (p.n === e.pasoActual ? WZ_NARANJA : 'var(--text-muted)') + ';font-weight:900;">' + p.n + '</span>';
+    return '<div style="border:1px solid var(--border-color);border-radius:10px;margin-top:8px;overflow:hidden;background:var(--bg-surface);">' +
+      '<div onclick="wzAbrir(' + p.n + ')" style="display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;font-size:14.5px;font-weight:700;color:var(--text-primary);">' +
+        '<span style="width:22px;text-align:center;">' + icono + '</span><span style="flex:1;">' + p.t + '</span><span style="color:var(--text-muted);font-size:12px;">' + (esAbierto ? '▲' : '▼') + '</span></div>' +
+      (esAbierto ? '<div style="padding:4px 14px 14px 46px;">' + cuerpo + '</div>' : '') + '</div>';
+  }).join('');
+
+  const msg = AFWZ.msg ? '<div style="margin-top:10px;font-size:14px;line-height:1.45;white-space:pre-line;color:' + (AFWZ.msgOk ? 'var(--text-primary)' : '#dc2626') + ';">' + wzEsc(AFWZ.msg) + '</div>' : '';
+
+  el.innerHTML = banner + avisos + filas + msg;
+}
+
+document.addEventListener('DOMContentLoaded', wzCargar);
+
 async function testAfipConexion() {
   const factChk = document.getElementById('facturacion_habilitada');
   const el = document.getElementById('afipTestResult');
@@ -1756,7 +2011,7 @@ async function toggleActivoUsuario(id, activo) {
 }
 
 async function eliminarUsuario(id, username) {
-  if (!confirm(`¿Eliminar el usuario "${username}"?`)) return;
+  if (!(await axConfirm(`¿Eliminar el usuario "${username}"?`, {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   const r = await fetch(`/api/users/${id}`, { method:'DELETE' });
   if (!r.ok) { const e = await r.json(); showToast(e.error||'Error', false); return; }
   cargarUsuarios();
@@ -1862,7 +2117,7 @@ async function guardarPM() {
 }
 
 async function eliminarPM(id, nombre) {
-  if (!confirm(`¿Eliminar "${nombre}"?`)) return;
+  if (!(await axConfirm(`¿Eliminar "${nombre}"?`, {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   await fetch(`/api/payment-methods/${id}`,{method:'DELETE'});
   cargarPM_Ajustes();
 }
@@ -1944,7 +2199,7 @@ async function generarBackupAhora() {
     if (!r.ok) throw new Error(d.error || 'Error al generar la copia');
     await cargarBackups();
   } catch (e) {
-    alert('No se pudo generar la copia: ' + e.message);
+    axAlert('No se pudo generar la copia: ' + e.message);
   } finally {
     btn.disabled = false;
     btn.innerHTML = '<i class="bi bi-plus-circle"></i> Generar copia ahora';
@@ -1952,13 +2207,13 @@ async function generarBackupAhora() {
 }
 
 async function borrarBackup(filename) {
-  if (!confirm('¿Borrar esta copia de seguridad? No se puede deshacer.')) return;
+  if (!(await axConfirm('¿Borrar esta copia de seguridad? No se puede deshacer.', {title:'Borrar',okText:'Borrar',danger:true}))) return;
   try {
     const r = await fetch('/api/backups/' + encodeURIComponent(filename), { method: 'DELETE' });
     if (!r.ok) { const d = await r.json(); throw new Error(d.error || 'Error al borrar'); }
     await cargarBackups();
   } catch (e) {
-    alert('No se pudo borrar: ' + e.message);
+    axAlert('No se pudo borrar: ' + e.message);
   }
 }
 
@@ -2022,7 +2277,7 @@ async function conectarDrive() {
     document.getElementById('baConectar').style.display = 'block';
     clearInterval(_baSondeo);
     _baSondeo = setInterval(sondearDrive, Math.max(3, d.interval || 5) * 1000);
-  } catch (e) { alert(e.message); if (btn) btn.disabled = false; }
+  } catch (e) { axAlert(e.message); if (btn) btn.disabled = false; }
 }
 async function sondearDrive() {
   try {
@@ -2043,7 +2298,7 @@ async function sondearDrive() {
   }
 }
 async function desconectarDrive() {
-  if (!confirm('¿Desconectar Google Drive? Las copias nuevas dejarán de subirse (las que ya están en Drive no se borran).')) return;
+  if (!(await axConfirm('¿Desconectar Google Drive? Las copias nuevas dejarán de subirse (las que ya están en Drive no se borran).', {title:'Desconectar',okText:'Desconectar',danger:true}))) return;
   await fetch('/api/backups/drive/desconectar', { method: 'POST' });
   await cargarEstadoAuto();
 }
@@ -2054,9 +2309,9 @@ async function ejecutarBackupAuto() {
     const r = await fetch('/api/backups/auto/ejecutar', { method: 'POST' });
     const d = await r.json();
     if (!r.ok && !d.error) throw new Error('Error');
-    if (!d.ok) alert('La copia tuvo un problema: ' + (d.error || (d.drive && d.drive.error) || 'error desconocido'));
+    if (!d.ok) axAlert('La copia tuvo un problema: ' + (d.error || (d.drive && d.drive.error) || 'error desconocido'));
     await Promise.all([cargarBackups(), cargarEstadoAuto()]);
-  } catch (e) { alert('No se pudo completar: ' + e.message); }
+  } catch (e) { axAlert('No se pudo completar: ' + e.message); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="bi bi-cloud-arrow-up"></i> Copiar y subir ahora'; }
 }
 

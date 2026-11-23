@@ -1,789 +1,157 @@
 <%- include('../partials/head', { title }) %>
-
-<style>
-.dash-card { background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-lg);overflow:hidden;box-shadow:var(--shadow-sm);transition:box-shadow .18s,transform .18s; }
-.dash-card:hover { box-shadow:var(--shadow-md); }
-.dash-card-header { display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border-color); }
-.dash-card-title  { font-size: 15px;font-weight:700;color:var(--text-primary);display:flex;align-items:center;gap:7px; }
-
-.stat-chip { border-radius:var(--radius-lg);padding:20px 22px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden;box-shadow:var(--shadow-md);transition:transform .15s,box-shadow .15s; }
-.stat-chip:hover  { transform:translateY(-2px);box-shadow:var(--shadow-lg); }
-.stat-chip.azul   { background:var(--gradient-hero); }
-.stat-chip.indigo { background:#4F46E5; }
-.stat-chip.verde  { background:#10b981; }
-.stat-chip.alerta { background:#f59e0b; }
-.stat-chip-label  { font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;color:rgba(255,255,255,.80); }
-.stat-chip-value  { font-size:26px;font-weight:900;letter-spacing:-1px;line-height:1;color:#fff; }
-.stat-chip-trend  { font-size: 13.5px;color:rgba(255,255,255,.70);font-weight:500;margin-top:2px; }
-.stat-chip-icon   { position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:38px;opacity:.12;color:#fff;pointer-events:none; }
-
-.insight-card  { background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:18px 20px;display:flex;flex-direction:column;gap:4px;box-shadow:var(--shadow-sm);transition:box-shadow .15s,transform .15s; }
-.insight-card:hover { box-shadow:var(--shadow-md);transform:translateY(-1px); }
-.insight-label { font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted); }
-.insight-value { font-size:22px;font-weight:800;color:var(--text-primary);letter-spacing:-.5px;line-height:1.1; }
-.insight-sub   { font-size: 13.5px;color:var(--text-secondary);margin-top:2px; }
-.insight-icon  { width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size: 19.5px;margin-bottom:10px; }
-
-.th-dash { padding:11px 14px;font-size: 12.5px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--table-head-color);border-bottom:none; }
-#tablaActividad thead tr { background:var(--table-head-bg); }
-#tablaActividad thead tr th:first-child { border-radius:8px 0 0 8px; }
-#tablaActividad thead tr th:last-child  { border-radius:0 8px 8px 0; }
-.fila-act:hover td { background:var(--table-row-hover); }
-
-.stock-alert-item { display:flex;align-items:center;justify-content:space-between;padding:9px 16px;border-bottom:1px solid var(--border-color);font-size: 15px;transition:background .12s; }
-.stock-alert-item:last-child { border-bottom:none; }
-.stock-alert-item:hover { background:var(--bg-hover); }
-
-.badge-up   { color:#10b981;font-weight:700; }
-.badge-down { color:#ef4444;font-weight:700; }
-
-@keyframes spin    { to { transform:rotate(360deg); } }
-@keyframes pulse   { 0%,100%{opacity:1} 50%{opacity:.4} }
-@keyframes fadeUp  { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
-.fade-up { animation:fadeUp .3s ease both; }
-
-[data-theme="dark"] .stat-chip.azul   { background:#1e40af; }
-[data-theme="dark"] .stat-chip.indigo { background:#4338ca; }
-[data-theme="dark"] .stat-chip.verde  { background:#059669; }
-[data-theme="dark"] .stat-chip.alerta { background:#d97706; }
-
-@media (max-width:1100px){
-  .grid-3cols { grid-template-columns:1fr 1fr !important; }
-  .grid-main  { grid-template-columns:1fr !important; }
-}
-@media (max-width:768px){
-  .stat-chip-value { font-size: 23px; }
-  .stat-chip { padding:14px 16px; }
-  .grid-chips { grid-template-columns:1fr 1fr !important; }
-  .insight-value { font-size: 20.5px; }
-}
-@media (max-width:480px){
-  .grid-chips { grid-template-columns:1fr !important; }
-}
-
-/* ── Calendario chiquito del dashboard ── */
-.dash-cal {
-  display: inline-flex; align-items: center; gap: 6px;
-  background: var(--bg-surface); border: 1.5px solid var(--border-color);
-  border-radius: var(--radius-md); padding: 5px 6px;
-}
-.dash-cal-arrow {
-  width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
-  border: none; background: none; color: var(--text-muted); border-radius: 8px; cursor: pointer; font-size: 15px;
-}
-.dash-cal-arrow:hover { background: var(--bg-surface-2); color: var(--text-primary); }
-.dash-cal-modo { display: inline-flex; background: var(--bg-surface-2); border-radius: 8px; padding: 2px; gap: 2px; }
-.dash-cal-modo-btn {
-  border: none; background: none; padding: 5px 10px; border-radius: 6px; font-size: 13px; font-weight: 700;
-  color: var(--text-muted); cursor: pointer; font-family: var(--font-body);
-}
-.dash-cal-modo-btn.active { background: var(--color-primary); color: #fff; }
-.dash-cal input[type=date] {
-  border: none; background: none; color: var(--text-primary); font-size: 14px; font-weight: 600;
-  font-family: var(--font-body); padding: 5px 4px; cursor: pointer;
-}
-.dash-cal-hoy {
-  border: 1px solid var(--border-color); background: var(--bg-surface-2); color: var(--text-secondary);
-  font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 7px; cursor: pointer; font-family: var(--font-body);
-}
-.dash-cal-hoy:hover { border-color: var(--color-primary); color: var(--color-primary); }
-</style>
+<link rel="stylesheet" href="/css/dashboard-dx.css?v=<%= typeof dxv !== 'undefined' ? dxv : Date.now() %>">
 
 <div class="app-wrapper">
   <%- include('../partials/sidebar', { active, user }) %>
   <div class="main-content">
     <%- include('../partials/header', { module, user }) %>
-    <main class="page-body" style="padding:24px 28px;max-width:1440px;margin:0 auto;">
+    <main class="page-body" style="padding:18px 22px;max-width:1560px;margin:0 auto;">
 
-      <!-- BIENVENIDA -->
-      <div class="page-header">
-        <div class="page-header-title">
-          <h2>Bienvenido, <%= user?.name || 'Admin' %> 👋</h2>
-          <p id="fechaHoy"></p>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-          <div class="dash-cal">
-            <button type="button" class="dash-cal-arrow" onclick="dashCalMover(-1)" title="Período anterior"><i class="bi bi-chevron-left"></i></button>
-            <div class="dash-cal-modo">
-              <button type="button" class="dash-cal-modo-btn active" data-modo="dia" onclick="dashCalModo('dia')">Día</button>
-              <button type="button" class="dash-cal-modo-btn" data-modo="mes" onclick="dashCalModo('mes')">Mes</button>
-              <button type="button" class="dash-cal-modo-btn" data-modo="anio" onclick="dashCalModo('anio')">Año</button>
+      <div class="dx" id="dx" data-pal="c" data-tone="azul">
+        <div class="dx-bg" aria-hidden="true"><div class="dx-grid"></div><div class="dx-orb o1"></div><div class="dx-orb o2"></div><div class="dx-orb o3"></div></div>
+
+        <!-- CABECERA -->
+        <header class="dx-head">
+          <div class="dx-title">
+            <span class="dx-eyebrow"><i class="bi bi-activity"></i> Centro de comando</span>
+            <h1>Hola, <%= user?.name || 'Admin' %></h1>
+            <div class="dx-sub">
+              <span><b><%= empresaNombre %></b><% if (sucursal && sucursal.nombre) { %> · <%= sucursal.nombre %><% } %></span>
+              <span id="dxFecha"></span>
+              <span class="dx-clock" id="dxClock">--:--:--</span>
             </div>
-            <input type="date" id="dashCalFecha" onchange="dashCalCambio()">
-            <button type="button" class="dash-cal-arrow" onclick="dashCalMover(1)" title="Período siguiente"><i class="bi bi-chevron-right"></i></button>
-            <button type="button" class="dash-cal-hoy" id="dashCalHoyBtn" onclick="dashCalHoy()" style="display:none;">Hoy</button>
           </div>
-          <% if (cajaActual) { %>
-          <a href="/caja/turno" style="display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:var(--radius-md);background:rgba(16,185,129,.10);border:1.5px solid rgba(16,185,129,.3);color:#065f46;font-size: 15px;font-weight:700;text-decoration:none;">
-            <span style="width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.3);display:inline-block;"></span>
-            Caja abierta — Ver turno
-          </a>
-          <% } else { %>
-          <a href="/caja/turno" style="display:inline-flex;align-items:center;gap:8px;padding:9px 18px;border-radius:var(--radius-md);background:var(--bg-surface);border:1.5px solid var(--border-color);color:var(--text-secondary);font-size: 15px;font-weight:600;text-decoration:none;">
-            <i class="bi bi-cash-coin"></i> Abrir caja
-          </a>
-          <% } %>
-          <a href="/historial" style="display:inline-flex;align-items:center;gap:7px;padding:9px 18px;border-radius:var(--radius-md);background:var(--bg-surface);border:1.5px solid var(--border-color);color:var(--text-secondary);font-size: 15px;font-weight:600;text-decoration:none;">
-            <i class="bi bi-clock-history"></i> Historial
-          </a>
-        </div>
-      </div>
-
-      <div id="dashCalAviso" style="display:none;margin-bottom:14px;padding:10px 14px;background:rgba(27,79,216,.06);border:1px solid rgba(27,79,216,.2);border-radius:10px;font-size: 14px;color:var(--text-secondary);">
-        <i class="bi bi-info-circle" style="color:var(--color-primary);"></i>
-        Mostrando el período seleccionado. El stock crítico y la deuda a proveedores siempre muestran el dato de hoy (no cambian con la fecha).
-      </div>
-
-      <!-- STAT CHIPS HOY -->
-      <div class="grid-chips" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px;">
-        <% const chipColors = ['azul','indigo','verde','alerta'];
-           const chipIds = ['dashChipVendido','dashChipTicket','dashChipVentas','dashChipStock'];
-           for (let si = 0; si < stats.length; si++) { const s = stats[si]; %>
-        <div class="stat-chip <%= chipColors[si]||'azul' %> fade-up" style="animation-delay:<%=si*.06%>s;">
-          <i class="bi <%= s.icon %> stat-chip-icon"></i>
-          <div class="stat-chip-label" id="<%= chipIds[si] %>Label"><%= s.label %></div>
-          <div class="stat-chip-value" id="<%= chipIds[si] %>Value"><%= s.value %></div>
-          <div class="stat-chip-trend" id="<%= chipIds[si] %>Trend"><%= s.trend %></div>
-        </div>
-        <% } %>
-      </div>
-
-      <!-- RESUMEN DEL MES -->
-      <%
-        const vm = ventasMes?.total || 0;
-        const gm = gastosMes?.total || 0;
-        const fmtPesos = n => '$' + Number(n||0).toLocaleString('es-AR',{minimumFractionDigits:0});
-        const rm = resumenMes || {};
-        const dMes = rm.diffMesPct;
-      %>
-      <div class="dash-card grid-main fade-up" style="margin-bottom:20px;animation-delay:.10s;display:grid;grid-template-columns:1.2fr 1fr;">
-        <div style="padding:22px 24px;border-right:1px solid var(--border-color);">
-          <div style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:10px;" id="dashResumenLabelVendido">Vendido este mes</div>
-          <div style="font-size:34px;font-weight:900;color:var(--text-primary);letter-spacing:-1.5px;line-height:1;" id="dashResumenVendido"><%= fmtPesos(rm.vendidoMes) %></div>
-          <div style="font-size: 14px;color:var(--text-secondary);margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;" id="dashResumenVendidoSub">
-            <span><%= rm.countMes || 0 %> ventas</span>
-            <span style="color:var(--border-color);">|</span>
-            <% if (dMes === null) { %>
-              <span style="color:var(--text-muted);">primer mes con datos</span>
-            <% } else if (dMes >= 0) { %>
-              <span class="badge-up">▲ <%= dMes %>%</span><span>vs el mes pasado a esta altura</span>
-            <% } else { %>
-              <span class="badge-down">▼ <%= Math.abs(dMes) %>%</span><span>vs el mes pasado a esta altura</span>
-            <% } %>
-          </div>
-        </div>
-        <div style="padding:22px 24px;">
-          <div style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);margin-bottom:10px;" id="dashResumenLabelGanancia">Ganancia estimada del mes</div>
-          <div id="dashResumenGananciaBox">
-          <% if (rm.hayCostos) { %>
-            <div style="font-size:34px;font-weight:900;color:var(--text-primary);letter-spacing:-1.5px;line-height:1;" id="dashResumenGanancia"><%= fmtPesos(rm.ganancia) %></div>
-            <div style="font-size: 14px;color:var(--text-secondary);margin-top:10px;" id="dashResumenGananciaSub">
-              Estimada con el costo de tus productos<% if (rm.cobertura < 100) { %> · sobre el <%= rm.cobertura %>% de lo vendido<% } %>
-            </div>
-          <% } else { %>
-            <div style="display:flex;align-items:flex-start;gap:11px;margin-top:2px;">
-              <i class="bi bi-info-circle" style="font-size: 23px;color:var(--color-primary);line-height:1.3;"></i>
-              <div style="font-size: 15.5px;color:var(--text-secondary);line-height:1.5;">
-                Cargá el <strong>costo</strong> de tus productos y vas a ver acá cuánto ganás cada mes.
-                <a href="/inventario" style="color:var(--color-primary);text-decoration:none;font-weight:600;white-space:nowrap;">Ir a productos →</a>
+          <div class="dx-tools">
+            <span class="dx-pill" id="dxLive"><span class="dot"></span><span id="dxLiveTxt">En vivo</span> · <span id="dxAgo">actualizado ahora</span></span>
+            <div class="dx-cal">
+              <button type="button" class="dx-cal-arrow" data-act="cal-prev" title="Período anterior"><i class="bi bi-chevron-left"></i></button>
+              <div class="dx-cal-modo">
+                <button type="button" class="active" data-act="cal-modo" data-modo="dia">Día</button>
+                <button type="button" data-act="cal-modo" data-modo="mes">Mes</button>
+                <button type="button" data-act="cal-modo" data-modo="anio">Año</button>
               </div>
+              <input type="date" id="dxCalFecha">
+              <button type="button" class="dx-cal-arrow" data-act="cal-next" title="Período siguiente"><i class="bi bi-chevron-right"></i></button>
+              <button type="button" class="dx-cal-hoy" id="dxCalHoy" data-act="cal-hoy" hidden>Hoy</button>
             </div>
-          <% } %>
+            <button type="button" class="dx-btn icon" data-act="refresh" title="Actualizar ahora"><i class="bi bi-arrow-repeat"></i></button>
+            <button type="button" class="dx-btn icon" id="dxFxBtn" data-act="fx"></button>
+            <a class="dx-btn primary" href="/ventas"><i class="bi bi-cart-plus"></i> Nueva venta</a>
           </div>
-        </div>
-      </div>
+        </header>
 
-      <!-- INSIGHTS -->
-      <%
-        const me      = metricasExtra || {};
-        const semAct  = me.semanaActual || 0;
-        const diffSem = me.diffSemPct;
-      %>
-      <div class="grid-chips" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px;">
+        <div class="dx-aviso" id="dxAviso" hidden><i class="bi bi-info-circle"></i> Las tarjetas de arriba muestran el período elegido. El stock, las deudas y las alertas siempre muestran el dato de hoy.</div>
 
-        <div class="insight-card fade-up" style="animation-delay:.15s;">
-          <div class="insight-icon" style="background:rgba(99,102,241,.10);color:#6366f1;"><i class="bi bi-receipt"></i></div>
-          <div class="insight-label">Ticket promedio del mes</div>
-          <div class="insight-value"><%=fmtPesos(me.ticketMes||0)%></div>
-          <div class="insight-sub">Lo que gasta cada cliente en promedio por visita</div>
-        </div>
+        <div id="dxApp">
+          <!-- KPIs -->
+          <section class="dx-grid-kpi" id="dxKpis"></section>
 
-        <div class="insight-card fade-up" style="animation-delay:.20s;">
-          <div class="insight-icon" style="background:<%=diffSem===null?'rgba(107,114,128,.1)':diffSem>=0?'rgba(16,185,129,.1)':'rgba(239,68,68,.1)'%>;color:<%=diffSem===null?'#9ca3af':diffSem>=0?'#10b981':'#ef4444'%>;"><i class="bi bi-arrow-left-right"></i></div>
-          <div class="insight-label">Esta semana</div>
-          <div class="insight-value"><%=fmtPesos(semAct)%></div>
-          <div class="insight-sub">
-            <% if (diffSem === null) { %>Sin datos de la semana pasada
-            <% } else { %>
-              <% if (diffSem > 0) { %><span class="badge-up">▲ <%=diffSem%>%</span>
-              <% } else if (diffSem < 0) { %><span class="badge-down">▼ <%=Math.abs(diffSem)%>%</span>
-              <% } else { %><span>=</span><% } %>
-              vs <%=fmtPesos(me.semanaAnt||0)%> la semana pasada
-            <% } %>
-          </div>
-        </div>
-
-        <div class="insight-card fade-up" style="animation-delay:.25s;">
-          <div class="insight-icon" style="background:rgba(245,158,11,.10);color:#f59e0b;"><i class="bi bi-clock"></i></div>
-          <div class="insight-label">Hora de mayor venta</div>
-          <div class="insight-value"><%=me.horaPico||'—'%></div>
-          <div class="insight-sub">
-            <% if (me.horaPico) { %>A esta hora vendés más (últimos 30 días)
-            <% } else { %>Sin datos suficientes todavía<% } %>
-          </div>
-        </div>
-
-        <div class="insight-card fade-up" style="animation-delay:.30s;">
-          <div class="insight-icon" style="background:<%=deudaProvs>0?'rgba(239,68,68,.10)':'rgba(16,185,129,.10)'%>;color:<%=deudaProvs>0?'#ef4444':'#10b981'%>;"><i class="bi bi-truck"></i></div>
-          <div class="insight-label">Deuda a proveedores</div>
-          <div class="insight-value" style="color:<%=deudaProvs>0?'#ef4444':'#10b981'%>;">
-            <% if (deudaProvs > 0) { %><%=fmtPesos(deudaProvs)%><% } else { %>Sin deudas<% } %>
-          </div>
-          <div class="insight-sub">
-            <% if (deudaProvs > 0) { %>Tenés deuda pendiente con proveedores
-            <% } else { %>✓ Estás al día con todos los proveedores<% } %>
-          </div>
-        </div>
-      </div>
-
-      <!-- GRÁFICO 7 DÍAS + GASTOS -->
-      <div class="grid-main" style="display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;">
-        <div class="dash-card fade-up" style="animation-delay:.18s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title"><i class="bi bi-bar-chart-line" style="color:var(--color-primary);"></i> Ventas de los últimos 7 días</span>
-            <button onclick="exportarSemanaCSV()" style="display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:7px;border:1.5px solid rgba(16,185,129,.4);background:rgba(16,185,129,.07);color:#059669;font-size: 13px;font-weight:700;cursor:pointer;font-family:var(--font-body);"><i class="bi bi-download"></i> CSV</button>
-          </div>
-          <div style="padding:16px 18px;"><canvas id="chartSemana" height="155"></canvas></div>
-        </div>
-        <div class="dash-card fade-up" style="animation-delay:.22s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title"><i class="bi bi-receipt" style="color:#ef4444;"></i> En qué gasté este mes</span>
-            <a href="/gastos" style="font-size: 13px;color:var(--color-primary);font-weight:600;text-decoration:none;">Ver todos →</a>
-          </div>
-          <div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px;">
-            <% if (!gastosMes?.porCat?.length) { %>
-            <div style="text-align:center;padding:28px;color:var(--text-secondary);">
-              <i class="bi bi-receipt" style="font-size:28px;display:block;opacity:.2;margin-bottom:8px;"></i>
-              Sin gastos registrados este mes
-            </div>
-            <% } else {
-              const totalCatG = gastosMes.porCat.reduce((a,c)=>a+Number(c.total),0)||1;
-              const catColors = {'Alquiler':'#6366f1','Servicios':'#00b4d8','Sueldos':'#10b981','Insumos':'#f59e0b','Impuestos':'#ef4444','Mantenimiento':'#a855f7','Otros':'#9ca3af'};
-            %>
-            <% for (const cat of gastosMes.porCat) {
-               const cc = catColors[cat.categoria]||'#9ca3af';
-               const w  = Math.round(Number(cat.total)/totalCatG*100);
-            %>
-            <div>
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
-                <span style="font-size: 14px;font-weight:600;color:var(--text-primary);display:flex;align-items:center;gap:6px;">
-                  <span style="width:8px;height:8px;border-radius:2px;background:<%=cc%>;flex-shrink:0;"></span><%=cat.categoria%>
-                </span>
-                <span style="font-family:var(--font-mono);font-size: 14px;font-weight:700;color:#ef4444;">$<%=Number(cat.total).toLocaleString('es-AR',{minimumFractionDigits:0})%></span>
+          <!-- Ventas 30 días + Pulso del mes -->
+          <section class="dx-row">
+            <article class="dx-card c7">
+              <div class="dx-card-h">
+                <h3 class="dx-card-t"><i class="bi bi-graph-up"></i> Ventas por día</h3>
+                <div class="dx-seg" id="dxLineSeg"><button data-act="line" data-r="7">7 días</button><button data-act="line" data-r="30" class="on">30 días</button></div>
               </div>
-              <div style="height:6px;border-radius:3px;background:var(--border-color);overflow:hidden;">
-                <div style="height:100%;background:<%=cc%>;width:<%=w%>%;border-radius:3px;transition:width .6s;"></div>
+              <div class="dx-body">
+                <div class="line-stats" id="dxLineStats"></div>
+                <div id="dxLineHost"></div>
+                <div class="legend"><span><i></i>Período actual</span><span><i class="d"></i>Período anterior</span></div>
               </div>
-            </div>
-            <% } %>
-            <div style="padding-top:10px;border-top:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size: 13.5px;font-weight:700;color:var(--text-secondary);">Total gastado este mes</span>
-              <span style="font-family:var(--font-mono);font-size: 16px;font-weight:800;color:#ef4444;">$<%=gm.toLocaleString('es-AR',{minimumFractionDigits:0})%></span>
-            </div>
-            <% } %>
-          </div>
-        </div>
-      </div>
+            </article>
+            <article class="dx-card c5">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-speedometer2"></i> Pulso del mes</h3></div>
+              <div class="dx-body" id="dxPulso"></div>
+            </article>
+          </section>
 
-      <!-- MÉTODOS + PRODUCTOS ESTANCADOS + STOCK -->
-      <div class="grid-3cols" style="display:grid;grid-template-columns:1fr 2fr 1fr;gap:16px;margin-bottom:16px;">
-        <div class="dash-card fade-up" style="display:flex;flex-direction:column;animation-delay:.24s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title"><i class="bi bi-pie-chart" style="color:#10b981;"></i> Cómo te pagaron hoy</span>
-            <button onclick="exportarMetodosCSV()" style="display:flex;align-items:center;gap:5px;padding:5px 11px;border-radius:7px;border:1.5px solid rgba(16,185,129,.4);background:rgba(16,185,129,.07);color:#059669;font-size: 13px;font-weight:700;cursor:pointer;font-family:var(--font-body);"><i class="bi bi-download"></i> CSV</button>
-          </div>
-          <div style="padding:14px 18px 8px;"><canvas id="chartMetodos" height="130"></canvas></div>
-          <div id="metodosDesglose" style="padding:0 14px 14px;display:flex;flex-direction:column;gap:6px;">
-            <div style="text-align:center;padding:10px;color:var(--text-muted);font-size: 13.5px;">Cargando...</div>
-          </div>
-          <div style="padding:10px 14px;border-top:1px solid var(--border-color);margin-top:auto;">
-            <a href="/dashboard/reportes/metodos" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;border-radius:8px;background:rgba(99,102,241,.07);border:1.5px solid rgba(99,102,241,.2);color:#6366f1;font-size: 13.5px;font-weight:700;text-decoration:none;">
-              <i class="bi bi-bar-chart-line"></i> Ver reporte completo
-            </a>
-          </div>
-        </div>
-
-        <div class="dash-card fade-up" style="animation-delay:.28s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title"><i class="bi bi-hourglass-split" style="color:#a855f7;"></i> Productos estancados (45+ días sin vender)</span>
-            <a href="/inventario" style="font-size: 13px;color:var(--color-primary);font-weight:600;text-decoration:none;">Ver inventario →</a>
-          </div>
-          <% if (!productosEstancados?.length) { %>
-          <div style="padding:28px;text-align:center;color:var(--text-secondary);">
-            <i class="bi bi-check-circle" style="color:#10b981;font-size:28px;display:block;margin-bottom:8px;"></i>
-            <div style="font-size: 15px;font-weight:600;">Todo tu stock rota bien</div>
-            <div style="font-size: 13.5px;margin-top:3px;">Ningún producto lleva más de 45 días sin venderse</div>
-          </div>
-          <% } else { %>
-          <div style="overflow-y:auto;max-height:260px;">
-            <% productosEstancados.forEach(p => { %>
-            <div class="stock-alert-item">
-              <span style="font-size: 14px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px;" title="<%=p.name%>">
-                <%=p.name.length>32?p.name.slice(0,30)+'…':p.name%>
-              </span>
-              <span style="font-size: 13px;font-weight:700;color:var(--text-secondary);white-space:nowrap;">
-                <%=p.stock%> ud · <%= fmtPesos(p.valor) %>
-              </span>
-            </div>
-            <% }) %>
-          </div>
-          <div style="padding:10px 16px;border-top:1px solid var(--border-color);">
-            <div style="font-size: 13.5px;color:var(--text-secondary);text-align:center;"><%=productosEstancados.length%> producto<%=productosEstancados.length!==1?'s':''%> sin rotar — evaluá liquidarlos o dejar de reponerlos</div>
-          </div>
-          <% } %>
-        </div>
-
-        <div class="dash-card fade-up" style="animation-delay:.32s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title"><i class="bi bi-exclamation-triangle" style="color:#f59e0b;"></i> Stock a reponer</span>
-            <a href="/inventario" style="font-size: 13px;color:var(--color-primary);font-weight:600;text-decoration:none;">Ver todo →</a>
-          </div>
-          <% if (!stockCritico?.length) { %>
-          <div style="padding:28px;text-align:center;color:var(--text-secondary);">
-            <i class="bi bi-check-circle" style="color:#10b981;font-size:28px;display:block;margin-bottom:8px;"></i>
-            <div style="font-size: 15px;font-weight:600;">Todo el stock está bien</div>
-            <div style="font-size: 13.5px;margin-top:3px;">Ningún producto con stock crítico</div>
-          </div>
-          <% } else { %>
-          <div style="overflow-y:auto;max-height:260px;">
-            <% stockCritico.slice(0,10).forEach(p => { %>
-            <div class="stock-alert-item">
-              <span style="font-size: 14px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;" title="<%=p.name%>">
-                <%=p.name.length>22?p.name.slice(0,20)+'…':p.name%>
-              </span>
-              <span style="font-size: 13.5px;font-weight:800;padding:3px 10px;border-radius:20px;flex-shrink:0;background:<%=p.stock<=0?'#dc2626':'#eab308'%>;color:<%=p.stock<=0?'#fff':'#422006'%>;">
-                <%=p.stock<=0?'Sin stock':p.stock+' ud'%>
-              </span>
-            </div>
-            <% }) %>
-          </div>
-          <div style="padding:10px 16px;border-top:1px solid var(--border-color);">
-            <div style="font-size: 13.5px;color:var(--text-secondary);text-align:center;"><%=stockCritico.length%> producto<%=stockCritico.length!==1?'s':''%> con stock crítico</div>
-          </div>
-          <% } %>
-        </div>
-
-        <% if (typeof porVencer !== 'undefined' && porVencer.hayLotes) { %>
-        <div class="dash-card fade-up" style="animation-delay:.36s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title"><i class="bi bi-hourglass-split" style="color:#ea580c;"></i> Por vencer</span>
-            <a href="/vencimientos" style="font-size: 13px;color:var(--color-primary);font-weight:600;text-decoration:none;">Ver todo →</a>
-          </div>
-          <% if (!porVencer.lista.length) { %>
-          <div style="padding:28px;text-align:center;color:var(--text-secondary);">
-            <i class="bi bi-check-circle" style="color:#10b981;font-size:28px;display:block;margin-bottom:8px;"></i>
-            <div style="font-size: 15px;font-weight:600;">Nada vence pronto</div>
-            <div style="font-size: 13.5px;margin-top:3px;">Ningún lote vence en los próximos 15 días</div>
-          </div>
-          <% } else { %>
-          <div style="overflow-y:auto;max-height:260px;">
-            <% porVencer.lista.forEach(l => { const venc = l.dias < 0; %>
-            <div class="stock-alert-item">
-              <span style="font-size: 14px;font-weight:600;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px;" title="<%=l.name||l.sku%>">
-                <%=(l.name||l.sku).length>22?(l.name||l.sku).slice(0,20)+'…':(l.name||l.sku)%>
-              </span>
-              <span style="font-size: 13.5px;font-weight:800;padding:3px 10px;border-radius:20px;flex-shrink:0;background:<%=venc||l.dias<=7?'#dc2626':'#eab308'%>;color:<%=venc||l.dias<=7?'#fff':'#422006'%>;">
-                <%= venc ? 'Vencido' : (l.dias === 0 ? 'Hoy' : l.dias + ' d') %>
-              </span>
-            </div>
-            <% }) %>
-          </div>
-          <div style="padding:10px 16px;border-top:1px solid var(--border-color);">
-            <div style="font-size: 13.5px;color:var(--text-secondary);text-align:center;">
-              <%=porVencer.vencidos%> vencido<%=porVencer.vencidos!==1?'s':''%> · <%=porVencer.d7%> vence<%=porVencer.d7!==1?'n':''%> esta semana
-            </div>
-          </div>
-          <% } %>
-        </div>
-        <% } %>
-      </div>
-
-      <!-- VENTAS POR VENDEDOR HOY -->
-      <% if (ventasPorVendedor && ventasPorVendedor.length > 1) { %>
-      <div class="dash-card fade-up" style="margin-bottom:20px;animation-delay:.34s;">
-        <div class="dash-card-header">
-          <span class="dash-card-title"><i class="bi bi-people" style="color:#6366f1;"></i> Ventas por vendedor hoy</span>
-        </div>
-        <div style="padding:6px 18px 14px;overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;font-size: 14px;">
-            <thead>
-              <tr style="text-align:left;color:var(--text-muted);font-size: 12.5px;text-transform:uppercase;letter-spacing:.5px;">
-                <th style="padding:8px 6px;">Vendedor</th>
-                <th style="padding:8px 6px;text-align:center;">Ventas</th>
-                <th style="padding:8px 6px;text-align:right;">Total</th>
-                <th style="padding:8px 6px;text-align:right;">Desde</th>
-                <th style="padding:8px 6px;text-align:right;">Hasta</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% ventasPorVendedor.forEach(v => { %>
-              <tr style="border-top:1px solid var(--border-color);">
-                <td style="padding:8px 6px;font-weight:600;color:var(--text-primary);"><%= v.vendedor %></td>
-                <td style="padding:8px 6px;text-align:center;color:var(--text-secondary);"><%= v.ventas %></td>
-                <td style="padding:8px 6px;text-align:right;font-weight:700;color:var(--text-primary);font-family:var(--font-mono);"><%= fmtPesos(v.total) %></td>
-                <td style="padding:8px 6px;text-align:right;color:var(--text-secondary);font-family:var(--font-mono);"><%= v.desde ? v.desde.slice(11,16) : '—' %></td>
-                <td style="padding:8px 6px;text-align:right;color:var(--text-secondary);font-family:var(--font-mono);"><%= v.hasta ? v.hasta.slice(11,16) : '—' %></td>
-              </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <% } %>
-
-
-      <div class="dash-card fade-up" style="margin-bottom:20px;animation-delay:.33s;">
-        <div class="dash-card-header">
-          <span class="dash-card-title"><i class="bi bi-wallet2" style="color:#dc2626;"></i> Cuentas corrientes pendientes de cobro</span>
-          <a href="/clientes" style="font-size: 13px;color:var(--color-primary);font-weight:600;text-decoration:none;">Ver clientes →</a>
-        </div>
-        <% if (!clientesDeuda?.n) { %>
-        <div style="padding:28px;text-align:center;color:var(--text-secondary);">
-          <i class="bi bi-check-circle" style="color:#10b981;font-size:28px;display:block;margin-bottom:8px;"></i>
-          <div style="font-size: 15px;font-weight:600;">No tenés cuentas corrientes pendientes</div>
-          <div style="font-size: 13.5px;margin-top:3px;">Todos tus clientes con saldo están al día</div>
-        </div>
-        <% } else { %>
-        <div style="padding:14px 18px;display:flex;flex-direction:column;gap:10px;">
-          <% clientesDeuda.clientes.forEach(c => { %>
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size: 15px;font-weight:600;color:var(--text-primary);"><%= c.nombre %></span>
-            <span style="font-size: 15px;font-weight:800;color:#dc2626;font-family:var(--font-mono);"><%= fmtPesos(c.saldo) %></span>
-          </div>
-          <% }) %>
-        </div>
-        <div style="padding:10px 16px;border-top:1px solid var(--border-color);display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size: 14px;color:var(--text-secondary);font-weight:600;"><%= clientesDeuda.n %> cliente<%= clientesDeuda.n!==1?'s':'' %> con saldo pendiente</span>
-          <span style="font-size: 15.5px;font-weight:800;color:#dc2626;font-family:var(--font-mono);">Total: <%= fmtPesos(clientesDeuda.total) %></span>
-        </div>
-        <% } %>
-      </div>
-
-      <!-- LO MÁS VENDIDO + LO QUE MÁS GANANCIA DEJA — de referencia, más chicas -->
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;">
-        <div class="dash-card fade-up" style="animation-delay:.36s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title" style="font-size: 14px;"><i class="bi bi-trophy" style="color:#f59e0b;"></i> Lo más vendido (30 días)</span>
-            <button onclick="exportarTopCSV()" style="display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:6px;border:1.5px solid rgba(16,185,129,.4);background:rgba(16,185,129,.07);color:#059669;font-size: 12.5px;font-weight:700;cursor:pointer;font-family:var(--font-body);"><i class="bi bi-download"></i> CSV</button>
-          </div>
-          <div style="padding:10px 14px;"><canvas id="chartProductos" height="110"></canvas></div>
-        </div>
-
-        <% if (topGanancia && topGanancia.length) {
-             const maxGan = Math.max.apply(null, topGanancia.map(p => p.ganancia || 0)) || 1; %>
-        <div class="dash-card fade-up" style="animation-delay:.38s;">
-          <div class="dash-card-header">
-            <span class="dash-card-title" style="font-size: 14px;"><i class="bi bi-cash-coin" style="color:#10b981;"></i> Lo que más ganancia deja (30 días)</span>
-          </div>
-          <div style="padding:10px 14px;display:flex;flex-direction:column;gap:8px;">
-            <% topGanancia.slice(0,4).forEach(function(p, i){ const w = Math.round((p.ganancia/maxGan)*100); %>
-            <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:3px;">
-                <span style="font-size: 13.5px;color:var(--text-primary);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-                  <span style="color:var(--text-muted);font-weight:700;margin-right:5px;"><%= i+1 %>.</span><%= p.name %>
-                </span>
-                <span style="font-size: 13.5px;font-weight:800;color:#10b981;font-family:var(--font-mono);white-space:nowrap;"><%= fmtPesos(p.ganancia) %></span>
+          <!-- Todas las secciones -->
+          <section class="dx-row">
+            <article class="dx-card c12">
+              <div class="dx-card-h">
+                <h3 class="dx-card-t"><i class="bi bi-grid-1x2"></i> Todas las secciones</h3>
+                <span class="dx-more" id="dxModsCount" style="color:var(--mut)"></span>
               </div>
-              <div style="height:5px;border-radius:3px;background:var(--bg-hover);overflow:hidden;">
-                <div style="height:100%;width:<%= w %>%;border-radius:3px;background:#10b981;"></div>
+              <div class="dx-body"><div class="mods" id="dxMods"></div></div>
+            </article>
+          </section>
+
+          <!-- Alertas / Actividad / Stock -->
+          <section class="dx-row three">
+            <article class="dx-card c4">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-bell" style="background:rgba(251,113,133,.16);color:var(--rose)"></i> Requiere atención <span class="dx-count" id="dxAlertCount">0</span></h3></div>
+              <div class="dx-body" id="dxAlertas"></div>
+            </article>
+            <article class="dx-card c4">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-lightning-charge"></i> Actividad reciente</h3><a class="dx-more" href="/historial">Historial →</a></div>
+              <div class="dx-body" id="dxFeed"></div>
+            </article>
+            <article class="dx-card c4" id="cStock">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-exclamation-triangle" style="background:rgba(251,191,36,.16);color:var(--amber)"></i> Stock a reponer</h3><a class="dx-more" href="/inventario">Inventario →</a></div>
+              <div class="dx-body" id="dxStock"></div>
+            </article>
+          </section>
+
+          <!-- 3D + métodos + horas -->
+          <section class="dx-row mix">
+            <article class="dx-card c5">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-bar-chart"></i> Últimos 7 días</h3></div>
+              <div class="dx-body" id="dxBars"></div>
+            </article>
+            <article class="dx-card c4">
+              <div class="dx-card-h">
+                <h3 class="dx-card-t"><i class="bi bi-pie-chart" style="background:rgba(52,224,161,.16);color:var(--mint)"></i> Cómo te pagan</h3>
+                <div class="dx-seg" id="dxMetSeg"><button data-act="met" data-m="hoy">Hoy</button><button data-act="met" data-m="mes">Mes</button></div>
               </div>
-            </div>
-            <% }) %>
-          </div>
+              <div class="dx-body" id="dxMetodos"></div>
+              <div class="tot" style="border:0;padding-top:10px"><span></span><a class="dx-more" href="/dashboard/reportes/metodos">Reporte completo →</a></div>
+            </article>
+            <article class="dx-card c3">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-clock" style="background:rgba(251,191,36,.16);color:var(--amber)"></i> Horas de venta</h3></div>
+              <div class="dx-body" id="dxHoras"></div>
+            </article>
+          </section>
+
+          <!-- Rankings -->
+          <section class="dx-row flex">
+            <article class="dx-card">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-trophy" style="background:rgba(251,191,36,.16);color:var(--amber)"></i> Lo más vendido · 30 días</h3></div>
+              <div class="dx-body" id="dxTop"></div>
+            </article>
+            <article class="dx-card" id="cGanancia">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-cash-coin" style="background:rgba(52,224,161,.16);color:var(--mint)"></i> Más ganancia deja · 30 días</h3></div>
+              <div class="dx-body" id="dxGanancia"></div>
+            </article>
+            <article class="dx-card" id="cGastos">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-receipt" style="background:rgba(251,113,133,.16);color:var(--rose)"></i> En qué gasté este mes</h3><a class="dx-more" href="/gastos">Gastos →</a></div>
+              <div class="dx-body" id="dxGastos"></div>
+            </article>
+          </section>
+
+          <section class="dx-row flex">
+            <article class="dx-card" id="cDeudas">
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-wallet2" style="background:rgba(155,123,255,.16);color:var(--violet)"></i> Cuentas y deudas</h3></div>
+              <div class="dx-body" id="dxDeudas"></div>
+            </article>
+            <article class="dx-card" id="cSuc" hidden>
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-diagram-3" style="background:rgba(251,146,60,.16);color:var(--orange)"></i> Sucursales · mes</h3><a class="dx-more" href="/sucursales">Ver →</a></div>
+              <div class="dx-body" id="dxSuc"></div>
+            </article>
+            <article class="dx-card" id="cVend" hidden>
+              <div class="dx-card-h"><h3 class="dx-card-t"><i class="bi bi-people"></i> Ventas por vendedor hoy</h3></div>
+              <div class="dx-body" id="dxVend"></div>
+            </article>
+          </section>
         </div>
-        <% } %>
+
+        <div class="dx-foot">Los números no incluyen ventas anuladas · se actualizan solos cada minuto</div>
       </div>
 
-      <!-- ACTIVIDAD RECIENTE -->
-      <div class="dash-card fade-up" style="animation-delay:.35s;">
-        <div class="dash-card-header">
-          <span class="dash-card-title"><i class="bi bi-lightning-charge" style="color:var(--color-primary);"></i> Últimas ventas de hoy</span>
-          <a href="/historial" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-secondary);font-size: 13.5px;font-weight:700;text-decoration:none;">
-            <i class="bi bi-clock-history"></i> Ver historial completo
-          </a>
-        </div>
-        <div style="overflow-x:auto;">
-          <table style="width:100%;border-collapse:collapse;" id="tablaActividad">
-            <thead>
-              <tr>
-                <th class="th-dash">N°</th>
-                <th class="th-dash">Hora</th>
-                <th class="th-dash">Método</th>
-                <th class="th-dash">Factura</th>
-                <th class="th-dash" style="text-align:right;">Total</th>
-              </tr>
-            </thead>
-            <tbody id="tbodyActividad">
-              <tr><td colspan="5" style="padding:32px;text-align:center;color:var(--text-secondary);">
-                <span style="display:inline-block;width:16px;height:16px;border:2.5px solid var(--color-primary);border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;"></span>
-              </td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
+      <script type="application/json" id="dxData"><%- dx %></script>
     </main>
     <%- include('../partials/footer') %>
   </div>
 </div>
 
 <%- include('../partials/scripts') %>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script>
-'use strict';
-document.getElementById('fechaHoy').textContent =
-  new Date().toLocaleDateString('es-AR',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
-
-const dataSemana  = <%- graficoSemana %>;
-const dataMetodos = <%- graficoMetodos %>;
-const dataTopProd = <%- graficoTopProd %>;
-const COLORS = ['#1B4FD8','#10b981','#f59e0b','#6366f1','#ec4899','#8b5cf6','#14b8a6','#f97316'];
-
-function parseFechaLocal(v){return v?new Date(String(v).replace(' ','T')):new Date();}
-
-// Fecha de hoy en hora Argentina (evita el salto a las 21hs cuando la VPS está en UTC)
-function hoyArg() {
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    year: 'numeric', month: '2-digit', day: '2-digit'
-  }).format(new Date());
-}
-function diasAtrasArg(n) {
-  const d = new Date(Date.now() - n * 86400000);
-  return new Intl.DateTimeFormat('sv-SE', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-    year: 'numeric', month: '2-digit', day: '2-digit'
-  }).format(d);
-}
-
-// Gráfico 7 días
-(function(){
-  const dias=[],totales=[];
-  for(let i=6;i>=0;i--){
-    const d=new Date(Date.now()-i*86400000);
-    const k=diasAtrasArg(i);
-    const f=dataSemana.find(r=>r.fecha===k);
-    dias.push(d.toLocaleDateString('es-AR',{weekday:'short',day:'numeric'}));
-    totales.push(f?f.total:0);
-  }
-  new Chart(document.getElementById('chartSemana'),{
-    type:'bar',
-    data:{labels:dias,datasets:[{label:'Ventas $',data:totales,
-      backgroundColor:totales.map((v,i)=>i===6?'rgba(27,79,216,.9)':'rgba(27,79,216,.32)'),
-      borderRadius:8,borderSkipped:false}]},
-    options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+Number(ctx.raw).toLocaleString('es-AR',{minimumFractionDigits:2})}}},
-      scales:{y:{ticks:{callback:v=>'$'+Number(v).toLocaleString('es-AR'),font:{size:11}},grid:{color:'rgba(0,0,0,.04)'}},
-              x:{grid:{display:false},ticks:{font:{size:11}}}}}
-  });
-})();
-
-// Gráfico métodos
-(function(){
-  const desglose=document.getElementById('metodosDesglose');
-  if(!dataMetodos.length){
-    document.getElementById('chartMetodos').style.display='none';
-    desglose.innerHTML='<p style="font-size: 13.5px;color:var(--text-secondary);text-align:center;padding:12px 0;">Sin ventas hoy</p>';
-    return;
-  }
-  new Chart(document.getElementById('chartMetodos'),{
-    type:'doughnut',
-    data:{labels:dataMetodos.map(m=>m.payment_method),
-          datasets:[{data:dataMetodos.map(m=>m.total),backgroundColor:COLORS,borderWidth:2,borderColor:'var(--bg-surface)'}]},
-    options:{responsive:true,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' $'+Number(ctx.raw).toLocaleString('es-AR',{minimumFractionDigits:2})}}}}
-  });
-  const hoy=hoyArg();
-  fetch('/api/reporte/metodos?'+new URLSearchParams({desde:hoy,hasta:hoy}))
-    .then(r=>r.json())
-    .then(data=>{
-      if(!data.metodos?.length){desglose.innerHTML='';return;}
-      const fmt=n=>'$'+Number(n).toLocaleString('es-AR',{minimumFractionDigits:2});
-      const totalNeto=data.metodos.reduce((s,m)=>s+m.neto,0);
-      let html=data.metodos.map((m,i)=>`
-        <div style="background:var(--bg-surface-2);border-radius:9px;padding:8px 10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:${m.comision_pct>0?'5px':'0'};">
-            <span style="display:flex;align-items:center;gap:5px;font-size: 13.5px;font-weight:700;color:var(--text-primary);">
-              <span style="width:8px;height:8px;border-radius:2px;background:${COLORS[i%COLORS.length]};flex-shrink:0;"></span>${m.metodo}
-            </span>
-            <span style="font-family:var(--font-mono);font-size: 14px;font-weight:800;color:var(--text-primary);">${fmt(m.total)}</span>
-          </div>
-          ${m.comision_pct>0?`<div style="font-size: 12.5px;color:#d97706;">Comisión ${m.comision_pct}% → te llegan ${fmt(m.neto)}</div>`:`<div style="font-size: 12.5px;color:#10b981;font-weight:600;">Sin comisión</div>`}
-        </div>`).join('');
-      if(data.metodos.length>1)
-        html+=`<div style="border-top:1px solid var(--border-color);padding-top:8px;margin-top:2px;display:flex;justify-content:space-between;font-size: 15px;">
-          <span style="color:#10b981;font-weight:800;">Lo que te llega</span>
-          <span style="color:#10b981;font-family:var(--font-mono);font-weight:800;">${fmt(totalNeto)}</span></div>`;
-      desglose.innerHTML=html;
-    })
-    .catch(()=>{
-      const tot=dataMetodos.reduce((a,x)=>a+Number(x.total),0);
-      desglose.innerHTML=dataMetodos.map((m,i)=>`
-        <div style="display:flex;justify-content:space-between;font-size: 13.5px;padding:3px 0;">
-          <span style="display:flex;align-items:center;gap:5px;color:var(--text-secondary);">
-            <span style="width:8px;height:8px;border-radius:2px;background:${COLORS[i]};"></span>${m.payment_method}
-          </span>
-          <span style="font-weight:700;font-family:var(--font-mono);">${Math.round(Number(m.total)/tot*100)}%</span>
-        </div>`).join('');
-    });
-})();
-
-// Gráfico top productos
-(function(){
-  if(!dataTopProd.length)return;
-  new Chart(document.getElementById('chartProductos'),{
-    type:'bar',
-    data:{labels:dataTopProd.map(p=>p.name.length>22?p.name.slice(0,20)+'…':p.name),
-          datasets:[{label:'Unidades',data:dataTopProd.map(p=>p.cantidad),backgroundColor:COLORS,borderRadius:5,borderSkipped:false}]},
-    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},
-      scales:{x:{grid:{color:'rgba(0,0,0,.04)'},ticks:{font:{size:11}}},y:{grid:{display:false},ticks:{font:{size:11}}}}}
-  });
-})();
-
-// Actividad reciente
-(function(){
-  const tbody=document.getElementById('tbodyActividad');
-  const hoy=hoyArg();
-  fetch('/api/ventas/buscar?'+new URLSearchParams({desde:hoy,hasta:hoy,limit:8}))
-    .then(r=>r.json())
-    .then(data=>{
-      const ventas=data.ventas||[];
-      if(!ventas.length){
-        tbody.innerHTML=`<tr><td colspan="5" style="padding:32px;text-align:center;color:var(--text-secondary);font-size: 15px;">
-          <i class="bi bi-bag-x" style="font-size:24px;display:block;margin-bottom:6px;opacity:.2;"></i>
-          Sin ventas registradas hoy todavía</td></tr>`;
-        return;
-      }
-      tbody.innerHTML=ventas.map(v=>{
-        const hora=parseFechaLocal(v.created_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
-        const bf=v.facturada
-          ?`<span style="padding:3px 10px;border-radius:20px;font-size: 12.5px;font-weight:700;background:rgba(27,79,216,.10);color:var(--color-primary);">Factura ${v.factura_tipo_letra||''}</span>`
-          :`<span style="padding:3px 10px;border-radius:20px;font-size: 12.5px;font-weight:600;background:var(--bg-surface-2);color:var(--text-muted);">Ticket</span>`;
-        return `<tr class="fila-act" style="border-bottom:1px solid var(--border-color);">
-          <td style="padding:10px 14px;font-size: 15px;color:var(--text-secondary);">#${v.id}</td>
-          <td style="padding:10px 14px;font-size: 15px;font-weight:600;">${hora}</td>
-          <td style="padding:10px 14px;"><span style="padding:3px 10px;border-radius:20px;font-size: 13px;font-weight:700;background:rgba(27,79,216,.08);color:var(--color-primary);">${v.payment_method}</span></td>
-          <td style="padding:10px 14px;">${bf}</td>
-          <td style="padding:10px 18px;text-align:right;font-weight:800;font-size: 16px;">$${Number(v.total).toLocaleString('es-AR',{minimumFractionDigits:2})}</td>
-        </tr>`;
-      }).join('');
-    })
-    .catch(()=>{tbody.innerHTML=`<tr><td colspan="5" style="padding:20px;text-align:center;color:#ef4444;">Error al cargar</td></tr>`;});
-})();
-
-function descargaCSV(csv,nombre){const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})),download:nombre});a.click();}
-function exportarSemanaCSV(){let csv='\uFEFFfecha;total\n';for(let i=6;i>=0;i--){const k=diasAtrasArg(i);const f=dataSemana.find(r=>r.fecha===k);csv+=`${k};${f?Number(f.total).toFixed(2):'0'}\n`;}descargaCSV(csv,'ventas_semana.csv');}
-function exportarTopCSV(){let csv='\uFEFFproducto;unidades\n';dataTopProd.forEach(p=>{csv+=`${p.name};${p.cantidad}\n`;});descargaCSV(csv,'top_productos.csv');}
-function exportarMetodosCSV(){let csv='\uFEFFmetodo;total\n';dataMetodos.forEach(m=>{csv+=`${m.payment_method};${Number(m.total).toFixed(2)}\n`;});descargaCSV(csv,'metodos_pago.csv');}
-
-// ── Calendario chiquito del dashboard ─────────────────────────
-let dashCalModoActual = 'dia';
-
-function dashCalHoyISO() {
-  const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-}
-
-function dashCalModo(modo) {
-  dashCalModoActual = modo;
-  document.querySelectorAll('.dash-cal-modo-btn').forEach(b => b.classList.toggle('active', b.dataset.modo === modo));
-  dashCalCambio();
-}
-
-function dashCalRango(fechaStr, modo) {
-  const [y, m, d] = fechaStr.split('-').map(Number);
-  if (modo === 'dia') return { desde: fechaStr, hasta: fechaStr };
-  if (modo === 'mes') {
-    const ultimoDia = new Date(y, m, 0).getDate();
-    return { desde: `${y}-${String(m).padStart(2,'0')}-01`, hasta: `${y}-${String(m).padStart(2,'0')}-${String(ultimoDia).padStart(2,'0')}` };
-  }
-  // año
-  return { desde: `${y}-01-01`, hasta: `${y}-12-31` };
-}
-
-function dashCalMover(delta) {
-  const input = document.getElementById('dashCalFecha');
-  const [y, m, d] = input.value.split('-').map(Number);
-  let nueva;
-  if (dashCalModoActual === 'dia')      nueva = new Date(y, m-1, d + delta);
-  else if (dashCalModoActual === 'mes') nueva = new Date(y, m-1 + delta, 1);
-  else                                  nueva = new Date(y + delta, m-1, 1);
-  input.value = nueva.getFullYear() + '-' + String(nueva.getMonth()+1).padStart(2,'0') + '-' + String(nueva.getDate()).padStart(2,'0');
-  dashCalCambio();
-}
-
-function dashCalHoy() {
-  document.getElementById('dashCalFecha').value = dashCalHoyISO();
-  dashCalCambio();
-}
-
-function dashCalFmtPesos(n) {
-  return '$' + (Number(n)||0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
-}
-
-async function dashCalCambio() {
-  const fechaInput = document.getElementById('dashCalFecha').value || dashCalHoyISO();
-  const { desde, hasta } = dashCalRango(fechaInput, dashCalModoActual);
-  const esHoy = dashCalModoActual === 'dia' && fechaInput === dashCalHoyISO();
-
-  document.getElementById('dashCalHoyBtn').style.display = esHoy ? 'none' : 'inline-block';
-  document.getElementById('dashCalAviso').style.display = esHoy ? 'none' : 'block';
-
-  // Etiquetas legibles según el modo
-  const [y, m, d] = fechaInput.split('-').map(Number);
-  const meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-  let etiqueta;
-  if (dashCalModoActual === 'dia')      etiqueta = esHoy ? 'hoy' : `el ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y}`;
-  else if (dashCalModoActual === 'mes') etiqueta = `en ${meses[m-1]} ${y}`;
-  else                                  etiqueta = `en ${y}`;
-
-  document.getElementById('dashChipVendidoLabel').textContent = `Vendido ${etiqueta}`;
-  document.getElementById('dashChipVentasLabel').textContent  = dashCalModoActual === 'dia' ? 'Ventas del día' : `Ventas ${etiqueta}`;
-  document.getElementById('dashResumenLabelVendido').textContent  = `Vendido ${etiqueta}`;
-  document.getElementById('dashResumenLabelGanancia').textContent = `Ganancia estimada ${etiqueta}`;
-
-  try {
-    const r = await fetch(`/api/dashboard/periodo?desde=${desde}&hasta=${hasta}`);
-    const data = await r.json();
-    if (!data.ok) return;
-
-    document.getElementById('dashChipVendidoValue').textContent = dashCalFmtPesos(data.total_vendido);
-    document.getElementById('dashChipVendidoTrend').textContent = `${data.count_ventas} transacciones`;
-    document.getElementById('dashChipTicketValue').textContent  = dashCalFmtPesos(data.ticket_promedio);
-    document.getElementById('dashChipTicketTrend').textContent  = esHoy ? 'promedio por venta hoy' : `promedio por venta ${etiqueta}`;
-    document.getElementById('dashChipVentasValue').textContent  = data.count_ventas;
-
-    document.getElementById('dashResumenVendido').textContent = dashCalFmtPesos(data.total_vendido);
-    document.getElementById('dashResumenVendidoSub').innerHTML = `<span>${data.count_ventas} venta${data.count_ventas===1?'':'s'}</span>`;
-
-    const gananciaBox = document.getElementById('dashResumenGananciaBox');
-    if (data.hay_costos) {
-      gananciaBox.innerHTML = `
-        <div style="font-size:34px;font-weight:900;color:var(--text-primary);letter-spacing:-1.5px;line-height:1;">${dashCalFmtPesos(data.ganancia)}</div>
-        <div style="font-size: 14px;color:var(--text-secondary);margin-top:10px;">
-          Estimada con el costo de tus productos${data.cobertura_pct < 100 ? ` · sobre el ${data.cobertura_pct}% de lo vendido` : ''}
-        </div>`;
-    } else {
-      gananciaBox.innerHTML = `
-        <div style="display:flex;align-items:flex-start;gap:11px;margin-top:2px;">
-          <i class="bi bi-info-circle" style="font-size: 23px;color:var(--color-primary);line-height:1.3;"></i>
-          <div style="font-size: 15.5px;color:var(--text-secondary);line-height:1.5;">
-            No hay ventas con costo cargado en este período.
-          </div>
-        </div>`;
-    }
-  } catch (e) {
-    console.error('Error cargando período del dashboard', e);
-  }
-}
-
-document.getElementById('dashCalFecha').value = dashCalHoyISO();
-</script>
+<script src="/js/dashboard-dx.js?v=<%= typeof dxv !== 'undefined' ? dxv : Date.now() %>"></script>

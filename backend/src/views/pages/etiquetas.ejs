@@ -1,100 +1,177 @@
 <%- include('../partials/head', { title }) %>
 
 <style>
-  .etq-layout { display: grid; grid-template-columns: 1fr 360px; gap: 16px; align-items: start; }
+  .etq-layout { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 16px; align-items: start; }
   @media (max-width: 1000px) { .etq-layout { grid-template-columns: 1fr; } }
 
-  .etq-btn-todos {
-    display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px;
-    border-radius: var(--radius-sm); border: 1.5px solid var(--border-color);
-    background: var(--bg-surface-2); color: var(--text-secondary); font-size: 14px;
-    font-weight: 700; cursor: pointer; white-space: nowrap; transition: all .15s;
-  }
-  .etq-btn-todos:hover { border-color: var(--color-primary); color: var(--color-primary); }
-  .etq-btn-todos.activo { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
-  .etq-hint { font-size: 12.5px; color: var(--text-muted); margin: -6px 0 10px; }
-  .etq-search { position: relative; flex: 1; min-width: 220px; }
+  /* Barras de herramientas (antes sin estilo: por eso se montaban unas sobre otras) */
+  .etq-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .etq-search { position: relative; flex: 1 1 260px; min-width: 200px; }
   .etq-search input { width: 100%; padding: 10px 14px 10px 36px; }
   .etq-search i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+  .etq-select { flex: 0 1 220px; min-width: 160px; padding: 10px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color); background: var(--bg-surface-2); color: var(--text-primary); font-size: 14.5px; font-weight: 600; cursor: pointer; }
 
-  .etq-cat-chip {
-    padding: 7px 14px; border-radius: 20px; border: 1.5px solid var(--border-color);
-    background: var(--bg-surface-2); color: var(--text-secondary); font-size: 14px; font-weight: 600;
-    cursor: pointer; user-select: none; transition: all .15s; white-space: nowrap;
+  .etq-btn {
+    display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; white-space: nowrap;
+    border-radius: var(--radius-sm); border: 1.5px solid var(--border-color);
+    background: var(--bg-surface-2); color: var(--text-secondary); font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all .15s;
   }
-  .etq-cat-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
-  .etq-cat-chip.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .etq-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .etq-btn.activo { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .etq-btn-faltan { background: rgba(245,158,11,.12); border-color: rgba(245,158,11,.55); color: #b45309; }
+  .etq-btn-faltan:hover { background: rgba(245,158,11,.22); border-color: #f59e0b; color: #92400e; }
+  .etq-btn[disabled] { opacity: .5; cursor: not-allowed; }
 
-  .etq-table-wrap { max-height: 560px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: 10px; }
+  .etq-estados { display: flex; flex-wrap: wrap; gap: 8px; }
+  .etq-chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 20px;
+    border: 1.5px solid var(--border-color); background: var(--bg-surface-2); color: var(--text-secondary);
+    font-size: 14px; font-weight: 600; cursor: pointer; user-select: none; transition: all .15s; white-space: nowrap;
+  }
+  .etq-chip:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .etq-chip.active { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .etq-chip b { font-size: 12px; padding: 0 7px; border-radius: 20px; background: rgba(0,0,0,.09); }
+  .etq-chip.active b { background: rgba(255,255,255,.28); }
+
+  .etq-hint { font-size: 12.5px; color: var(--text-muted); margin: 0 0 10px; line-height: 1.4; }
+
+  .etq-table-wrap { max-height: max(380px, calc(100vh - 430px)); overflow-y: auto; border: 1px solid var(--border-color); border-radius: 10px; }
   .etq-table { width: 100%; border-collapse: collapse; }
   .etq-table thead th {
     position: sticky; top: 0; background: var(--table-head-bg); color: var(--table-head-color);
     font-size: 12px; text-transform: uppercase; letter-spacing: .06em; font-weight: 700;
-    padding: 10px 12px; text-align: left; z-index: 1;
+    padding: 10px 12px; text-align: left; z-index: 1; white-space: nowrap;
   }
-  .etq-table tbody td { padding: 9px 12px; font-size: 15px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); }
+  .etq-table tbody td { padding: 9px 12px; font-size: 15px; border-bottom: 1px solid var(--border-color); color: var(--text-primary); vertical-align: middle; }
+  .etq-table tbody tr { cursor: pointer; }
   .etq-table tbody tr:hover td { background: var(--table-row-hover); }
-  .etq-table tbody tr.selected td { background: rgba(27,79,216,.06); }
-  .etq-cat-badge { font-size: 12px; padding: 2px 8px; border-radius: 12px; background: var(--bg-surface-2); color: var(--text-muted); }
+  .etq-table tbody tr.selected td { background: rgba(27,79,216,.07); }
+  .etq-cat { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .etq-sku { font-family: var(--font-mono); color: var(--text-muted); font-size: 13.5px; }
+  .etq-precio { font-family: var(--font-mono); font-weight: 700; white-space: nowrap; }
+  .etq-badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 12px; white-space: nowrap; }
+  .etq-badge small { display: block; font-weight: 500; font-size: 11px; opacity: .85; }
+  .etq-b-nuevo  { background: rgba(245,158,11,.15); color: #b45309; }
+  .etq-b-cambio { background: rgba(239,68,68,.14);  color: #b91c1c; }
+  .etq-b-ok     { background: rgba(16,185,129,.14); color: #047857; }
+  .etq-vacio { padding: 34px 14px; text-align: center; color: var(--text-muted); font-size: 14.5px; display: none; }
 
-  .etq-panel { position: sticky; top: 16px; }
-  .etq-panel-card { padding: 18px; }
+  .etq-panel { position: sticky; top: 74px; }
+  .etq-panel-card { padding: 18px; max-height: calc(100vh - 92px); overflow-y: auto; }
+  .etq-sel-lista { max-height: 260px; overflow-y: auto; margin-right: -6px; padding-right: 6px; }
   .etq-sel-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-color); }
   .etq-sel-item:last-child { border-bottom: none; }
-  .etq-sel-name { flex: 1; font-size: 14px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .etq-sel-item input[type=number] { width: 56px; padding: 5px 6px; font-size: 14px; text-align: center; }
+  .etq-sel-name { flex: 1; min-width: 0; font-size: 14px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .etq-sel-item input[type=number], .etq-todos-qty input { width: 62px; padding: 5px 6px; font-size: 14px; text-align: center; }
   .etq-sel-item .btn-quitar { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; }
   .etq-sel-item .btn-quitar:hover { color: #ef4444; }
-  .etq-empty-sel { text-align: center; padding: 30px 10px; color: var(--text-muted); font-size: 14px; }
+  .etq-empty-sel { text-align: center; padding: 26px 10px; color: var(--text-muted); font-size: 14px; }
+  .etq-todos-qty { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; font-size: 13.5px; color: var(--text-secondary); }
+  .etq-label { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); margin: 16px 0 2px; }
 
-  .etq-formato-opt { display: flex; gap: 8px; margin-top: 10px; }
+  .etq-formato-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .etq-sub { font-size: 12.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+  .etq-sel { width: 100%; margin-top: 8px; padding: 9px 12px; border-radius: var(--radius-sm); border: 1.5px solid var(--border-color); background: var(--bg-surface-2); color: var(--text-primary); font-size: 14.5px; font-weight: 600; cursor: pointer; }
+  .etq-dims { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13.5px; color: var(--text-secondary); }
+  .etq-dims input { width: 70px; padding: 6px 8px; text-align: center; font-size: 14.5px; }
+  .etq-prev-wrap { margin-top: 12px; padding: 12px 8px; background: var(--bg-surface-2); border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .etq-prev-tit { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); }
+  .etq-prev { background: #fff; color: #111; border: 1px dashed #999; border-radius: 3px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; padding: 3px 4px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .etq-prev .pm { font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: .3px; line-height: 1; white-space: nowrap; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
+  .etq-prev .pn { font-weight: 800; line-height: 1.15; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .etq-prev .pb { width: 100%; background: repeating-linear-gradient(90deg,#111 0 1px,#fff 1px 3px,#111 3px 5px,#fff 5px 6px,#111 6px 7px,#fff 7px 10px); }
+  .etq-prev .pc { line-height: 1; letter-spacing: 1px; font-family: var(--font-mono, monospace); }
+  .etq-prev .pp { font-weight: 900; line-height: 1; }
+  .etq-info-fit { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+  .etq-tipo { display: inline-block; margin-left: 6px; font-family: Arial, sans-serif; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 8px; vertical-align: middle; }
+  .etq-t-std { background: rgba(16,185,129,.14); color: #047857; }
+  .etq-t-c128 { background: var(--bg-surface-2); color: var(--text-muted); }
+  .etq-t-mal { background: rgba(239,68,68,.14); color: #b91c1c; }
+  .etq-gen { position: sticky; bottom: -18px; margin: 0 -18px -18px; padding: 4px 18px 18px; background: var(--bg-card, var(--bg-surface, #fff)); border-radius: 0 0 14px 14px; }
   .etq-formato-opt label {
-    flex: 1; text-align: center; padding: 9px 6px; border-radius: 8px; border: 1.5px solid var(--border-color);
+    text-align: center; padding: 9px 6px; border-radius: 8px; border: 1.5px solid var(--border-color);
     font-size: 13.5px; font-weight: 700; cursor: pointer; color: var(--text-secondary); transition: all .15s;
   }
   .etq-formato-opt input { display: none; }
   .etq-formato-opt input:checked + label { border-color: var(--color-primary); color: var(--color-primary); background: rgba(27,79,216,.06); }
+  .etq-opt { display: flex; align-items: center; gap: 9px; margin-top: 10px; font-size: 14.5px; color: var(--text-primary); cursor: pointer; }
+  .etq-opt input { width: 17px; height: 17px; cursor: pointer; }
 
-  .btn-generar { width: 100%; margin-top: 14px; padding: 12px; border-radius: var(--radius-sm); border: none; background: var(--color-primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .etq-resumen { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--bg-surface-2); font-size: 14px; color: var(--text-secondary); text-align: center; }
+  .etq-resumen b { color: var(--text-primary); }
+  .btn-generar { width: 100%; margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); border: none; background: var(--color-primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
   .btn-generar:disabled { opacity: .5; cursor: not-allowed; }
+  .etq-nota { font-size: 12px; color: var(--text-muted); margin-top: 8px; text-align: center; line-height: 1.4; }
 </style>
+
+<%
+  // Tipo de código de barras que va a salir según el SKU (EAN/UPC reales o Code128)
+  const _chk = d => { let t = 0; for (let i = 0; i < d.length - 1; i++) t += (+d[d.length - 2 - i]) * (i % 2 === 0 ? 3 : 1); return (10 - (t % 10)) % 10 === +d[d.length - 1]; };
+  const tipoCodigo = sku => {
+    sku = String(sku);
+    if (/[^\x20-\x7E]/.test(sku)) return { t: 'mal', l: '⚠ no imprimible', tip: 'El SKU tiene tildes, ñ u otros caracteres que no se pueden pasar a código de barras. Editá el SKU del producto.' };
+    if (/^\d{13}$/.test(sku) && _chk(sku)) return { t: 'std', l: 'EAN-13', tip: 'Código de barras estándar de comercio' };
+    if (/^\d{12}$/.test(sku) && _chk(sku)) return { t: 'std', l: 'UPC-A', tip: 'Código de barras estándar de comercio' };
+    if (/^\d{8}$/.test(sku)  && _chk(sku)) return { t: 'std', l: 'EAN-8', tip: 'Código de barras estándar de comercio' };
+    return { t: 'c128', l: 'Code128', tip: 'Código propio del sistema' };
+  };
+  const _n = { nuevo: 0, cambio: 0, ok: 0 };
+  products.forEach(p => { _n[p.etq_estado] = (_n[p.etq_estado] || 0) + 1; });
+  const _faltan = _n.nuevo + _n.cambio;
+%>
 
 <div class="app-wrapper">
   <%- include('../partials/sidebar', { active, user }) %>
   <div class="main-content">
     <%- include('../partials/header', { module: 'Inventario · Etiquetado', user }) %>
     <div class="page-body">
+      <%- include('../partials/inv_tabs', { active: 'etiquetas' }) %>
 
       <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(27,79,216,.06);border:1px solid rgba(27,79,216,.2);border-radius:10px;margin-bottom:16px;">
         <i class="bi bi-info-circle" style="color:var(--color-primary);font-size: 20.5px;"></i>
         <div style="font-size: 15px;color:var(--text-secondary);">
-          Elegí productos por categoría o buscándolos, indicá cuántas etiquetas de cada uno necesitás, y generá la hoja para imprimir. El código de barras usa el <strong>SKU</strong> de cada producto.
+          Elegí los productos, indicá cuántas etiquetas necesitás de cada uno y generá la hoja para imprimir. El código de barras usa el <strong>SKU</strong>.
+          El sistema se acuerda de lo que ya imprimiste: te marca los productos <strong>sin etiquetar</strong> y los que <strong>cambiaron de precio</strong>.
         </div>
       </div>
 
       <div class="etq-layout">
-        <!-- Izquierda: buscador + tabla de productos -->
+        <!-- ═════ Izquierda: qué etiquetar ═════ -->
         <div class="ax-card" style="padding:18px;">
+
           <div class="etq-toolbar">
             <div class="etq-search">
               <i class="bi bi-search"></i>
-              <input type="text" id="etqBuscar" placeholder="Buscar por nombre o SKU..." oninput="etqFiltrar()">
+              <input type="text" id="etqBuscar" placeholder="Buscar por nombre o SKU..." autocomplete="off">
             </div>
-            <button type="button" class="etq-btn-todos" id="etqBtnTodos" onclick="etqToggleTodos()">
-              <i class="bi bi-check2-square"></i> Seleccionar todos
+            <% if (categorias.length) { %>
+            <select id="etqCategoria" class="etq-select" title="Filtrar por categoría">
+              <option value="">Todas las categorías</option>
+              <% categorias.forEach(c => { %><option value="<%= c.toLowerCase() %>"><%= c %></option><% }) %>
+              <option value="__sin">Sin categoría</option>
+            </select>
+            <% } %>
+          </div>
+
+          <div class="etq-toolbar">
+            <div class="etq-estados" id="etqEstados">
+              <span class="etq-chip active" data-estado="">Todos <b id="nTodos"><%= products.length %></b></span>
+              <span class="etq-chip" data-estado="nuevo">Sin etiquetar <b><%= _n.nuevo %></b></span>
+              <span class="etq-chip" data-estado="cambio">Cambió el precio <b><%= _n.cambio %></b></span>
+              <span class="etq-chip" data-estado="ok">Al día <b><%= _n.ok %></b></span>
+            </div>
+          </div>
+
+          <div class="etq-toolbar">
+            <button type="button" class="etq-btn etq-btn-faltan" id="etqBtnFaltan" <%= _faltan ? '' : 'disabled' %>
+                    title="Elige de una vez los productos sin etiqueta y los que cambiaron de precio">
+              <i class="bi bi-magic"></i> Elegir los que faltan (<%= _faltan %>)
             </button>
+            <button type="button" class="etq-btn" id="etqBtnTodos"><i class="bi bi-check2-square"></i> Seleccionar los que veo</button>
           </div>
 
-          <% if (categorias.length) { %>
-          <div class="etq-toolbar" id="etqCatChips">
-            <span class="etq-cat-chip active" data-cat="">Todas</span>
-            <% categorias.forEach(c => { %>
-              <span class="etq-cat-chip" data-cat="<%= c.toLowerCase() %>"><%= c %></span>
-            <% }) %>
-          </div>
-          <% } %>
-
-          <div class="etq-hint" id="etqHint">"Seleccionar todos" toma los productos que ves en la lista según el filtro/categoría activa.</div>
+          <div class="etq-hint">"Seleccionar los que veo" toma los productos de la lista según lo que tengas filtrado (búsqueda, categoría o estado). Tocá una fila para elegirla.</div>
 
           <div class="etq-table-wrap">
             <table class="etq-table" id="etqTabla">
@@ -103,54 +180,123 @@
                   <th style="width:34px;"></th>
                   <th>Producto</th>
                   <th>SKU</th>
-                  <th>Categoría</th>
+                  <th style="text-align:right;">Precio</th>
+                  <th>Etiqueta</th>
                 </tr>
               </thead>
               <tbody>
-                <% products.forEach(p => { %>
-                <tr data-sku="<%= p.sku %>" data-nombre="<%= (p.name||'').toLowerCase() %>" data-cat="<%= (p.category||'').toLowerCase() %>" onclick="etqToggleRow('<%= p.sku %>')">
-                  <td><input type="checkbox" id="chk_<%= p.sku %>" onclick="event.stopPropagation();etqToggleRow('<%= p.sku %>')"></td>
-                  <td><%= p.name %></td>
-                  <td style="font-family:var(--font-mono);color:var(--text-muted);font-size: 13.5px;"><%= p.sku %></td>
-                  <td><% if (p.category) { %><span class="etq-cat-badge"><%= p.category %></span><% } %></td>
+                <% products.forEach(p => {
+                     const nom = String(p.name || '');
+                     const cat = String(p.category || '').trim();
+                %>
+                <tr data-sku="<%= p.sku %>" data-nombre="<%= nom.toLowerCase() %>" data-cat="<%= cat ? cat.toLowerCase() : '__sin' %>" data-estado="<%= p.etq_estado %>">
+                  <td><input type="checkbox" tabindex="-1"></td>
+                  <td><%= nom %><% if (cat) { %><span class="etq-cat"><%= cat %></span><% } %></td>
+                  <% const _tc = tipoCodigo(p.sku); %><td class="etq-sku"><%= p.sku %><span class="etq-tipo etq-t-<%= _tc.t %>" title="<%= _tc.tip %>"><%= _tc.l %></span></td>
+                  <td class="etq-precio" style="text-align:right;">$<%= Number(p.etq_precio).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                  <td>
+                    <% if (p.etq_estado === 'nuevo') { %>
+                      <span class="etq-badge etq-b-nuevo">Sin etiquetar</span>
+                    <% } else if (p.etq_estado === 'cambio') { %>
+                      <span class="etq-badge etq-b-cambio">Cambió el precio<small>impresa a $<%= Number(p.etq_precio_impreso).toLocaleString('es-AR', { maximumFractionDigits: 2 }) %></small></span>
+                    <% } else { %>
+                      <span class="etq-badge etq-b-ok">Al día ✓<small><%= String(p.etq_fecha || '').slice(8, 10) %>/<%= String(p.etq_fecha || '').slice(5, 7) %></small></span>
+                    <% } %>
+                  </td>
                 </tr>
                 <% }) %>
               </tbody>
             </table>
+            <div class="etq-vacio" id="etqVacio">No hay productos con ese filtro.</div>
           </div>
         </div>
 
-        <!-- Derecha: seleccionados + formato + generar -->
+        <!-- ═════ Derecha: seleccionados + opciones + generar ═════ -->
         <div class="etq-panel">
           <div class="ax-card etq-panel-card">
             <div style="font-size: 16px;font-weight:700;color:var(--text-primary);margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;">
               <span><i class="bi bi-tags" style="margin-right:6px;color:var(--color-primary);"></i>Seleccionados</span>
-              <span id="etqCount" style="font-size: 13.5px;font-weight:700;color:var(--text-muted);">0</span>
+              <span style="display:flex;align-items:center;gap:10px;">
+                <button type="button" class="etq-btn" id="etqLimpiar" style="padding:4px 10px;font-size:12.5px;display:none;">Limpiar</button>
+                <span id="etqCount" style="font-size: 13.5px;font-weight:700;color:var(--text-muted);">0</span>
+              </span>
             </div>
 
-            <div id="etqSeleccionados">
-              <div class="etq-empty-sel">Todavía no elegiste productos.<br>Tildalos de la lista de la izquierda.</div>
+            <div class="etq-sel-lista" id="etqSeleccionados">
+              <div class="etq-empty-sel">Todavía no elegiste productos.<br>Tocá las filas de la lista de la izquierda.</div>
             </div>
 
-            <div style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-top:16px;margin-bottom:2px;">
-              Formato de impresión
+            <div class="etq-todos-qty" id="etqTodosQty" style="display:none;">
+              <span>Etiquetas de cada uno:</span>
+              <input type="number" min="1" max="999" value="1" id="etqQtyTodos" class="form-input">
+              <button type="button" class="etq-btn" id="etqAplicarQty" style="padding:5px 11px;font-size:13px;">Aplicar a todos</button>
             </div>
+
+            <div class="etq-label">Formato de impresión</div>
             <div class="etq-formato-opt">
               <input type="radio" name="etqFormato" value="A4" id="etqFmtA4">
               <label for="etqFmtA4">Hoja A4</label>
+              <input type="radio" name="etqFormato" value="ADH" id="etqFmtADH">
+              <label for="etqFmtADH">Etiquetas adhesivas</label>
               <input type="radio" name="etqFormato" value="58mm" id="etqFmt58">
               <label for="etqFmt58">Rollo 58mm</label>
               <input type="radio" name="etqFormato" value="80mm" id="etqFmt80">
               <label for="etqFmt80">Rollo 80mm</label>
             </div>
+            <div class="etq-sub" id="etqFmtDesc"></div>
 
+            <div class="etq-label">Tamaño de la etiqueta</div>
+            <div id="etqTamGrid">
+              <select id="etqPreset" class="etq-sel"></select>
+              <div class="etq-dims">
+                <span>Ancho</span><input type="number" id="etqAncho" min="25" max="190" step="1" class="form-input"><span>mm ×</span>
+                <span>Alto</span><input type="number" id="etqAlto" min="15" max="120" step="1" class="form-input"><span>mm</span>
+              </div>
+              <div class="etq-sub etq-info-fit" id="etqFit"></div>
+            </div>
+            <div id="etqTamRollo" style="display:none;">
+              <select id="etqEscala" class="etq-sel">
+                <option value="0.85">Texto compacto</option>
+                <option value="1" selected>Texto normal</option>
+                <option value="1.2">Texto grande</option>
+              </select>
+            </div>
+
+            <div class="etq-prev-wrap">
+              <span class="etq-prev-tit">Así va a quedar</span>
+              <div class="etq-prev" id="etqPrev"></div>
+            </div>
+
+            <div class="etq-label">Qué lleva la etiqueta</div>
+            <label class="etq-opt"><input type="checkbox" id="etqOptPrecio" checked> Precio</label>
+            <label class="etq-opt"><input type="checkbox" id="etqOptMarca" <%= empresaNombre ? 'checked' : '' %>> Nombre / logo del negocio</label>
+            <label class="etq-opt"><input type="checkbox" id="etqOptNumero" checked> Número del código debajo de las barras</label>
+
+            <div class="etq-label">Código de barras</div>
+            <select id="etqCodigoTipo" class="etq-sel">
+              <option value="auto">Automático (recomendado)</option>
+              <option value="code128">Siempre Code128</option>
+            </select>
+            <div class="etq-sub">El número del código es el <b>SKU</b> del producto (el que lee la caja). En automático, si el SKU ya es un código de comercio válido (EAN-13, EAN-8 o UPC) sale como tal; si no, como Code128. En la lista ves cuál le toca a cada producto.</div>
+
+            <div class="etq-gen">
+            <div class="etq-resumen" id="etqResumen">Elegí productos para empezar</div>
             <form method="POST" action="/inventario/etiquetas/imprimir" id="etqForm">
               <input type="hidden" name="items_json" id="etqItemsJson">
               <input type="hidden" name="formato" id="etqFormatoInput">
+              <input type="hidden" name="mostrar_precio" id="etqMostrarPrecio" value="1">
+              <input type="hidden" name="mostrar_marca" id="etqMostrarMarca" value="1">
+              <input type="hidden" name="mostrar_codigo" id="etqMostrarCodigo" value="1">
+              <input type="hidden" name="codigo_tipo" id="etqCodigoTipoInput" value="auto">
+              <input type="hidden" name="ancho_mm" id="etqAnchoInput" value="60">
+              <input type="hidden" name="alto_mm" id="etqAltoInput" value="32">
+              <input type="hidden" name="escala" id="etqEscalaInput" value="1">
               <button type="submit" class="btn-generar" id="etqBtnGenerar" disabled>
                 <i class="bi bi-printer"></i> Generar e imprimir
               </button>
             </form>
+            <div class="etq-nota">Al generar, el sistema anota lo que imprimiste para avisarte cuando cambie un precio.</div>
+            </div>
           </div>
         </div>
       </div>
@@ -161,156 +307,225 @@
 
 <%- include('../partials/scripts') %>
 <script>
-const ETQ_PRODUCTOS = <%- JSON.stringify(products.map(p => ({ sku: p.sku, name: p.name, category: p.category || '' }))) %>;
+const ETQ_PRODUCTOS = <%- JSON.stringify(products.map(p => ({ sku: p.sku, name: p.name, estado: p.etq_estado }))).replace(/</g, '\\u003c') %>;
 const ticketFormatoDefault = <%- JSON.stringify(ticketFormato || '58mm') %>;
 const etqSeleccion = new Map(); // sku -> { nombre, cantidad }
+const etqInfo = new Map(ETQ_PRODUCTOS.map(p => [p.sku, p]));
+const $ = id => document.getElementById(id);
+const escH = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let etqEstado = '';
 
-// Preseleccionar el formato configurado en Ajustes
-document.addEventListener('DOMContentLoaded', () => {
-  const preset = document.getElementById(
-    ticketFormatoDefault === 'A4' ? 'etqFmtA4' : (ticketFormatoDefault === '80mm' ? 'etqFmt80' : 'etqFmt58')
-  );
-  if (preset) preset.checked = true;
-  etqActualizarBotonTodos();
-});
+const filas = () => [...document.querySelectorAll('#etqTabla tbody tr')];
+const visibles = () => filas().filter(tr => tr.style.display !== 'none');
 
+document.addEventListener('DOMContentLoaded', () => { etqPrefsCargar(); etqFiltrar(); });
+
+/* ── Filtros ── */
 function etqFiltrar() {
-  const q = document.getElementById('etqBuscar').value.trim().toLowerCase();
-  const catActivo = document.querySelector('.etq-cat-chip.active')?.dataset.cat || '';
-  document.querySelectorAll('#etqTabla tbody tr').forEach(tr => {
-    const nombre = tr.dataset.nombre || '';
-    const sku    = (tr.dataset.sku || '').toLowerCase();
-    const cat    = tr.dataset.cat || '';
-    const matchQ   = !q || nombre.includes(q) || sku.includes(q);
-    const matchCat = !catActivo || cat === catActivo;
-    tr.style.display = (matchQ && matchCat) ? '' : 'none';
+  const q = $('etqBuscar').value.trim().toLowerCase();
+  const cat = $('etqCategoria') ? $('etqCategoria').value : '';
+  let n = 0;
+  filas().forEach(tr => {
+    const ok = (!q || tr.dataset.nombre.includes(q) || tr.dataset.sku.toLowerCase().includes(q))
+            && (!cat || tr.dataset.cat === cat)
+            && (!etqEstado || tr.dataset.estado === etqEstado);
+    tr.style.display = ok ? '' : 'none';
+    if (ok) n++;
   });
+  $('etqVacio').style.display = n ? 'none' : 'block';
   etqActualizarBotonTodos();
 }
-
-// Selecciona o quita TODOS los productos actualmente visibles (según
-// búsqueda/categoría activa). Si ya están todos elegidos, el mismo botón
-// los deselecciona — así el usuario puede elegir "todos" o "a mano".
-function etqToggleTodos() {
-  const filas = [...document.querySelectorAll('#etqTabla tbody tr')].filter(tr => tr.style.display !== 'none');
-  if (!filas.length) return;
-  const todosYaElegidos = filas.every(tr => etqSeleccion.has(tr.dataset.sku));
-
-  filas.forEach(tr => {
-    const sku = tr.dataset.sku;
-    const chk = document.getElementById('chk_' + sku);
-    if (todosYaElegidos) {
-      etqSeleccion.delete(sku);
-      if (chk) chk.checked = false;
-      tr.classList.remove('selected');
-    } else {
-      const p = ETQ_PRODUCTOS.find(x => x.sku === sku);
-      if (!etqSeleccion.has(sku)) etqSeleccion.set(sku, { nombre: p ? p.name : sku, cantidad: 1 });
-      if (chk) chk.checked = true;
-      tr.classList.add('selected');
-    }
-  });
-  etqRenderSeleccion();
-  etqActualizarBotonTodos();
-}
-
-function etqActualizarBotonTodos() {
-  const btn = document.getElementById('etqBtnTodos');
-  if (!btn) return;
-  const filas = [...document.querySelectorAll('#etqTabla tbody tr')].filter(tr => tr.style.display !== 'none');
-  const todosYaElegidos = filas.length > 0 && filas.every(tr => etqSeleccion.has(tr.dataset.sku));
-  btn.innerHTML = todosYaElegidos
-    ? '<i class="bi bi-x-square"></i> Deseleccionar todos'
-    : '<i class="bi bi-check2-square"></i> Seleccionar todos' + (filas.length ? ` (${filas.length})` : '');
-  btn.classList.toggle('activo', todosYaElegidos);
-}
-
-document.getElementById('etqCatChips')?.addEventListener('click', e => {
-  const chip = e.target.closest('.etq-cat-chip');
-  if (!chip) return;
-  document.querySelectorAll('.etq-cat-chip').forEach(c => c.classList.remove('active'));
-  chip.classList.add('active');
-  etqFiltrar();
+$('etqBuscar').addEventListener('input', etqFiltrar);
+if ($('etqCategoria')) $('etqCategoria').addEventListener('change', etqFiltrar);
+$('etqEstados').addEventListener('click', e => {
+  const chip = e.target.closest('.etq-chip'); if (!chip) return;
+  document.querySelectorAll('#etqEstados .etq-chip').forEach(c => c.classList.remove('active'));
+  chip.classList.add('active'); etqEstado = chip.dataset.estado; etqFiltrar();
 });
 
-function etqToggleRow(sku) {
-  const chk = document.getElementById('chk_' + sku);
-  const tr  = document.querySelector(`tr[data-sku="${CSS.escape(sku)}"]`);
-  chk.checked = !chk.checked;
+/* ── Selección ── */
+function etqMarcar(tr, on) {
+  const sku = tr.dataset.sku;
+  if (on) { if (!etqSeleccion.has(sku)) etqSeleccion.set(sku, { nombre: (etqInfo.get(sku) || {}).name || sku, cantidad: 1 }); }
+  else etqSeleccion.delete(sku);
+  tr.classList.toggle('selected', on);
+  const chk = tr.querySelector('input[type=checkbox]'); if (chk) chk.checked = on;
+}
+$('etqTabla').addEventListener('click', e => {
+  const tr = e.target.closest('tbody tr'); if (!tr) return;
+  etqMarcar(tr, !etqSeleccion.has(tr.dataset.sku));
+  etqRenderSeleccion(); etqActualizarBotonTodos();
+});
 
-  if (chk.checked) {
-    const p = ETQ_PRODUCTOS.find(x => x.sku === sku);
-    etqSeleccion.set(sku, { nombre: p ? p.name : sku, cantidad: 1 });
-    tr?.classList.add('selected');
-  } else {
-    etqSeleccion.delete(sku);
-    tr?.classList.remove('selected');
-  }
-  etqRenderSeleccion();
-  etqActualizarBotonTodos();
+$('etqBtnTodos').addEventListener('click', () => {
+  const vis = visibles(); if (!vis.length) return;
+  const todos = vis.every(tr => etqSeleccion.has(tr.dataset.sku));
+  vis.forEach(tr => etqMarcar(tr, !todos));
+  etqRenderSeleccion(); etqActualizarBotonTodos();
+});
+function etqActualizarBotonTodos() {
+  const vis = visibles(), todos = vis.length > 0 && vis.every(tr => etqSeleccion.has(tr.dataset.sku));
+  $('etqBtnTodos').innerHTML = todos ? '<i class="bi bi-x-square"></i> Quitar los que veo' : '<i class="bi bi-check2-square"></i> Seleccionar los que veo' + (vis.length ? ' (' + vis.length + ')' : '');
+  $('etqBtnTodos').classList.toggle('activo', todos);
 }
 
-// Agregar todos los productos visibles de la categoría activa con un click en el chip (doble click)
-document.getElementById('etqCatChips')?.addEventListener('dblclick', e => {
-  const chip = e.target.closest('.etq-cat-chip');
-  if (!chip) return;
-  document.querySelectorAll('#etqTabla tbody tr').forEach(tr => {
-    if (tr.style.display === 'none') return;
-    const sku = tr.dataset.sku;
-    const chk = document.getElementById('chk_' + sku);
-    if (chk && !chk.checked) {
-      chk.checked = true;
-      tr.classList.add('selected');
-      const p = ETQ_PRODUCTOS.find(x => x.sku === sku);
-      etqSeleccion.set(sku, { nombre: p ? p.name : sku, cantidad: 1 });
-    }
-  });
-  etqRenderSeleccion();
-  etqActualizarBotonTodos();
+// Un toque: elige todo lo que nunca se etiquetó o cambió de precio (sin importar el filtro)
+$('etqBtnFaltan').addEventListener('click', () => {
+  filas().forEach(tr => { if (tr.dataset.estado !== 'ok') etqMarcar(tr, true); });
+  etqRenderSeleccion(); etqActualizarBotonTodos();
+});
+
+$('etqLimpiar').addEventListener('click', () => {
+  filas().forEach(tr => etqMarcar(tr, false));
+  etqRenderSeleccion(); etqActualizarBotonTodos();
 });
 
 function etqQuitar(sku) {
-  etqSeleccion.delete(sku);
-  const chk = document.getElementById('chk_' + sku);
-  if (chk) chk.checked = false;
-  document.querySelector(`tr[data-sku="${CSS.escape(sku)}"]`)?.classList.remove('selected');
-  etqRenderSeleccion();
-  etqActualizarBotonTodos();
+  const tr = document.querySelector('#etqTabla tbody tr[data-sku="' + CSS.escape(sku) + '"]');
+  if (tr) etqMarcar(tr, false); else etqSeleccion.delete(sku);
+  etqRenderSeleccion(); etqActualizarBotonTodos();
 }
-
 function etqCantidad(sku, val) {
-  const item = etqSeleccion.get(sku);
-  if (!item) return;
-  item.cantidad = Math.max(1, parseInt(val, 10) || 1);
+  const it = etqSeleccion.get(sku); if (!it) return;
+  it.cantidad = Math.min(999, Math.max(1, parseInt(val, 10) || 1));
+  etqResumen();
+}
+$('etqAplicarQty').addEventListener('click', () => {
+  const n = Math.min(999, Math.max(1, parseInt($('etqQtyTodos').value, 10) || 1));
+  etqSeleccion.forEach(it => { it.cantidad = n; });
+  etqRenderSeleccion();
+});
+
+function etqResumen() {
+  const prods = etqSeleccion.size;
+  let tot = 0; etqSeleccion.forEach(it => { tot += it.cantidad; });
+  $('etqResumen').innerHTML = prods ? '<b>' + prods + '</b> producto' + (prods !== 1 ? 's' : '') + ' · <b>' + tot + '</b> etiqueta' + (tot !== 1 ? 's' : '') : 'Elegí productos para empezar';
 }
 
 function etqRenderSeleccion() {
-  const cont = document.getElementById('etqSeleccionados');
-  const count = document.getElementById('etqCount');
-  const btn = document.getElementById('etqBtnGenerar');
-  count.textContent = etqSeleccion.size;
-  btn.disabled = etqSeleccion.size === 0;
-
-  if (!etqSeleccion.size) {
-    cont.innerHTML = '<div class="etq-empty-sel">Todavía no elegiste productos.<br>Tildalos de la lista de la izquierda.</div>';
-    return;
-  }
-
-  cont.innerHTML = [...etqSeleccion.entries()].map(([sku, it]) => `
-    <div class="etq-sel-item">
-      <span class="etq-sel-name" title="${it.nombre.replace(/"/g,'&quot;')}">${it.nombre}</span>
-      <input type="number" min="1" value="${it.cantidad}" onchange="etqCantidad('${sku}', this.value)">
-      <button type="button" class="btn-quitar" onclick="etqQuitar('${sku}')"><i class="bi bi-x-lg"></i></button>
-    </div>
-  `).join('');
+  const cont = $('etqSeleccionados'), n = etqSeleccion.size;
+  $('etqCount').textContent = n;
+  $('etqBtnGenerar').disabled = n === 0;
+  $('etqLimpiar').style.display = n ? '' : 'none';
+  $('etqTodosQty').style.display = n > 1 ? 'flex' : 'none';
+  etqResumen();
+  if (!n) { cont.innerHTML = '<div class="etq-empty-sel">Todavía no elegiste productos.<br>Tocá las filas de la lista de la izquierda.</div>'; return; }
+  cont.innerHTML = [...etqSeleccion.entries()].map(([sku, it]) =>
+    '<div class="etq-sel-item" data-sku="' + escH(sku) + '">' +
+      '<span class="etq-sel-name" title="' + escH(it.nombre) + '">' + escH(it.nombre) + '</span>' +
+      '<input type="number" min="1" max="999" value="' + it.cantidad + '" class="form-input" title="Cantidad de etiquetas">' +
+      '<button type="button" class="btn-quitar" title="Quitar"><i class="bi bi-x-lg"></i></button>' +
+    '</div>').join('');
 }
+$('etqSeleccionados').addEventListener('input', e => {
+  const row = e.target.closest('.etq-sel-item'); if (row && e.target.type === 'number') etqCantidad(row.dataset.sku, e.target.value);
+});
+$('etqSeleccionados').addEventListener('click', e => {
+  const b = e.target.closest('.btn-quitar'); if (b) etqQuitar(b.closest('.etq-sel-item').dataset.sku);
+});
 
-document.getElementById('etqForm').addEventListener('submit', function(e) {
+/* ── Formato, tamaño y vista previa ── */
+const ETQ_EMPRESA = <%- JSON.stringify(empresaNombre || '').replace(/</g, '\\u003c') %>;
+const ETQ_USER = <%- JSON.stringify(String((user && (user.id || user.name)) || 'u')).replace(/</g, '\\u003c') %>;
+const ETQ_KEY = 'ax_etq_prefs_' + ETQ_USER;      // cada usuario guarda su propia elección
+const ETQ_PRESETS = {
+  A4:  [['50 × 25 mm (chica)', 50, 25], ['60 × 32 mm (mediana)', 60, 32], ['70 × 40 mm (grande)', 70, 40], ['100 × 50 mm (extra grande)', 100, 50]],
+  ADH: [['40 × 25 mm', 40, 25], ['50 × 30 mm', 50, 30], ['60 × 40 mm', 60, 40], ['100 × 50 mm', 100, 50], ['100 × 150 mm (envío)', 100, 150]],
+};
+const ETQ_DEF = { A4: [60, 32], ADH: [50, 30] };
+const ETQ_DESC = {
+  A4:   'Varias etiquetas por hoja A4, con el tamaño que elijas. Después las recortás.',
+  ADH:  'Para impresoras de etiquetas adhesivas: sale una etiqueta por vez, del tamaño exacto.',
+  '58mm': 'Rollo térmico continuo de 58 mm (como el ticket).',
+  '80mm': 'Rollo térmico continuo de 80 mm (como el ticket).',
+};
+const fmtActual = () => document.querySelector('input[name="etqFormato"]:checked')?.value || '58mm';
+const numOr = (v, d, min, max) => { v = parseFloat(String(v).replace(',', '.')); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : d; };
+
+function etqPoblarPresets(fmt, w, h) {
+  const sel = $('etqPreset'); const lista = ETQ_PRESETS[fmt] || [];
+  sel.innerHTML = lista.map(([t, a, b]) => '<option value="' + a + 'x' + b + '">' + t + '</option>').join('') + '<option value="custom">Otro tamaño…</option>';
+  const k = w + 'x' + h;
+  sel.value = lista.some(([, a, b]) => a + 'x' + b === k) ? k : 'custom';
+}
+function etqFormatoCambio(conservar) {
+  const fmt = fmtActual(), grid = fmt === 'A4' || fmt === 'ADH';
+  $('etqTamGrid').style.display = grid ? '' : 'none';
+  $('etqTamRollo').style.display = grid ? 'none' : '';
+  $('etqFmtDesc').textContent = ETQ_DESC[fmt] || '';
+  if (grid) {
+    let w = numOr($('etqAncho').value, 0, 25, 190), h = numOr($('etqAlto').value, 0, 15, 120);
+    if (!conservar || !w || !h) { w = ETQ_DEF[fmt][0]; h = ETQ_DEF[fmt][1]; }
+    $('etqAncho').value = w; $('etqAlto').value = h;
+    etqPoblarPresets(fmt, w, h);
+  }
+  etqVistaPrevia(); etqPrefsGuardar();
+}
+function etqVistaPrevia() {
+  const fmt = fmtActual(), grid = fmt === 'A4' || fmt === 'ADH';
+  let w, h, s;
+  if (grid) {
+    w = numOr($('etqAncho').value, 60, 25, 190); h = numOr($('etqAlto').value, 32, 15, 120);
+    s = Math.max(0.7, Math.min(1.8, Math.min(w / 60, h / 32)));
+    const cols = Math.max(1, Math.floor((198 + 2) / (w + 2))), filas = Math.max(1, Math.floor((285 + 2) / (h + 2)));
+    $('etqFit').textContent = fmt === 'A4' ? 'Entran ' + (cols * filas) + ' etiquetas por hoja (' + cols + ' × ' + filas + ')' : 'Sale una etiqueta de ' + w + ' × ' + h + ' mm por vez. En la impresión elegí ese tamaño de papel.';
+  } else {
+    w = fmt === '80mm' ? 76 : 54; s = parseFloat($('etqEscala').value) || 1; h = null;
+  }
+  const px = grid ? Math.min(250 / w, 130 / h) : (fmt === '80mm' ? 3.2 : 4.4);   // píxeles por mm
+  const box = $('etqPrev');
+  box.style.width = Math.round(w * px) + 'px';
+  box.style.height = h ? Math.round(h * px) + 'px' : 'auto';
+  box.style.gap = h ? '0' : '3px';
+  const k = px / 3.78 * s;                                   // 1 mm ≈ 3.78 px reales
+  const marca = $('etqOptMarca').checked && ETQ_EMPRESA, precio = $('etqOptPrecio').checked, num = $('etqOptNumero').checked;
+  box.innerHTML =
+    (marca ? '<div class="pm" style="font-size:' + (8.5 * k).toFixed(1) + 'px">' + escH(ETQ_EMPRESA) + '</div>' : '') +
+    '<div class="pn" style="font-size:' + (11 * k).toFixed(1) + 'px">Nombre del producto</div>' +
+    '<div style="width:100%"><div class="pb" style="height:' + ((grid ? 24 : 32) * k).toFixed(1) + 'px"></div>' + (num ? '<div class="pc" style="font-size:' + (8 * k).toFixed(1) + 'px">7790001234567</div>' : '') + '</div>' +
+    (precio ? '<div class="pp" style="font-size:' + (17 * k).toFixed(1) + 'px">$1.250,00</div>' : '');
+}
+function etqPrefsGuardar() {
+  try {
+    localStorage.setItem(ETQ_KEY, JSON.stringify({
+      fmt: fmtActual(), w: $('etqAncho').value, h: $('etqAlto').value, esc: $('etqEscala').value,
+      precio: $('etqOptPrecio').checked, marca: $('etqOptMarca').checked, num: $('etqOptNumero').checked, cod: $('etqCodigoTipo').value,
+    }));
+  } catch (e) {}
+}
+function etqPrefsCargar() {
+  let pr = null; try { pr = JSON.parse(localStorage.getItem(ETQ_KEY) || 'null'); } catch (e) {}
+  const fmt = (pr && ['A4', 'ADH', '58mm', '80mm'].includes(pr.fmt)) ? pr.fmt : (['A4', '80mm'].includes(ticketFormatoDefault) ? ticketFormatoDefault : '58mm');
+  const radio = document.querySelector('input[name="etqFormato"][value="' + fmt + '"]'); if (radio) radio.checked = true;
+  if (pr) {
+    $('etqAncho').value = pr.w || ''; $('etqAlto').value = pr.h || '';
+    if (pr.esc) $('etqEscala').value = pr.esc;
+    $('etqOptPrecio').checked = pr.precio !== false; $('etqOptMarca').checked = pr.marca !== false && !!ETQ_EMPRESA;
+    $('etqOptNumero').checked = pr.num !== false; if (pr.cod) $('etqCodigoTipo').value = pr.cod;
+  }
+  etqFormatoCambio(true);
+}
+document.querySelectorAll('input[name="etqFormato"]').forEach(r => r.addEventListener('change', () => etqFormatoCambio(false)));
+$('etqPreset').addEventListener('change', () => {
+  const v = $('etqPreset').value; if (v === 'custom') { $('etqAncho').focus(); return; }
+  const [w, h] = v.split('x'); $('etqAncho').value = w; $('etqAlto').value = h; etqVistaPrevia(); etqPrefsGuardar();
+});
+['etqAncho', 'etqAlto'].forEach(id => $(id).addEventListener('input', () => {
+  const fmt = fmtActual(); etqPoblarPresets(fmt, parseFloat($('etqAncho').value), parseFloat($('etqAlto').value)); etqVistaPrevia(); etqPrefsGuardar();
+}));
+['etqEscala', 'etqOptPrecio', 'etqOptMarca', 'etqOptNumero', 'etqCodigoTipo'].forEach(id => $(id).addEventListener('change', () => { etqVistaPrevia(); etqPrefsGuardar(); }));
+
+/* ── Enviar ── */
+$('etqForm').addEventListener('submit', function (e) {
   if (!etqSeleccion.size) { e.preventDefault(); return; }
-  const items = [...etqSeleccion.entries()].map(([sku, it]) => ({
-    sku, nombre: it.nombre, cantidad: it.cantidad,
-  }));
-  document.getElementById('etqItemsJson').value = JSON.stringify(items);
-  document.getElementById('etqFormatoInput').value = document.querySelector('input[name="etqFormato"]:checked')?.value || '58mm';
+  $('etqItemsJson').value = JSON.stringify([...etqSeleccion.entries()].map(([sku, it]) => ({ sku, nombre: it.nombre, cantidad: it.cantidad })));
+  $('etqFormatoInput').value = document.querySelector('input[name="etqFormato"]:checked')?.value || '58mm';
+  $('etqMostrarPrecio').value = $('etqOptPrecio').checked ? '1' : '0';
+  $('etqMostrarMarca').value  = $('etqOptMarca').checked ? '1' : '0';
+  $('etqMostrarCodigo').value = $('etqOptNumero').checked ? '1' : '0';
+  $('etqCodigoTipoInput').value = $('etqCodigoTipo').value;
+  $('etqAnchoInput').value = numOr($('etqAncho').value, 60, 25, 190);
+  $('etqAltoInput').value  = numOr($('etqAlto').value, 32, 15, 120);
+  $('etqEscalaInput').value = $('etqEscala').value;
 });
 </script>

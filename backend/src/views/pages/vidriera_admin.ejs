@@ -75,6 +75,7 @@
 
 <div class="toast" id="toast">Guardado ✓</div>
 
+<script src="/js/axui.js"></script>
 <script>
 const CLAVE = <%- JSON.stringify(clave || '') %>;
 let portadaBase64 = null;
@@ -116,11 +117,11 @@ async function guardar(){
       method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body)
     });
     const data = await r.json();
-    if (!data.ok) { alert('Error: ' + (data.error || 'no se pudo guardar')); return; }
+    if (!data.ok) { axAlert('Error: ' + (data.error || 'no se pudo guardar')); return; }
     const t = document.getElementById('toast');
     t.style.display = 'block';
     setTimeout(()=>{ t.style.display = 'none'; }, 1800);
-  } catch(e) { alert('Error de red: ' + e.message); }
+  } catch(e) { axAlert('Error de red: ' + e.message); }
 }
 </script>
 </body>

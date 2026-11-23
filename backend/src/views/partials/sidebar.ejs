@@ -1,8 +1,8 @@
+<script>try{if(window.innerWidth>768&&localStorage.getItem('axSbMini')==='1')document.body.classList.add('sidebar-mini');}catch(e){}</script>
 <aside class="sidebar" id="sidebar">
 
-  <!-- ── HEADER DEL SIDEBAR: Logo + Campanita en la misma fila ── -->
-  <div class="sidebar-logo" style="display:flex;align-items:center;gap:8px;">
-
+  <!-- ── HEADER DEL SIDEBAR: logo + local en un solo bloque ── -->
+  <div class="sidebar-logo sb-head">
     <a class="logo-mark" href="/dashboard" style="flex:1;min-width:0;text-decoration:none;">
       <div class="logo-icon"><img src="/img/axsoft-icon.png" alt="AxSoft" style="width:100%;height:100%;object-fit:cover;border-radius:9px;"></div>
       <div class="logo-text">
@@ -16,62 +16,76 @@
         </span>
       </div>
     </a>
-
-    </div>
-
-  <!-- ── NOMBRE DEL LOCAL ── -->
-  <% if (typeof locals.empresa_nombre !== 'undefined' && locals.empresa_nombre) { %>
-  <div style="padding:8px 16px 10px;border-bottom:1px solid rgba(255,255,255,.07);">
-    <div style="font-size: 13.5px;font-weight:800;color:#fff;letter-spacing:.1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-      <%= locals.empresa_nombre %>
+    <div class="sb-head-row">
+      <% if (typeof locals.empresa_nombre !== 'undefined' && locals.empresa_nombre) { %>
+      <div class="sb-empresa" title="<%= locals.empresa_nombre %>"><i class="bi bi-shop"></i><span><%= locals.empresa_nombre %></span></div>
+      <% } else { %>
+      <div style="flex:1"></div>
+      <% } %>
+      <button type="button" class="sb-mini-btn" id="sbMiniBtn" title="Achicar menú (solo íconos)" aria-label="Achicar menú"><i class="bi bi-chevron-double-left"></i></button>
     </div>
   </div>
-  <% } %>
+
+  <!-- ── BUSCADOR DEL MENÚ (tiempo real) ── -->
+  <div class="sb-search-wrap">
+    <div class="sb-search" id="sbSearchBox">
+      <i class="bi bi-search sb-search-ico"></i>
+      <input type="text" id="sbSearch" placeholder="¿A dónde querés ir?" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Buscar en el menú" data-lpignore="true">
+      <kbd class="sb-kbd" id="sbKbd">Ctrl K</kbd>
+      <button type="button" class="sb-clear" id="sbClear" title="Limpiar (Esc)" aria-label="Limpiar búsqueda"><i class="bi bi-x-lg"></i></button>
+    </div>
+  </div>
+
+  <!-- ── RECIENTES: las últimas pantallas visitadas ── -->
+  <div class="sb-recientes" id="sbRecientes" hidden>
+    <div class="sb-recientes-t"><i class="bi bi-clock-history"></i> Recientes</div>
+    <div id="sbRecientesLista"></div>
+  </div>
 
   <nav class="sidebar-nav">
 
     <div class="nav-section-label">Operaciones</div>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('dashboard')) { %>
-    <a href="/dashboard" class="nav-item <%= (typeof active !== 'undefined' && active === 'dashboard') ? 'active' : '' %>">
+    <a href="/dashboard" data-kw="inicio resumen panel tablero estadisticas" class="nav-item <%= (typeof active !== 'undefined' && active === 'dashboard') ? 'active' : '' %>">
       <i class="bi bi-speedometer2"></i><span class="nav-text">Dashboard</span>
     </a>
     <% } %>
 
     <div class="nav-section-label" style="margin-top:10px;">Ventas</div>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('ventas')) { %>
-    <a href="/ventas" class="nav-item <%= (typeof active !== 'undefined' && active === 'ventas') ? 'active' : '' %>">
+    <a href="/ventas" data-kw="vender cobrar pos mostrador ticket factura registradora" class="nav-item <%= (typeof active !== 'undefined' && active === 'ventas') ? 'active' : '' %>">
       <i class="bi bi-cart-check"></i><span class="nav-text">Punto de venta</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('historial')) { %>
-    <a href="/historial" class="nav-item <%= (typeof active !== 'undefined' && active === 'historial') ? 'active' : '' %>">
+    <a href="/historial" data-kw="ventas anteriores comprobantes tickets anular devolucion" class="nav-item <%= (typeof active !== 'undefined' && active === 'historial') ? 'active' : '' %>">
       <i class="bi bi-clock-history"></i><span class="nav-text">Historial</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('reportes')) { %>
-    <a href="/reportes/ventas" class="nav-item <%= (typeof active !== 'undefined' && active === 'reportes') ? 'active' : '' %>">
+    <a href="/reportes/ventas" data-kw="informes ganancias estadisticas totales margen balance" class="nav-item <%= (typeof active !== 'undefined' && active === 'reportes') ? 'active' : '' %>">
       <i class="bi bi-bar-chart-line"></i><span class="nav-text">Reportes</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('caja')) { %>
-    <a href="/caja/turno" class="nav-item <%= (typeof active !== 'undefined' && active === 'caja') ? 'active' : '' %>">
+    <a href="/caja/turno" data-kw="plata efectivo dinero turno apertura cierre arqueo retiros" class="nav-item <%= (typeof active !== 'undefined' && active === 'caja') ? 'active' : '' %>">
       <i class="bi bi-cash-coin"></i><span class="nav-text">Caja</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('clientes')) { %>
-    <a href="/clientes" class="nav-item <%= (typeof active !== 'undefined' && active === 'clientes') ? 'active' : '' %>">
+    <a href="/clientes" data-kw="cuenta corriente deudores fiado deuda cobranzas" class="nav-item <%= (typeof active !== 'undefined' && active === 'clientes') ? 'active' : '' %>">
       <i class="bi bi-people"></i><span class="nav-text">Clientes</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('presupuestos')) { %>
     <% const presupSubAbierto = (typeof active !== 'undefined' && (active === 'presupuestos' || active === 'remitos')); %>
     <div class="nav-group">
-      <a href="/presupuestos" class="nav-item <%= (typeof active !== 'undefined' && active === 'presupuestos') ? 'active' : '' %>">
+      <a href="/presupuestos" data-kw="cotizacion cotizar presupuesto" class="nav-item <%= (typeof active !== 'undefined' && active === 'presupuestos') ? 'active' : '' %>">
         <i class="bi bi-file-earmark-text"></i><span class="nav-text">Presupuestos</span>
         <i class="bi bi-chevron-down nav-caret <%= presupSubAbierto ? 'open' : '' %>" onclick="event.preventDefault();event.stopPropagation();toggleNavSubmenu(this)"></i>
       </a>
       <div class="nav-submenu" style="<%= presupSubAbierto ? 'display:block;' : 'display:none;' %>">
-        <a href="/remitos" class="nav-item nav-subitem <%= (typeof active !== 'undefined' && active === 'remitos') ? 'active' : '' %>">
+        <a href="/remitos" data-kw="entrega envio remito" class="nav-item nav-subitem <%= (typeof active !== 'undefined' && active === 'remitos') ? 'active' : '' %>">
           <i class="bi bi-truck"></i><span class="nav-text">Remitos</span>
         </a>
       </div>
@@ -82,72 +96,82 @@
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('inventario')) { %>
     <% const invSubAbierto = (typeof active !== 'undefined' && (active === 'inventario' || active === 'etiquetas')); %>
     <div class="nav-group">
-      <a href="/inventario" class="nav-item <%= (typeof active !== 'undefined' && active === 'inventario') ? 'active' : '' %>">
+      <a href="/inventario" data-kw="productos articulos precios costos categorias lista excel iva carga rapida" class="nav-item <%= (typeof active !== 'undefined' && active === 'inventario') ? 'active' : '' %>">
         <i class="bi bi-box-seam"></i><span class="nav-text">Inventario</span>
         <i class="bi bi-chevron-down nav-caret <%= invSubAbierto ? 'open' : '' %>" onclick="event.preventDefault();event.stopPropagation();toggleNavSubmenu(this)"></i>
       </a>
       <div class="nav-submenu" style="<%= invSubAbierto ? 'display:block;' : 'display:none;' %>">
-        <a href="/inventario/etiquetas" class="nav-item nav-subitem <%= (typeof active !== 'undefined' && active === 'etiquetas') ? 'active' : '' %>">
+        <a href="/inventario/etiquetas" data-kw="etiquetado etiquetas codigo barras imprimir carteles precios" class="nav-item nav-subitem <%= (typeof active !== 'undefined' && active === 'etiquetas') ? 'active' : '' %>">
           <i class="bi bi-upc-scan"></i><span class="nav-text">Etiquetado</span>
         </a>
       </div>
     </div>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('stock')) { %>
-    <a href="/stock" class="nav-item <%= (typeof active !== 'undefined' && active === 'stock') ? 'active' : '' %>">
+    <a href="/stock" data-kw="existencias faltantes conteo ajuste recuento reposicion" class="nav-item <%= (typeof active !== 'undefined' && active === 'stock') ? 'active' : '' %>">
       <i class="bi bi-clipboard2-check"></i><span class="nav-text">Stock</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('stock')) { %>
-    <a href="/vencimientos" class="nav-item <%= (typeof active !== 'undefined' && active === 'vencimientos') ? 'active' : '' %>">
+    <a href="/vencimientos" data-kw="vencidos fechas lotes caducidad vence escanear lector barras" class="nav-item <%= (typeof active !== 'undefined' && active === 'vencimientos') ? 'active' : '' %>">
       <i class="bi bi-hourglass-split"></i><span class="nav-text">Vencimientos</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('proveedores')) { %>
-    <a href="/proveedores" class="nav-item <%= (typeof active !== 'undefined' && active === 'proveedores') ? 'active' : '' %>" style="position:relative;">
+    <a href="/proveedores" data-kw="compras deuda pagos facturas proveedor" class="nav-item <%= (typeof active !== 'undefined' && active === 'proveedores') ? 'active' : '' %>" style="position:relative;">
       <i class="bi bi-truck"></i><span class="nav-text">Proveedores</span>
       <span id="proveedoresBadge" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-size: 11.5px;font-weight:800;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center;"></span>
     </a>
     <% } %>
-    <a href="/pedidos" class="nav-item <%= (typeof active !== 'undefined' && active === 'pedidos') ? 'active' : '' %>" style="position:relative;">
+    <a href="/pedidos" data-kw="pedido reposicion encargar comprar mercaderia" class="nav-item <%= (typeof active !== 'undefined' && active === 'pedidos') ? 'active' : '' %>" style="position:relative;">
       <i class="bi bi-journal-check"></i><span class="nav-text">Pedidos</span>
       <span id="pedidosBadge" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-size: 11.5px;font-weight:800;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center;"></span>
     </a>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('gastos')) { %>
-    <a href="/gastos" class="nav-item <%= (typeof active !== 'undefined' && active === 'gastos') ? 'active' : '' %>">
+    <a href="/gastos" data-kw="egresos gasto pagos alquiler servicios sueldos" class="nav-item <%= (typeof active !== 'undefined' && active === 'gastos') ? 'active' : '' %>">
       <i class="bi bi-receipt"></i><span class="nav-text">Gastos</span>
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('importar')) { %>
-    <a href="/importar" class="nav-item <%= (typeof active !== 'undefined' && active === 'importar') ? 'active' : '' %>">
+    <a href="/importar" data-kw="excel planilla carga masiva csv subir" class="nav-item <%= (typeof active !== 'undefined' && active === 'importar') ? 'active' : '' %>">
       <i class="bi bi-file-earmark-arrow-up"></i><span class="nav-text">Importar</span>
     </a>
     <% } %>
 
     <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
     <div class="nav-section-label" style="margin-top:10px;">Sistema</div>
-    <a href="/sucursales" class="nav-item <%= (typeof active !== 'undefined' && active === 'sucursales') ? 'active' : '' %>">
+    <a href="/sucursales" data-kw="locales sedes casa central depositos" class="nav-item <%= (typeof active !== 'undefined' && active === 'sucursales') ? 'active' : '' %>">
       <i class="bi bi-building"></i><span class="nav-text">Sucursales</span>
     </a>
-    <a href="/afip/historial" class="nav-item <%= (typeof active !== 'undefined' && active === 'facturacion') ? 'active' : '' %>">
+    <a href="/afip/historial" data-kw="afip factura electronica cae comprobantes arca facturacion" class="nav-item <%= (typeof active !== 'undefined' && active === 'facturacion') ? 'active' : '' %>">
       <i class="bi bi-file-earmark-check"></i><span class="nav-text">Facturación AFIP</span>
     </a>
-    <a href="/auditoria" class="nav-item <%= (typeof active !== 'undefined' && active === 'auditoria') ? 'active' : '' %>">
+    <a href="/auditoria" data-kw="registro log cambios seguridad movimientos quien" class="nav-item <%= (typeof active !== 'undefined' && active === 'auditoria') ? 'active' : '' %>">
       <i class="bi bi-shield-check"></i><span class="nav-text">Auditoría</span>
     </a>
 
     <div class="nav-section-label" style="margin-top:10px;">Configuración</div>
-    <a href="/catalogo" class="nav-item <%= (typeof active !== 'undefined' && active === 'catalogo') ? 'active' : '' %>">
+    <a href="/catalogo" data-kw="tienda online catalogo publico web" class="nav-item <%= (typeof active !== 'undefined' && active === 'catalogo') ? 'active' : '' %>">
       <i class="bi bi-shop"></i><span class="nav-text">Catálogo</span>
     </a>
-    <a href="/ajustes" class="nav-item <%= (typeof active !== 'undefined' && active === 'ajustes') ? 'active' : '' %>">
+    <a href="/ajustes" data-kw="configuracion usuarios permisos empleados empresa medios de pago" class="nav-item <%= (typeof active !== 'undefined' && active === 'ajustes') ? 'active' : '' %>">
       <i class="bi bi-sliders"></i><span class="nav-text">Ajustes</span>
     </a>
     <% } %>
 
+    <div class="sb-empty" id="sbEmpty" hidden>
+      <i class="bi bi-search"></i>
+      Sin resultados para “<b id="sbEmptyQ"></b>”
+    </div>
+
   </nav>
 
   <div class="sidebar-footer">
+    <!-- Estado de conexión: se completa desde el script del sidebar -->
+    <button type="button" class="sb-conn is-online" id="sbConn" aria-live="polite" title="Estado de la conexión">
+      <span class="sb-conn-dot"></span><span class="sb-conn-txt" id="sbConnTxt">En línea</span>
+    </button>
+    <div class="sb-user-row">
     <div class="user-mini">
       <div class="user-avatar-sm">
         <%= (typeof user !== 'undefined' && user && user.name) ? user.name[0].toUpperCase() : 'A' %>
@@ -157,11 +181,13 @@
         <span><%= (typeof user !== 'undefined' && user && user.role) ? (user.role === 'admin' ? 'Administrador' : 'Empleado') : 'Usuario' %></span>
       </div>
     </div>
+    
     <a href="/logout" title="Cerrar sesión"
        style="margin-left:auto;color:rgba(255,255,255,0.45);font-size: 19.5px;text-decoration:none;padding:5px 7px;border-radius:6px;transition:color .15s;flex-shrink:0;"
        onmouseenter="this.style.color='#f87171'" onmouseleave="this.style.color='rgba(255,255,255,0.45)'">
       <i class="bi bi-box-arrow-right"></i>
     </a>
+    </div>
   </div>
 
 </aside>
@@ -199,6 +225,136 @@
 .ax-nempty i { font-size:30px;display:block;margin-bottom:10px;color:#10b981; }
 .ax-nempty-title { font-size: 15px;font-weight:700;color:var(--text-primary); }
 .ax-nempty-sub { font-size: 12.5px;color:var(--text-muted);margin-top:3px; }
+/* ── Sidebar: cabecera, buscador, secciones plegables ── */
+.sb-head { display:flex; flex-direction:column; align-items:stretch; gap:10px; padding:16px 14px 12px !important; }
+.sb-head .logo-mark { flex:none !important; max-width:100%; }
+.sb-empresa { display:flex; align-items:center; gap:8px; padding:7px 10px; border-radius:9px; background:rgba(255,255,255,.09); color:#fff; font-size:13px; font-weight:700; min-width:0; }
+.sb-empresa i { opacity:.75; font-size:14px; flex-shrink:0; }
+.sb-empresa span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.sb-search-wrap { padding:10px 12px 4px; flex-shrink:0; }
+.sb-search { position:relative; display:flex; align-items:center; background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.14); border-radius:10px; transition:background .15s, border-color .15s, box-shadow .15s; }
+.sb-search:focus-within { background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.5); box-shadow:0 0 0 3px rgba(255,255,255,.12); }
+.sb-search-ico { position:absolute; left:11px; font-size:14px; color:rgba(255,255,255,.6); pointer-events:none; }
+.sb-search input { flex:1; min-width:0; width:100%; background:transparent; border:0; outline:0; color:#fff; font:inherit; font-size:14px; padding:9px 52px 9px 33px; }
+.sb-search input::placeholder { color:rgba(255,255,255,.55); }
+/* los estilos globales de input usan !important: acá se pisan para que el campo se integre al sidebar */
+#sbSearch, #sbSearch:focus { background:transparent !important; border:0 !important; box-shadow:none !important; outline:0 !important; color:#fff !important; border-radius:10px !important; }
+#sbSearch::placeholder { color:rgba(255,255,255,.55) !important; }
+.sb-kbd { position:absolute; right:8px; font-size:11px; font-weight:600; line-height:1; color:rgba(255,255,255,.6); border:1px solid rgba(255,255,255,.22); border-radius:5px; padding:3px 5px; pointer-events:none; font-family:inherit; }
+.sb-search:focus-within .sb-kbd, .sb-search.has-q .sb-kbd { display:none; }
+.sb-clear { position:absolute; right:6px; display:none; align-items:center; justify-content:center; width:24px; height:24px; border:0; border-radius:6px; background:rgba(255,255,255,.14); color:#fff; cursor:pointer; font-size:11px; }
+.sb-search.has-q .sb-clear { display:flex; }
+.sb-clear:hover { background:rgba(255,255,255,.28); }
+@media (pointer:coarse) { .sb-kbd { display:none; } }
+
+.sb-hide { display:none !important; }
+.sidebar .nav-item.sb-sel { background:rgba(255,255,255,.20); box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); }
+.sidebar .nav-item mark { background:rgba(250,204,21,.38); color:#fff; border-radius:3px; padding:0 1px; }
+.sidebar .nav-item.sb-ctx { opacity:.55; }
+.sb-why { margin-left:auto; font-size:11.5px; font-weight:600; color:#fff; opacity:.7; padding-left:8px; }
+.sb-empty { padding:26px 18px; text-align:center; color:rgba(255,255,255,.65); font-size:13.5px; }
+.sb-empty[hidden] { display:none; }
+.sb-empty i { display:block; font-size:22px; margin-bottom:8px; opacity:.7; }
+.sb-empty b { color:#fff; word-break:break-word; }
+
+.nav-section-label.sb-collapsible { display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; transition:color .15s; }
+.nav-section-label.sb-collapsible:hover { color:rgba(255,255,255,.85); }
+.sb-sec-caret { font-size:11px; transition:transform .2s; }
+.nav-section-label.sb-closed .sb-sec-caret { transform:rotate(-90deg); }
+.sidebar:not(.sb-searching) .sb-sec-closed:not(.nav-section-label) { display:none; }
+
+/* opción activa: barra a la izquierda, bien visible */
+.sidebar .nav-item.active { background:rgba(255,255,255,.16); box-shadow:inset 3px 0 0 #fff; }
+.sidebar .nav-item.active::after { display:none; }
+
+/* indicio de que el menú sigue hacia arriba/abajo */
+.sidebar-nav.sb-fade-b { -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent); mask-image:linear-gradient(to bottom,#000 calc(100% - 30px),transparent); }
+.sidebar-nav.sb-fade-t { -webkit-mask-image:linear-gradient(to top,#000 calc(100% - 30px),transparent); mask-image:linear-gradient(to top,#000 calc(100% - 30px),transparent); }
+.sidebar-nav.sb-fade-t.sb-fade-b { -webkit-mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent); mask-image:linear-gradient(to bottom,transparent,#000 30px,#000 calc(100% - 30px),transparent); }
+
+@media (min-width:769px) {
+  .sidebar .nav-item { padding:9px 14px; margin:1px 10px; }
+  .sidebar .nav-section-label { padding-top:14px; }
+}
+
+/* contadores en las opciones del menú */
+.nav-count { margin-left:auto; flex-shrink:0; min-width:20px; padding:1px 7px; border-radius:20px; background:#f59e0b; color:#fff; font-size:11.5px; font-weight:800; line-height:1.5; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.18); }
+.nav-count.is-red { background:#ef4444; }
+.nav-count + .sb-why { margin-left:8px; }
+.sb-sec-dot { width:8px; height:8px; border-radius:50%; background:#f59e0b; margin-left:auto; margin-right:8px; flex-shrink:0; box-shadow:0 0 0 2px rgba(255,255,255,.18); }
+.sb-sec-dot.is-red { background:#ef4444; }
+
+/* pie: estado de conexión + usuario */
+.sidebar-footer { display:flex; flex-direction:column; gap:8px; }
+.sb-user-row { display:flex; align-items:center; gap:4px; }
+.sb-user-row .user-mini { flex:1; min-width:0; }
+.sb-user-row .user-mini-info { min-width:0; }
+.sb-user-row .user-mini-info strong, .sb-user-row .user-mini-info span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sb-conn { display:flex; align-items:center; gap:8px; width:100%; padding:7px 10px; border:1px solid rgba(255,255,255,.12); border-radius:9px; background:rgba(255,255,255,.07); color:rgba(255,255,255,.85); font:inherit; font-size:12.5px; font-weight:600; text-align:left; cursor:default; transition:background .15s, border-color .15s; }
+.sb-conn.is-click { cursor:pointer; }
+.sb-conn.is-click:hover { background:rgba(255,255,255,.16); }
+.sb-conn-txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sb-conn-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; background:#34d399; box-shadow:0 0 0 3px rgba(52,211,153,.25); }
+.sb-conn.is-pend { background:rgba(245,158,11,.20); border-color:rgba(251,191,36,.45); color:#fff; }
+.sb-conn.is-pend .sb-conn-dot { background:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,.30); }
+.sb-conn.is-off { background:rgba(220,38,38,.24); border-color:rgba(248,113,113,.45); color:#fff; }
+.sb-conn.is-off .sb-conn-dot { background:#f87171; box-shadow:0 0 0 3px rgba(248,113,113,.30); }
+
+/* botón para achicar el menú (comparte fila con el nombre del local) */
+.sb-head-row { display:flex; align-items:center; gap:8px; }
+.sb-head-row .sb-empresa { flex:1; }
+.sb-mini-btn { flex-shrink:0; width:34px; height:34px; display:flex; align-items:center; justify-content:center; border:0; border-radius:9px; background:rgba(255,255,255,.09); color:rgba(255,255,255,.8); cursor:pointer; font-size:13px; transition:background .15s, color .15s; }
+.sb-mini-btn:hover { background:rgba(255,255,255,.22); color:#fff; }
+.sb-mini-btn i { transition:transform .2s; }
+@media (max-width:768px) { .sb-mini-btn { display:none; } }
+
+/* recientes */
+.sb-recientes { padding:6px 0 2px; flex-shrink:0; }
+.sb-recientes-t { padding:6px 18px 4px; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:rgba(255,255,255,.5); display:flex; align-items:center; gap:6px; }
+.sb-recent-item { display:flex; align-items:center; gap:10px; padding:6px 14px; margin:1px 10px; border-radius:8px; color:rgba(255,255,255,.85); font-size:13.5px; font-weight:600; text-decoration:none; transition:background .15s, color .15s; }
+.sb-recent-item i { font-size:15px; opacity:.8; width:20px; text-align:center; flex-shrink:0; }
+.sb-recent-item:hover { background:rgba(255,255,255,.12); color:#fff; }
+.sb-recent-txt { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.sidebar.sb-searching .sb-recientes { display:none; }
+@media (max-height:720px) { .sb-recientes { display:none !important; } }
+
+/* tooltip del modo compacto (vive en <body>: el sidebar tiene transform y recortaría un fixed) */
+#sbTip { position:fixed; z-index:9000; pointer-events:none; background:#0f172a; color:#fff; padding:7px 11px; border-radius:8px; font-size:13px; font-weight:700; box-shadow:0 8px 24px rgba(0,0,0,.35); opacity:0; transform:translateX(-4px); transition:opacity .12s, transform .12s; max-width:260px; }
+#sbTip.on { opacity:1; transform:none; }
+#sbTip small { display:block; font-weight:500; font-size:12px; color:#cbd5e1; margin-top:2px; }
+
+/* modo compacto: solo íconos (escritorio) */
+@media (min-width:769px) {
+  .sidebar { transition: transform .25s ease, width .2s ease; }
+  body.sidebar-mini { --sidebar-width: 76px; }
+  body.sidebar-mini #axHamburger { left: 88px; }
+  body.sidebar-mini .sb-head { padding:14px 0 10px !important; align-items:center; }
+  body.sidebar-mini .sb-head .logo-mark { justify-content:center; }
+  body.sidebar-mini .sb-head-row { flex-direction:column; gap:8px; }
+  body.sidebar-mini .sidebar .logo-text, body.sidebar-mini .sidebar .nav-text, body.sidebar-mini .sidebar .nav-caret,
+  body.sidebar-mini .sidebar .sb-why, body.sidebar-mini .sidebar .sb-sec-caret, body.sidebar-mini .sidebar .sb-sec-dot,
+  body.sidebar-mini .sidebar .user-mini-info, body.sidebar-mini .sb-empresa span, body.sidebar-mini .sb-conn-txt,
+  body.sidebar-mini .sb-search input, body.sidebar-mini .sb-kbd, body.sidebar-mini .sb-clear, body.sidebar-mini .sb-recientes { display:none !important; }
+  body.sidebar-mini .sb-empresa { width:44px; height:34px; padding:0; justify-content:center; }
+  body.sidebar-mini .sb-mini-btn i { transform:rotate(180deg); }
+  body.sidebar-mini .sb-search-wrap { padding:8px 14px 4px; }
+  body.sidebar-mini .sb-search { height:42px; justify-content:center; cursor:pointer; }
+  body.sidebar-mini .sb-search-ico { position:static; font-size:16px; }
+  body.sidebar-mini .sidebar .nav-item { position:relative; justify-content:center; gap:0; padding:0; height:42px; margin:2px 14px; }
+  body.sidebar-mini .sidebar .nav-item i { font-size:19.5px; width:auto; margin:0; }
+  body.sidebar-mini .sidebar .nav-subitem { padding:0 !important; }
+  body.sidebar-mini .sidebar .nav-section-label { font-size:0; height:1px; padding:0 !important; margin:10px 18px !important; background:rgba(255,255,255,.16); overflow:hidden; }
+  body.sidebar-mini .sidebar .nav-section-label.sb-collapsible { display:block; cursor:default; }
+  body.sidebar-mini .sidebar a.nav-item.sb-sec-closed { display:flex !important; }
+  body.sidebar-mini .sidebar .nav-group.sb-sec-closed { display:block !important; }
+  body.sidebar-mini .sidebar .nav-submenu { display:block !important; }
+  body.sidebar-mini .sidebar .nav-count { position:absolute; top:3px; right:5px; margin:0; min-width:16px; padding:0 4px; font-size:10px; line-height:1.5; }
+  body.sidebar-mini .sidebar-footer { padding:10px 8px; }
+  body.sidebar-mini .sb-conn { justify-content:center; padding:9px 0; }
+  body.sidebar-mini .sb-user-row { flex-direction:column; gap:6px; }
+  body.sidebar-mini .sb-user-row .user-mini { flex:none; justify-content:center; padding:4px 0; gap:0; }
+}
 </style>
 
 <script>
@@ -431,4 +587,468 @@ window.axNotif=(function(){
   }
 })();
 
+</script>
+
+<script>
+/* ── Sidebar: buscador en tiempo real, secciones plegables y scroll ── */
+(function () {
+  const sb  = document.getElementById('sidebar');
+  const nav = sb && sb.querySelector('.sidebar-nav');
+  const inp = document.getElementById('sbSearch');
+  if (!sb || !nav || !inp) return;
+
+  const box = document.getElementById('sbSearchBox');
+  const clr = document.getElementById('sbClear');
+  const kbd = document.getElementById('sbKbd');
+  const empty = document.getElementById('sbEmpty');
+  const emptyQ = document.getElementById('sbEmptyQ');
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/Mac|iPhone|iPad/.test(navigator.platform || '')) kbd.textContent = '⌘K';
+
+  /* Opciones del menú */
+  const items = Array.from(nav.querySelectorAll('a.nav-item')).map(a => {
+    const t = a.querySelector('.nav-text');
+    const label = (t ? t.textContent : a.textContent).trim();
+    return { a, t, label, nl: norm(label), kws: norm(a.dataset.kw || '').split(/\s+/).filter(Boolean), m: null, ctx: false };
+  });
+
+  /* Secciones: cada título + lo que tiene debajo hasta el próximo título */
+  const secs = [];
+  let cur = null;
+  Array.from(nav.children).forEach(el => {
+    if (el.classList.contains('nav-section-label')) { cur = { label: el, els: [] }; secs.push(cur); }
+    else if (cur && el.id !== 'sbEmpty') cur.els.push(el);
+  });
+  const dentro = (s, a) => s.els.some(e => e === a || e.contains(a));
+
+  /* ── Fades de scroll ── */
+  function fades() {
+    nav.classList.toggle('sb-fade-t', nav.scrollTop > 4);
+    nav.classList.toggle('sb-fade-b', nav.scrollHeight - nav.scrollTop - nav.clientHeight > 4);
+  }
+  nav.addEventListener('scroll', fades, { passive: true });
+  window.addEventListener('resize', fades);
+
+  /* ── Secciones plegables (se recuerda cuáles quedaron cerradas) ── */
+  const KEY = 'axSbSecCerradas';
+  let cerradas;
+  try { cerradas = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) { cerradas = new Set(); }
+  secs.forEach(s => {
+    if (items.filter(x => dentro(s, x.a)).length < 2) return;       // una sola opción: no se pliega
+    const nombre = norm(s.label.textContent.trim());
+    const tieneActiva = s.els.some(e => e.classList.contains('active') || e.querySelector('.active'));
+    s.label.classList.add('sb-collapsible');
+    s.label.insertAdjacentHTML('beforeend', '<i class="bi bi-chevron-down sb-sec-caret"></i>');
+    s.label.setAttribute('role', 'button');
+    s.label.setAttribute('tabindex', '0');
+    const poner = c => {
+      s.label.classList.toggle('sb-closed', c);
+      s.els.forEach(e => e.classList.toggle('sb-sec-closed', c));
+      s.label.setAttribute('aria-expanded', String(!c));
+    };
+    poner(cerradas.has(nombre) && !tieneActiva);                    // la sección donde estás parado siempre se ve
+    const alternar = () => {
+      const c = !s.label.classList.contains('sb-closed');
+      poner(c);
+      if (c) cerradas.add(nombre); else cerradas.delete(nombre);
+      try { localStorage.setItem(KEY, JSON.stringify([...cerradas])); } catch (e) {}
+      fades();
+    };
+    s.label.addEventListener('click', alternar);
+    s.label.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(); } });
+  });
+
+  /* ── Buscador ── */
+  let visibles = [], sel = -1, revelado = false;
+
+  function coincide(it, toks) {
+    let via = null;
+    for (const tk of toks) {
+      if (it.nl.includes(tk)) continue;
+      const k = it.kws.find(w => w.startsWith(tk));          // las palabras clave se buscan por comienzo de palabra
+      if (!k) return null;
+      via = via || k;
+    }
+    return { via };
+  }
+  function resaltar(it, tk) {
+    const i = it.nl.indexOf(tk);
+    if (!it.t || i < 0) return;
+    const mk = document.createElement('mark');
+    mk.textContent = it.label.slice(i, i + tk.length);
+    it.t.textContent = '';
+    it.t.append(it.label.slice(0, i), mk, it.label.slice(i + tk.length));
+  }
+  function restaurarSubmenus() {
+    nav.querySelectorAll('.nav-submenu').forEach(sm => {
+      if (sm.dataset.prev !== undefined) { sm.style.display = sm.dataset.prev; delete sm.dataset.prev; }
+    });
+  }
+  function verSel() {
+    const a = visibles[sel] && visibles[sel].a;
+    if (!a) return;
+    const r = a.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    if (r.top < n.top + 8) nav.scrollTop -= (n.top + 8 - r.top);
+    else if (r.bottom > n.bottom - 8) nav.scrollTop += (r.bottom - (n.bottom - 8));
+  }
+  function marcarSel() {
+    items.forEach(x => x.a.classList.remove('sb-sel'));
+    if (visibles[sel]) { visibles[sel].a.classList.add('sb-sel'); verSel(); }
+  }
+
+  function aplicar() {
+    const q = inp.value.trim();
+    const toks = norm(q).split(/\s+/).filter(Boolean);
+    box.classList.toggle('has-q', toks.length > 0);
+    sb.classList.toggle('sb-searching', toks.length > 0);
+
+    /* limpiar el estado anterior */
+    items.forEach(it => {
+      it.a.classList.remove('sb-hide', 'sb-sel', 'sb-ctx');
+      if (it.t) it.t.textContent = it.label;
+      const w = it.a.querySelector('.sb-why'); if (w) w.remove();
+      it.m = null; it.ctx = false;
+    });
+    secs.forEach(s => s.label.classList.remove('sb-hide'));
+    restaurarSubmenus();
+    visibles = []; sel = -1;
+
+    if (!toks.length) { empty.hidden = true; fades(); return; }
+
+    items.forEach(it => { it.m = coincide(it, toks); });
+
+    /* si coincide una sub-opción, se abre su grupo y el padre queda como contexto */
+    nav.querySelectorAll('.nav-group').forEach(g => {
+      const sm = g.querySelector('.nav-submenu');
+      const padre = items.find(x => x.a === g.querySelector(':scope > a.nav-item'));
+      const hijos = items.filter(x => sm && sm.contains(x.a));
+      if (sm && hijos.some(x => x.m)) {
+        if (sm.dataset.prev === undefined) sm.dataset.prev = sm.style.display;
+        sm.style.display = 'block';
+        if (padre && !padre.m) padre.ctx = true;
+      }
+    });
+
+    items.forEach(it => {
+      const ver = !!it.m || it.ctx;
+      it.a.classList.toggle('sb-hide', !ver);
+      if (it.ctx) it.a.classList.add('sb-ctx');
+      if (!it.m) return;
+      visibles.push(it);
+      const enNombre = toks.find(tk => it.nl.includes(tk));
+      if (enNombre) resaltar(it, enNombre);
+      if (!enNombre && it.m.via) {
+        const w = document.createElement('small');
+        w.className = 'sb-why';
+        w.textContent = it.m.via;
+        it.a.appendChild(w);
+      }
+    });
+    secs.forEach(s => s.label.classList.toggle('sb-hide', !items.some(x => (x.m || x.ctx) && dentro(s, x.a))));
+
+    empty.hidden = visibles.length > 0;
+    emptyQ.textContent = q;
+    if (visibles.length) {
+      const porNombre = visibles.findIndex(x => toks.some(tk => x.nl.includes(tk)));   // primero, lo que coincide por nombre
+      sel = porNombre >= 0 ? porNombre : 0;
+      marcarSel();
+    }
+    nav.scrollTop = 0;
+    fades();
+  }
+
+  inp.addEventListener('input', aplicar);
+  clr.addEventListener('click', () => { inp.value = ''; aplicar(); inp.focus(); });
+
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      if (!visibles.length) return;
+      e.preventDefault();
+      sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + visibles.length) % visibles.length;
+      marcarSel();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      const it = visibles[Math.max(sel, 0)];
+      if (!it) return;
+      const href = it.a.getAttribute('href');
+      if (e.ctrlKey || e.metaKey) window.open(href, '_blank'); else location.href = href;
+    } else if (e.key === 'Escape') {
+      if (inp.value) { e.preventDefault(); e.stopPropagation(); inp.value = ''; aplicar(); }
+      else { inp.blur(); if (revelado) { document.body.classList.add('sidebar-collapsed'); revelado = false; } if (window.axSidebarMini) axSidebarMini.restaurar(); }
+    }
+  });
+
+  /* Ctrl+K / ⌘K: ir directo al buscador (si el menú está oculto, lo muestra) */
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && String(e.key).toLowerCase() === 'k') {
+      e.preventDefault();
+      if (window.innerWidth <= 768) { if (window.openSidebar) window.openSidebar(); }
+      else if (document.body.classList.contains('sidebar-collapsed')) { document.body.classList.remove('sidebar-collapsed'); revelado = true; }
+      if (window.axSidebarMini) axSidebarMini.expandirTemp();      // en modo compacto se abre un momento para escribir
+      inp.focus(); inp.select();
+    }
+  });
+
+  /* Modo compacto: tocar la lupa abre el menú; al salir del campo vacío vuelve a achicarse */
+  box.addEventListener('click', () => {
+    if (document.body.classList.contains('sidebar-mini') && window.axSidebarMini) { axSidebarMini.expandirTemp(); inp.focus(); }
+  });
+  inp.addEventListener('blur', () => setTimeout(() => { if (!inp.value && window.axSidebarMini) axSidebarMini.restaurar(); }, 150));
+
+  /* Al cargar: dejar a la vista la opción activa y mostrar los fades */
+  requestAnimationFrame(() => {
+    const act = nav.querySelector('a.nav-item.active');
+    if (act) {
+      const r = act.getBoundingClientRect(), n = nav.getBoundingClientRect();
+      if (r.bottom > n.bottom - 10 || r.top < n.top) nav.scrollTop += (r.top - n.top) - n.height / 3;
+    }
+    fades();
+  });
+  window.addEventListener('load', fades);
+})();
+</script>
+
+<script>
+/* ── Sidebar: contadores en las opciones + estado de la conexión ── */
+(function () {
+  const sb   = document.getElementById('sidebar');
+  const nav  = sb && sb.querySelector('.sidebar-nav');
+  const conn = document.getElementById('sbConn');
+  const txt  = document.getElementById('sbConnTxt');
+  if (!sb || !nav || !conn || !txt) return;
+
+  let servidorOk = true, pendientes = 0, rechazadas = 0, enVuelo = false;
+  const pl = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
+
+  /* ── Contadores ── */
+  function poner(href, n, rojo, tip) {
+    const a = nav.querySelector('a.nav-item[href="' + href + '"]');
+    if (!a) return;                                    // sin permiso: la opción ni existe
+    let c = a.querySelector('.nav-count');
+    if (!n) { if (c) c.remove(); a.removeAttribute('title'); return; }
+    if (!c) { c = document.createElement('span'); c.className = 'nav-count'; a.appendChild(c); }
+    c.textContent = n > 99 ? '99+' : String(n);
+    c.classList.toggle('is-red', !!rojo);
+    if (tip) a.title = tip;
+  }
+  // Si una sección está plegada, un puntito en su título avisa que adentro hay algo
+  function puntosSecciones() {
+    sb.querySelectorAll('.nav-section-label.sb-collapsible').forEach(lab => {
+      let hay = false, rojo = false, el = lab.nextElementSibling;
+      while (el && !el.classList.contains('nav-section-label')) {
+        el.querySelectorAll('.nav-count').forEach(c => { hay = true; if (c.classList.contains('is-red')) rojo = true; });
+        el = el.nextElementSibling;
+      }
+      let d = lab.querySelector('.sb-sec-dot');
+      if (hay && lab.classList.contains('sb-closed')) {
+        if (!d) { d = document.createElement('span'); d.className = 'sb-sec-dot'; d.title = 'Hay avisos en esta sección'; lab.insertBefore(d, lab.querySelector('.sb-sec-caret')); }
+        d.classList.toggle('is-red', rojo);
+      } else if (d) d.remove();
+    });
+  }
+  sb.querySelectorAll('.nav-section-label.sb-collapsible').forEach(lab => {
+    lab.addEventListener('click', puntosSecciones);
+    lab.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') puntosSecciones(); });
+  });
+
+  function pintar(d) {
+    const venc = [d.vencidos ? pl(d.vencidos, 'vencido', 'vencidos') : '',
+                  d.proximos7 ? (d.proximos7 === 1 ? '1 vence' : d.proximos7 + ' vencen') + ' en 7 días' : ''].filter(Boolean).join(' · ');
+    poner('/vencimientos', (d.vencidos || 0) + (d.proximos7 || 0), (d.vencidos || 0) > 0, venc);
+    const stk = [d.sin_stock ? d.sin_stock + ' sin stock' : '', d.stock_bajo ? d.stock_bajo + ' con stock bajo' : ''].filter(Boolean).join(' · ');
+    poner('/stock', (d.sin_stock || 0) + (d.stock_bajo || 0), false, stk);
+    puntosSecciones();
+  }
+
+  /* ── Estado de la conexión ── */
+  function pintarConexion() {
+    const sinRed = !navigator.onLine || !servidorOk;
+    const Q = window.OfflineQueue;
+    let cls, t, tip;
+    if (sinRed) {
+      cls = 'is-off';
+      t = pendientes ? 'Sin conexión · ' + pl(pendientes, 'pendiente', 'pendientes') : 'Sin conexión';
+      tip = 'No hay conexión con el servidor. Podés seguir vendiendo: las ventas se guardan en este equipo y se envían solas cuando vuelva.';
+    } else if (rechazadas) {
+      cls = 'is-off';
+      t = pl(rechazadas, 'venta rechazada', 'ventas rechazadas') + ' — revisar';
+      tip = 'El servidor no aceptó alguna venta hecha sin conexión. Tocá para ver el detalle.';
+    } else if (pendientes) {
+      cls = 'is-pend';
+      t = pl(pendientes, 'pendiente', 'pendientes') + ' de sincronizar';
+      tip = 'Hay ventas guardadas en este equipo que se están enviando al servidor. Tocá para ver el detalle.';
+    } else {
+      cls = 'is-online'; t = 'En línea'; tip = 'Conectado al servidor. Todo sincronizado.';
+    }
+    conn.classList.remove('is-online', 'is-pend', 'is-off', 'is-click');
+    conn.classList.add(cls);
+    if ((pendientes || rechazadas) && Q && Q.abrirDetalle) conn.classList.add('is-click');
+    txt.textContent = t;
+    conn.title = tip;
+  }
+  conn.addEventListener('click', () => {
+    const Q = window.OfflineQueue;
+    if ((pendientes || rechazadas) && Q && Q.abrirDetalle) Q.abrirDetalle();
+  });
+
+  async function leerCola() {
+    try {
+      const Q = window.OfflineQueue;
+      if (Q && Q.contarEstado) { const e = await Q.contarEstado(); pendientes = e.pendientes; rechazadas = e.rechazadas; }
+      else if (Q && Q.contarPendientes) pendientes = await Q.contarPendientes();
+    } catch (_) {}
+    pintarConexion();
+  }
+
+  /* El pedido de contadores también es el "latido": si el servidor no responde, no hay conexión */
+  async function poll(fresh) {
+    if (enVuelo || (document.hidden && !fresh)) return;
+    enVuelo = true;
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), 8000);
+    try {
+      const r = await fetch('/api/sidebar/contadores' + (fresh ? '?fresh=1' : ''), { cache: 'no-store', credentials: 'same-origin', signal: ctl.signal });
+      if (r.status >= 500) throw new Error('servidor');
+      servidorOk = true;                                                   // 401/403: hay conexión aunque la sesión haya vencido
+      if (r.ok && (r.headers.get('content-type') || '').includes('json')) pintar(await r.json());
+    } catch (e) { servidorOk = false; }
+    finally { clearTimeout(to); enVuelo = false; }
+    pintarConexion();
+  }
+  window.axSidebarRefrescar = () => poll(true);       // las pantallas lo llaman después de guardar algo
+
+  window.addEventListener('online',  () => { leerCola(); poll(true); });
+  window.addEventListener('offline', () => { leerCola(); pintarConexion(); });
+  window.addEventListener('axsoft:sync', () => { leerCola(); poll(true); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { leerCola(); poll(false); } });
+  window.addEventListener('load', leerCola);          // offline.js carga después del sidebar
+  setInterval(leerCola, 6000);
+  setInterval(() => poll(false), 30000);
+  setTimeout(() => { poll(false); leerCola(); }, 400);
+  pintarConexion();
+})();
+</script>
+
+<script>
+/* ── Sidebar: modo compacto (solo íconos), tooltips y Recientes ── */
+(function () {
+  const sb  = document.getElementById('sidebar');
+  const nav = sb && sb.querySelector('.sidebar-nav');
+  if (!sb || !nav) return;
+  const body = document.body;
+  const btn  = document.getElementById('sbMiniBtn');
+  const MINI_KEY = 'axSbMini';
+  const desktop = () => window.innerWidth > 768;
+  const prefMini = () => { try { return localStorage.getItem(MINI_KEY) === '1'; } catch (e) { return false; } };
+  let miniTemp = false;                       // abierto un momento (para buscar) sin cambiar la preferencia
+
+  /* ── Modo compacto ── */
+  function aplicarMini(emitir) {
+    body.classList.toggle('sidebar-mini', desktop() && prefMini() && !miniTemp);
+    if (btn) {
+      const m = body.classList.contains('sidebar-mini');
+      btn.title = m ? 'Expandir menú' : 'Achicar menú (solo íconos)';
+      btn.setAttribute('aria-label', btn.title);
+    }
+    if (emitir) setTimeout(() => window.dispatchEvent(new Event('resize')), 260);   // que gráficos y fades se reacomoden
+  }
+  if (btn) btn.addEventListener('click', () => {
+    const esMini = body.classList.contains('sidebar-mini');
+    miniTemp = false;
+    try { localStorage.setItem(MINI_KEY, esMini ? '0' : '1'); } catch (e) {}
+    ocultarTip(); aplicarMini(true);
+  });
+  window.axSidebarMini = {
+    expandirTemp() { if (body.classList.contains('sidebar-mini')) { miniTemp = true; ocultarTip(); aplicarMini(false); } },
+    restaurar()    { if (miniTemp) { miniTemp = false; aplicarMini(false); } }
+  };
+  let ancho = desktop();
+  window.addEventListener('resize', () => { if (desktop() !== ancho) { ancho = desktop(); aplicarMini(false); } });
+  aplicarMini(false);
+
+  /* ── Tooltips (solo en modo compacto) ── */
+  const tip = document.createElement('div');
+  tip.id = 'sbTip';
+  body.appendChild(tip);
+  let tipEl = null;
+  const SEL = 'a.nav-item, .sb-search, .sb-conn, .user-mini, .sb-user-row > a[href="/logout"], .sb-empresa, #sbMiniBtn';
+  function datosTip(el) {
+    const tit = el.dataset.tb || el.title || '';
+    if (el.matches('a.nav-item')) return { t: ((el.querySelector('.nav-text') || el).textContent || '').trim(), d: tit };
+    if (el.matches('.sb-search')) return { t: 'Buscar en el menú', d: 'Ctrl K' };
+    if (el.matches('.sb-conn')) return { t: ((document.getElementById('sbConnTxt') || {}).textContent || '').trim(), d: tit };
+    if (el.matches('.user-mini')) {
+      const n = el.querySelector('.user-mini-info strong'), r = el.querySelector('.user-mini-info span');
+      return { t: n ? n.textContent.trim() : 'Usuario', d: r ? r.textContent.trim() : '' };
+    }
+    if (el.matches('.sb-empresa')) return { t: tit || 'Local', d: '' };
+    if (el.id === 'sbMiniBtn') return { t: 'Expandir menú', d: '' };
+    return { t: tit || 'Cerrar sesión', d: '' };
+  }
+  function mostrarTip(el) {
+    if (!body.classList.contains('sidebar-mini')) return;
+    if (tipEl !== el) ocultarTip();
+    if (el.title) { el.dataset.tb = el.title; el.removeAttribute('title'); }     // evita el globito nativo duplicado
+    tipEl = el;
+    const d = datosTip(el);
+    tip.textContent = '';
+    tip.append(d.t);
+    if (d.d) { const sm = document.createElement('small'); sm.textContent = d.d; tip.appendChild(sm); }
+    const r = el.getBoundingClientRect(), s = sb.getBoundingClientRect();
+    tip.style.left = (s.right + 10) + 'px';
+    tip.style.top = Math.max(8, Math.min(window.innerHeight - tip.offsetHeight - 8, r.top + r.height / 2 - tip.offsetHeight / 2)) + 'px';
+    tip.classList.add('on');
+  }
+  function ocultarTip() {
+    tip.classList.remove('on');
+    if (tipEl && tipEl.dataset.tb) { tipEl.title = tipEl.dataset.tb; delete tipEl.dataset.tb; }
+    tipEl = null;
+  }
+  sb.addEventListener('mouseover', e => { const el = e.target.closest(SEL); if (el && sb.contains(el)) mostrarTip(el); else ocultarTip(); });
+  sb.addEventListener('mouseleave', ocultarTip);
+  sb.addEventListener('click', ocultarTip);
+  nav.addEventListener('scroll', ocultarTip, { passive: true });
+
+  /* ── Recientes ── */
+  const cont  = document.getElementById('sbRecientes');
+  const lista = document.getElementById('sbRecientesLista');
+  if (!cont || !lista) return;
+  const usuario = ((sb.querySelector('.user-mini-info strong') || {}).textContent || '').trim();
+  const RKEY = 'axSbRecientes:' + usuario;                       // cada usuario tiene los suyos
+  const opciones = Array.from(nav.querySelectorAll('a.nav-item'));
+  const hrefDe = a => a.getAttribute('href');
+  const ruta = location.pathname.replace(/\/+$/, '') || '/';
+  let actual = null;                                              // la opción del menú que corresponde a esta pantalla
+  opciones.forEach(a => {
+    const h = hrefDe(a);
+    if (!h || h === '/') return;
+    if ((ruta === h || ruta.indexOf(h + '/') === 0) && (!actual || h.length > actual.length)) actual = h;
+  });
+  let guardados = [];
+  try { guardados = JSON.parse(localStorage.getItem(RKEY) || '[]'); } catch (e) {}
+  if (!Array.isArray(guardados)) guardados = [];
+  if (actual) {
+    guardados = [actual].concat(guardados.filter(x => x !== actual)).slice(0, 8);
+    try { localStorage.setItem(RKEY, JSON.stringify(guardados)); } catch (e) {}
+  }
+  const mostrar = guardados
+    .filter(h => h !== actual)
+    .map(h => opciones.find(a => hrefDe(a) === h))                // solo las que este usuario puede ver
+    .filter(Boolean)
+    .slice(0, 3);
+  mostrar.forEach(a => {
+    const l = document.createElement('a');
+    l.className = 'sb-recent-item';
+    l.href = hrefDe(a);
+    const ic = a.querySelector('i.bi:not(.nav-caret)');
+    const i = document.createElement('i');
+    i.className = ic ? ic.className : 'bi bi-dot';
+    const t = document.createElement('span');
+    t.className = 'sb-recent-txt';
+    t.textContent = ((a.querySelector('.nav-text') || a).textContent || '').trim();
+    l.append(i, t);
+    lista.appendChild(l);
+  });
+  if (mostrar.length) cont.hidden = false;
+})();
 </script>

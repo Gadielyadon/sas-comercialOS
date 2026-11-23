@@ -388,12 +388,13 @@ function mostrarToastOffline(msg, tipo) {
 }
 
 // El cierre de caja se calcula con las ventas ya registradas: no se puede cerrar con ventas sin enviar.
-window.axConfirmarCierre = function () {
+window.axConfirmarCierre = function (opts) {
   const n = parseInt(localStorage.getItem(LS_CONTADOR) || '0', 10) || 0;
   if (n > 0) {
-    alert(`No se puede cerrar la caja: hay ${n} venta(s) sin sincronizar en este equipo.\n\nConectate a internet, esperá a que se envíen y volvé a intentar.`);
+    (window.axAlert ? window.axAlert(`No se puede cerrar la caja: hay ${n} venta(s) sin sincronizar en este equipo.\n\nConectate a internet, esperá a que se envíen y volvé a intentar.`) : alert(`No se puede cerrar la caja: hay ${n} venta(s) sin sincronizar en este equipo.\n\nConectate a internet, esperá a que se envíen y volvé a intentar.`));
     return false;
   }
+  if (opts && opts.sinPreguntar) return true;   // la ventana de cierre ya pidió la confirmación
   return confirm('¿Seguro que querés cerrar la caja?');
 };
 

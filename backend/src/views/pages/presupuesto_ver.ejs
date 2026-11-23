@@ -38,6 +38,7 @@
     background: #fff;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    display: flex; flex-direction: column; min-height: 1050px;
   }
 
   /* ── Encabezado limpio, sin recuadro ── */
@@ -49,7 +50,7 @@
   .emp-nombre { font-size: 15px; font-weight: 800; color: #111; margin-bottom: 1px; }
   .emp-tagline { font-size: 10px; color: #555; font-weight: 600; font-style: italic; }
   .emp-dato { font-size: 9.5px; color: #666; font-weight: 600; margin-top: 3px; line-height: 1.5; }
-  .fiscal-block { margin-top: 6px; }
+  .fiscal-block { margin-top: 2px; }
   .fiscal-line { font-size: 9.5px; color: #666; font-weight: 600; line-height: 1.5; }
   .fiscal-line span { color: #666; font-weight: 700; font-size: 9px; text-transform: uppercase; letter-spacing: .3px; }
   .tipo-comp { display: none; }
@@ -109,7 +110,7 @@
   .afip-footer {
     border-top: 1px solid #ddd;
     display: flex; flex-wrap: wrap;
-    gap: 14px; margin-top: 16px; padding-top: 12px;
+    gap: 14px; margin-top: auto; padding-top: 12px;
   }
   .footer-box { flex: 1 1 200px; min-width: 0; font-size: 10px; color: #444; font-weight: 600; line-height: 1.5; }
   .footer-box-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: #111; margin-bottom: 3px; }
@@ -214,6 +215,14 @@
                 <% if (config.empresa_telefono)  { %><div>Tel: <%= config.empresa_telefono %></div><% } %>
                 <% if (config.empresa_email)     { %><div><%= config.empresa_email %></div><% } %>
               </div>
+              <% if (emisorCondIva || emisorCuit || emisorInicio || emisorIibb) { %>
+                <div class="fiscal-block">
+                  <% if (emisorCondIva) { %><div class="fiscal-line"><%= emisorCondIva %></div><% } %>
+                  <% if (emisorCuit)    { %><div class="fiscal-line"><span>CUIT</span> <%= emisorCuit %></div><% } %>
+                  <% if (emisorInicio)  { %><div class="fiscal-line"><span>Inicio Act.</span> <%= emisorInicio %></div><% } %>
+                  <% if (emisorIibb)    { %><div class="fiscal-line"><span>Ing. Brutos</span> <%= emisorIibb %></div><% } %>
+                </div>
+              <% } %>
             </div>
             <div class="afip-col-centro">
               <div class="tipo-comp">X</div>
@@ -224,14 +233,6 @@
               <div class="doc-nro"><%= presupuesto.numero %></div>
               <div class="doc-fecha-label">Fecha</div>
               <div class="doc-fecha-val"><%= new Date(presupuesto.created_at).toLocaleDateString('es-AR', { day:'2-digit', month:'2-digit', year:'numeric' }) %></div>
-              <% if (emisorCondIva || emisorCuit || emisorInicio || emisorIibb) { %>
-                <div class="fiscal-block">
-                  <% if (emisorCondIva) { %><div class="fiscal-line"><%= emisorCondIva %></div><% } %>
-                  <% if (emisorCuit)    { %><div class="fiscal-line"><span>CUIT</span> <%= emisorCuit %></div><% } %>
-                  <% if (emisorInicio)  { %><div class="fiscal-line"><span>Inicio Act.</span> <%= emisorInicio %></div><% } %>
-                  <% if (emisorIibb)    { %><div class="fiscal-line"><span>Ing. Brutos</span> <%= emisorIibb %></div><% } %>
-                </div>
-              <% } %>
             </div>
           </div>
 
@@ -414,7 +415,7 @@ function imprimirA4() {
       @media print{
         html,body{width:100%;height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
       }
-      .doc-a4{padding:0;width:100%;}
+      .doc-a4{padding:0;width:100%;min-height:275mm;display:flex;flex-direction:column;}
       .afip-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:1.5px solid #111;padding-bottom:9px;margin-bottom:4px;}
       .afip-col-empresa{display:block;}
       .afip-col-centro{display:none;}
@@ -423,7 +424,7 @@ function imprimirA4() {
       .emp-nombre{font-size: 13.5px;font-weight:800;color:#111;margin-bottom:1px;}
       .emp-tagline{font-size: 9.5px;color:#555;font-weight:600;font-style:italic;}
       .emp-dato{font-size: 9px;color:#666;font-weight:600;margin-top:3px;line-height:1.5;}
-      .fiscal-block{margin-top:5px;}
+      .fiscal-block{margin-top:2px;}
       .fiscal-line{font-size: 9px;color:#666;font-weight:600;line-height:1.5;}
       .fiscal-line span{color:#666;font-weight:700;font-size: 8.5px;text-transform:uppercase;letter-spacing:.3px;}
       .tipo-comp{display:none;}
@@ -461,7 +462,9 @@ function imprimirA4() {
       .tot-row.final span:first-child{color:#111;font-size: 10.5px;font-weight:800;text-transform:uppercase;}
       .tot-row.final span:last-child{color:#111;font-size:15px;font-weight:900;}
       .tot-row.desc-row span{color:#666;font-weight:700;}
-      .afip-footer{border-top:1px solid #ddd;display:flex;flex-wrap:wrap;gap:12px;margin-top:14px;padding-top:10px;}
+      .afip-footer{border-top:1px solid #ddd;display:flex;flex-wrap:wrap;gap:12px;margin-top:auto;padding-top:10px;}
+      .afip-cliente-row,.afip-header,.afip-totales-wrap,tr{page-break-inside:avoid;break-inside:avoid;}
+      .afip-footer{page-break-inside:avoid;break-inside:avoid;}
       .footer-box{flex:1 1 180px;min-width:0;font-size: 9.5px;color:#444;font-weight:600;line-height:1.5;}
       .footer-box-title{font-size: 9px;font-weight:800;text-transform:uppercase;letter-spacing:.4px;color:#111;margin-bottom:3px;}
       .footer-box-content{white-space:pre-line;}

@@ -40,7 +40,7 @@ window.AX_AYUDA = {
     historial:     ['h-buscar', 'v-anular', 'h-facturar'],
     reportes:      ['r-ver', 'r-descuentos', 'r-metodos'],
     caja:          ['c-abrir', 'c-cerrar', 'c-movimiento'],
-    clientes:      ['cl-nuevo', 'cl-pago', 'cl-whatsapp'],
+    clientes:      ['cl-pantalla', 'cl-pago', 'cl-menu'],
     presupuestos:  ['p-crear', 'p-estados', 'p-a-venta'],
     remitos:       ['rm-crear', 'rm-estados'],
     inventario:    ['i-producto', 'i-editar', 'i-importar'],
@@ -86,6 +86,11 @@ window.AX_AYUDA = {
       kw: ['campana', 'campanita', 'notificacion', 'aviso', 'alerta', 'novedades'],
       a: 'La campanita muestra <b>avisos del sistema</b> (novedades, alertas, etc.). Tocala para verlos y desde ahí ir directo a lo que corresponda. En <b>Novedades</b> ves todo lo nuevo que se fue agregando al sistema.',
       link: ['Ver novedades', '/novedades'] },
+
+    { id: 'gen-ayuda', modulo: 'general',
+      q: '¿Dónde está el asistente de ayuda? ¿Cómo lo uso?',
+      kw: ['asistente', 'bot', 'ayuda', 'chat', 'signo de pregunta', 'donde esta la ayuda', 'abrir ayuda', 'boton de ayuda', 'el globito', 'el chat', 'como te uso', 'preguntarte'],
+      a: 'El asistente está arriba a la derecha, en la barra azul, al lado de la campanita: es el botón con el <b>signo de pregunta ❓</b>. Tocalo, escribí tu duda con tus palabras (ej: <i>“cómo cierro la caja”</i>) y te explica paso a paso. Sabe en qué pantalla estás y te sugiere las consultas más comunes de ahí.<br>Con <b>↺</b> borrás la conversación y con <b>✕</b> (o la tecla <b>Esc</b>) lo cerrás.' },
 
     { id: 'gen-traba', modulo: 'general',
       q: 'El sistema se trabó / no carga / no anda',
@@ -209,29 +214,27 @@ window.AX_AYUDA = {
     { id: 'c-abrir', modulo: 'caja',
       q: '¿Cómo abro la caja?',
       kw: ['abrir caja', 'abrir turno', 'iniciar caja', 'caja cerrada', 'efectivo inicial', 'cambio inicial', 'apertura', 'comenzar turno', 'empezar el dia', 'monto inicial', 'no hay caja abierta'],
-      a: '1. Entrá a <b>Caja</b> y tocá <b>Abrir Caja</b>.<br>2. En <b>Terminal / Nombre de caja</b> poné cuál es (ej: Caja 1, Mostrador).<br>3. En <b>Monto inicial en efectivo</b> cargá el cambio con el que arrancás.<br>4. Tocá <b>Abrir Caja y Comenzar</b>.<br><br>Si ves "No hay caja abierta en este momento", es que todavía no se abrió el turno. La caja es <b>por sucursal</b>.<br>Ojo: el sistema te deja vender sin caja abierta, pero sin turno no vas a poder hacer el cierre de caja de ese período.',
-      link: ['Ir a Caja', '/caja/turno'] },
+      a: '1. Entrá a <b>Caja</b> y tocá <b>Abrir Caja</b>.<br>2. En <b>Terminal / Nombre de caja</b> poné cuál es (ej: Caja 1, Mostrador).<br>3. En <b>Monto inicial en efectivo</b> cargá el cambio con el que arrancás (hay botones rápidos: $0, $1.000, $2.000, $5.000, $10.000).<br>4. Tocá <b>Abrir Caja y Comenzar</b>.<br><br>Si ves “No hay caja abierta en este momento”, es que todavía no se abrió el turno. La caja es <b>por sucursal</b>.<br>Ojo: el sistema te deja vender sin caja abierta, pero sin turno no vas a poder hacer el cierre de caja de ese período.' },
 
     { id: 'c-panel', modulo: 'caja',
       q: '¿Qué muestra la pantalla de Caja mientras está abierta?',
-      kw: ['panel de caja', 'cuanto hay en caja', 'efectivo esperado', 'total del turno', 'ventas del turno', 'ver caja', 'resumen de caja', 'cuanto vendi en el turno', 'movimientos netos', 'ventas por metodo'],
-      a: 'Con la caja abierta ves quién es el <b>cajero</b>, desde cuándo y el monto <b>inicial</b>, y estos totales: <b>Total del turno</b>, <b>Ventas del turno</b>, <b>Movimientos netos</b> y <b>Efectivo esperado</b>. Más abajo, las <b>Ventas por método de pago</b> y los <b>Movimientos manuales</b>.<br>El <b>efectivo esperado</b> es: monto inicial + ventas cobradas en efectivo + ingresos − retiros. En un pago mixto solo cuenta la parte en efectivo, y las ventas anuladas no cuentan.' },
+      kw: ['panel de caja', 'cuanto hay en caja', 'efectivo esperado', 'esperado', 'total del turno', 'ventas del turno', 'ver caja', 'resumen de caja', 'cuanto vendi en el turno', 'ventas por metodo', 'cajon', 'total vendido', 'que tengo que tener en el cajon'],
+      a: 'Arriba ves que la caja está <b>● Abierta</b>, desde qué hora, quién la abrió y en qué sucursal. Y dos recuadros:<br>• <b>Efectivo que debería haber en el cajón</b>: <i>Apertura + Ventas cobradas en efectivo + Ingresos − Retiros y gastos = <b>ESPERADO</b></i>. No incluye tarjeta, transferencia ni cuenta corriente, porque eso no es plata del cajón.<br>• <b>Ventas del turno</b>: cuántas ventas fueron (y cuántas anuladas), el total por <b>medio de pago</b> con una barrita, y el <b>Total vendido</b>.<br>Más abajo, los <b>Movimientos de caja</b> y la <b>Nota de caja</b>.<br>En un pago mixto solo cuenta la parte en efectivo, y las ventas anuladas no suman.' },
 
     { id: 'c-movimiento', modulo: 'caja',
-      q: '¿Cómo registro un retiro o un ingreso de plata en la caja?',
-      kw: ['retiro', 'ingreso', 'sacar plata', 'meter plata', 'retirar efectivo', 'pago a proveedor', 'movimiento de caja', 'movimiento manual', 'agregar movimiento', 'gasto de caja', 'sacar de la caja', 'deposito'],
-      a: 'En la pantalla de <b>Caja</b>, en <b>Movimientos manuales</b>, tocá <b>+ Agregar</b>:<br>1. Elegí <b>Ingreso</b> (entra plata) o <b>Retiro</b> (sale plata).<br>2. Poné el <b>Monto</b> (mayor a 0).<br>3. En <b>Descripción</b> aclará el motivo (ej: "Pago proveedor", "vuelto caja").<br>4. Tocá <b>Confirmar</b>.<br>Esto ajusta el efectivo esperado, así el cierre cuadra. Si no los cargás, vas a tener diferencia.' },
+      q: '¿Cómo registro un retiro, un gasto o un ingreso de plata en la caja?',
+      kw: ['retiro', 'ingreso', 'sacar plata', 'meter plata', 'retirar efectivo', 'pago a proveedor', 'movimiento de caja', 'movimiento manual', 'agregar movimiento', 'gasto de caja', 'gasto en efectivo', 'sacar de la caja', 'deposito', 'retiro del dueno', 'aporte'],
+      a: 'Con la caja abierta, en <b>Movimientos de caja</b> tenés tres botones: <b>+ Ingreso</b>, <b>− Retiro</b> y <b>− Gasto en efectivo</b> (o el botón de arriba <b>+ Movimiento</b>, atajo: tecla <b>M</b>).<br>1. Elegí <b>Ingreso</b> o <b>Retiro</b>.<br>2. Tocá una <b>categoría</b>: para ingresos <i>Cobro de deuda, Cambio recibido, Aporte</i>; para retiros <i>Gasto en efectivo, Pago a proveedor, Retiro del dueño, Depósito en banco, Cambio</i>. Te completa la descripción sola.<br>3. Poné el <b>Monto</b> (hay botones rápidos) y, si querés, la <b>Descripción</b>.<br>4. <b>Confirmar</b> (con <b>Enter</b> pasás del monto a la descripción y otra vez Enter confirma).<br>Esto ajusta el <b>esperado</b>, así el cierre cuadra. Si no los cargás, vas a tener diferencia.<br>Los <b>cobros de deudas en efectivo</b> hechos desde Clientes entran solos como ingreso.' },
 
     { id: 'c-cerrar', modulo: 'caja',
       q: '¿Cómo cierro la caja al final del día?',
-      kw: ['cerrar caja', 'cierre', 'cerrar turno', 'arqueo', 'fin del dia', 'contar plata', 'cierre de caja', 'cuadrar', 'cierro la caja', 'contar efectivo', 'terminar turno'],
-      a: '1. Entrá a <b>Caja</b> y tocá <b>Cerrar Caja</b>.<br>2. Si querés, escribí el <b>Efectivo contado</b> (lo que realmente hay en el cajón). Es opcional, pero recomendable: el sistema lo compara con el <b>efectivo esperado</b> y calcula la diferencia, y queda registrado en <b>Auditoría</b>.<br>3. Confirmá el cierre.<br><br>El turno cerrado queda en el <b>Historial de turnos</b>: tocá <b>Ver</b> para ver el detalle (inicial, total de ventas, efectivo, esperado, contado, diferencia, ventas por método y movimientos).',
-      link: ['Ir a Caja', '/caja/turno'] },
+      kw: ['cerrar caja', 'cierre', 'cerrar turno', 'arqueo', 'fin del dia', 'contar plata', 'cierre de caja', 'cuadrar', 'cierro la caja', 'contar efectivo', 'terminar turno', 'contar billetes', 'billetes', 'monedas', 'dejar en caja', 'fondo', 'total directo', 'comprobante de cierre'],
+      a: '1. Entrá a <b>Caja</b> y tocá <b>Cerrar caja</b> (o la tecla <b>C</b>). Se abre <b>Cerrar caja · contá el efectivo</b>.<br>2. Contá el efectivo: cargá <b>cuántos billetes</b> tenés de cada valor ($20.000, $10.000, $2.000, $1.000, $500, $200, $100) y las <b>Monedas y otros</b>. Con <b>↑ ↓</b> o <b>Enter</b> pasás de uno a otro. Si ya sabés el total, tocá <b>Total directo</b>.<br>3. A la derecha ves <b>Esperado en el cajón</b>, <b>Contado</b> y el resultado: <b>Sin diferencia</b>, <b>FALTANTE</b> o <b>SOBRANTE</b>.<br>4. Si hay diferencia, escribí una <b>Observación</b> (queda en Auditoría y en el comprobante).<br>5. Opcional: en <b>Dejar en la caja para el próximo turno</b> poné cuánto queda de cambio; el sistema te calcula <b>A retirar / depositar</b>.<br>6. Tocá <b>Cerrar caja e imprimir comprobante</b> (o <b>Ctrl + Enter</b>).<br><br>Si cerrás sin contar, el sistema te lo avisa (no se controla si falta o sobra plata). Con <b>Esc</b> volvés sin cerrar.' },
 
     { id: 'c-diferencia', modulo: 'caja',
       q: 'Me da diferencia en el cierre de caja',
       kw: ['diferencia', 'no cierra', 'sobrante', 'faltante', 'no cuadra', 'falta plata', 'sobra plata', 'descuadre', 'no me cierra la caja', 'me falta plata en caja'],
-      a: 'La diferencia es <b>efectivo contado − efectivo esperado</b>. Revisá:<br>• ¿Hubo <b>retiros o ingresos</b> de efectivo sin cargar en Movimientos manuales?<br>• ¿Se <b>anuló</b> una venta (las anuladas no suman) o se cobró con otro medio en vez de efectivo?<br>• En <b>pagos mixtos</b> solo cuenta la parte en efectivo.<br>• ¿Estaba bien el <b>monto inicial</b>?<br>• Si el cajero hizo ventas mientras estaba <b>otra caja/sucursal</b> distinta, no cuentan en este turno.<br>En <b>Ver detalle</b> del turno ves cada total para encontrar de dónde sale.' },
+      a: 'La diferencia es <b>efectivo contado − efectivo esperado</b>: si es negativa dice <b>FALTANTE</b> y si es positiva <b>SOBRANTE</b>. Revisá:<br>• ¿Hubo <b>retiros, gastos o ingresos</b> de efectivo sin cargar en <b>Movimientos de caja</b>?<br>• ¿Se <b>anuló</b> una venta (las anuladas no suman) o se cobró con otro medio en vez de efectivo?<br>• En <b>pagos mixtos</b> solo cuenta la parte en efectivo.<br>• ¿Estaba bien el <b>monto inicial</b>? ¿Contaste bien los billetes?<br>• Si el cajero hizo ventas mientras estaba en <b>otra caja o sucursal</b>, no cuentan en este turno.<br>Si igual hay diferencia, escribila en la <b>Observación</b> (si no, el sistema te lo pregunta antes de cerrar). En <b>Ver</b> del historial ves cada total del turno.' },
 
     { id: 'c-nota', modulo: 'caja',
       q: '¿Para qué sirve la "Nota de caja"?',
@@ -239,47 +242,57 @@ window.AX_AYUDA = {
       a: 'Es un espacio para dejar un <b>aviso entre turnos</b> (ej: "quedaron $40.000 guardados el viernes"). Escribilo y tocá <b>Guardar nota</b>: queda con fecha, hora y quién la editó. Funciona aunque la caja esté cerrada.' },
 
     { id: 'c-historial', modulo: 'caja',
-      q: '¿Cómo veo los turnos de caja anteriores?',
-      kw: ['historial de turnos', 'turnos anteriores', 'cajas cerradas', 'ver turno', 'cierre anterior', 'caja de ayer', 'reporte de caja', 'detalle del turno', 'quien cerro'],
-      a: 'Al final de la pantalla de <b>Caja</b> está el <b>Historial de turnos</b> con cajero, apertura, cierre, inicial, ventas y estado. Tocá <b>Ver</b> en un turno para abrir el <b>Detalle del turno</b>.<br>Para ver el listado completo de ventas con filtros o anular alguna, usá <b>Historial</b>.' },
+      q: '¿Cómo veo los turnos de caja anteriores o reimprimo un cierre?',
+      kw: ['historial de turnos', 'turnos anteriores', 'cajas cerradas', 'ver turno', 'cierre anterior', 'caja de ayer', 'reporte de caja', 'detalle del turno', 'quien cerro', 'reimprimir cierre', 'comprobante de caja', 'imprimir cierre'],
+      a: 'Al final de la pantalla de <b>Caja</b> está el <b>Historial de turnos</b> con cajero, apertura, cierre, inicial, ventas, <b>diferencia</b> (<i>Sin diferencia</i> o el monto) y estado.<br>• <b>Ver</b>: abre el <b>Detalle del turno</b> (esperado, contado, diferencia, ventas por método y movimientos).<br>• <b>Comprobante</b>: abre el comprobante de cierre para <b>imprimir</b> (con esperado, contado, diferencia, observación, lo que queda de fondo y lo que hay que retirar o depositar, y espacio para firmas).<br>Para ver el listado completo de ventas con filtros o anular alguna, usá <b>Historial</b>.' },
+
+    { id: 'c-vieja', modulo: 'caja',
+      q: 'Me aparece un aviso: “La caja está abierta desde ayer”',
+      kw: ['caja abierta desde ayer', 'caja vieja', 'aviso de caja', 'cerrar caja ahora', 'dia anterior', 'no cerre la caja', 'me olvide de cerrar', 'caja abierta hace dias', 'alerta amarilla', 'turno viejo'],
+      a: 'Es un recordatorio: te olvidaste de cerrar la caja de un día anterior. El aviso te dice <b>desde cuándo</b> está abierta y cuántos días lleva.<br>Tocá <b>Cerrar caja ahora</b>, contá el efectivo y cerrala; después <b>abrí una nueva</b>. Así cada día queda cuadrado y las ventas de días distintos no se mezclan en el mismo turno.' },
+
+    { id: 'c-atajos', modulo: 'caja',
+      q: '¿Qué atajos de teclado tiene la pantalla de Caja?',
+      kw: ['atajos', 'teclas', 'teclado', 'atajo caja', 'ctrl enter', 'esc', 'rapido', 'shortcuts', 'combinaciones'],
+      a: '<b>M</b>: nuevo movimiento (ingreso o retiro).<br><b>C</b>: cerrar caja.<br><b>Esc</b>: cierra la ventana abierta.<br>En el cierre: <b>↑ ↓ / Enter</b> pasan de un billete al siguiente y <b>Ctrl + Enter</b> cierra la caja e imprime el comprobante.<br>Los atajos no funcionan mientras estás escribiendo en un campo.' },
 
     /* ───────── HISTORIAL ───────── */
     /* ───────── CLIENTES (detallado, según la pantalla real) ───────── */
     { id: 'cl-nuevo', modulo: 'clientes',
       q: '¿Cómo cargo un cliente nuevo?',
       kw: ['nuevo cliente', 'agregar cliente', 'crear cliente', 'cargar cliente', 'alta cliente', 'dni', 'cuit', 'datos del cliente', 'registrar cliente', 'anotar cliente', 'sumar cliente'],
-      a: '1. En <b>Clientes</b> tocá <b>Nuevo Cliente</b>.<br>2. Completá el <b>Nombre *</b> (nombre completo o razón social). Lo único obligatorio es el nombre.<br>3. Si querés, cargá <b>CUIT / DNI</b>, <b>Teléfono</b>, <b>Email</b>, <b>Dirección</b>, <b>Localidad</b> y la <b>Condición IVA</b> (Consumidor Final, Responsable Inscripto, Monotributista, Exento o No Responsable).<br>4. Elegí una <b>Categoría</b> (o creá una nueva con el botón <b>+</b>).<br>5. Si vas a fiarle, poné el <b>Monto máximo de deuda ($)</b>.<br>6. Guardá.<br><br>Para facturar con CUIT o mandarle recordatorios por WhatsApp, conviene cargar esos datos bien.',
+      a: '1. En <b>Clientes</b> tocá <b>Nuevo Cliente</b> (o apretá la tecla <b>N</b>).<br>2. Completá el <b>Nombre *</b> (nombre completo o razón social). Lo único obligatorio es el nombre.<br>3. Si querés, cargá <b>CUIT / DNI</b>, <b>Teléfono</b>, <b>Email</b>, <b>Dirección</b>, <b>Localidad</b> y la <b>Condición IVA</b> (Consumidor Final, Responsable Inscripto, Monotributista, Exento o No Responsable).<br>4. Elegí una <b>Categoría</b> (opcional) o creá una nueva con el botón <b>+</b>.<br>5. Si vas a fiarle, tildá <b>Límite de crédito (cuenta corriente)</b> y poné el monto máximo que puede deber. Si no lo tildás queda <i>Sin límite</i>.<br>6. Guardá.<br><br>Para facturar con CUIT o mandarle recordatorios por WhatsApp, conviene cargar esos datos bien.',
       link: ['Ir a Clientes', '/clientes'] },
 
     { id: 'cl-cuenta', modulo: 'clientes',
       q: '¿Cómo funciona la cuenta corriente de un cliente?',
       kw: ['cuanto me debe un cliente', 'cuanto me debe', 'cuenta corriente', 'deuda', 'debe', 'saldo', 'ver cuenta', 'movimientos', 'estado de cuenta', 'saldo a favor', 'historial de movimientos', 'fiado'],
-      a: 'Cuando vendés a <b>cuenta corriente (fiado)</b> el importe queda como deuda del cliente. En <b>Clientes</b> ves el <b>Saldo</b> de cada uno (en rojo si debe).<br>Tocá el botón <b>Cuenta</b> de su fila para ver el <b>Historial de movimientos</b>: cada cargo y cada pago, con el <b>Total cargado</b>, el <b>Total pagado</b> y el saldo que va quedando. Desde ahí también podés <b>cobrar</b>, <b>registrar un cargo</b> o <b>exportar el estado de cuenta</b>.' },
+      a: 'Cuando vendés a <b>cuenta corriente (fiado)</b> el importe queda como deuda del cliente. En <b>Clientes</b> ves el <b>Saldo</b> de cada uno: <b style="color:#dc2626">Debe</b> en rojo, <b style="color:#059669">Al día</b> en verde o <b style="color:#d97706">A favor</b> si dejó plata adelantada.<br>Para ver el detalle, tocá el botón <b>⋯</b> (más acciones) de su fila y elegí <b>Ver cuenta corriente</b> (o seleccionalo con las flechas y apretá <b>Enter</b>). Se abre el <b>Historial de movimientos</b>: cada cargo y cada pago, con el total cargado, el total pagado y el saldo que va quedando.<br>Desde ahí también podés <b>registrar un pago</b>, <b>registrar un cargo</b>, <b>imprimir</b> o bajar el estado de cuenta en <b>CSV</b>.<br><br>Los pagos se descuentan primero de las <b>deudas más viejas</b>.' },
 
     { id: 'cl-pago', modulo: 'clientes',
       q: '¿Cómo registro que un cliente me pagó una deuda?',
-      kw: ['registrar pago', 'cobrar deuda', 'me pago', 'pago de deuda', 'cobrar al cliente', 'entrega', 'cancelar deuda', 'abonar', 'pago a cuenta', 'cobranza', 'me dio plata'],
-      a: '1. En <b>Clientes</b>, en la fila del cliente tocá el botón de <b>cobrar</b> (o desde <b>Cuenta → Cobrar</b>). Se abre <b>Registrar Pago</b>.<br>2. Ves el <b>Saldo deudor total</b>. Escribí el <b>Monto a cobrar ($)</b>, o tocá <b>Pagar todo</b> para cancelar la deuda completa. Debajo aparece el <b>Saldo pendiente tras el pago</b>.<br>3. Elegí el <b>Medio de cobro</b> (efectivo, transferencia, etc.) y, si querés, una descripción (ej: "Transferencia").<br>4. Confirmá.<br><br><b>Importante:</b> si cobrás en <b>efectivo</b> y la caja está abierta, la plata se suma sola a la caja. Si no hay caja abierta, el sistema te avisa que <b>no se sumó</b>: abrí la caja y cargalo como ingreso (Movimientos manuales).<br>Después podés mandarle el <b>comprobante por WhatsApp</b> (necesita tener el celular cargado).' },
+      kw: ['registrar pago', 'cobrar deuda', 'me pago', 'pago de deuda', 'cobrar al cliente', 'entrega', 'cancelar deuda', 'abonar', 'pago a cuenta', 'cobranza', 'me dio plata', 'cobrar', 'boton cobrar', 'cobrar todo'],
+      a: '1. En <b>Clientes</b>, en la fila del cliente que debe tocá el botón azul <b>Cobrar</b> (o seleccionalo con las flechas y apretá la tecla <b>C</b>). Se abre <b>Registrar pago</b>.<br>2. Ves el <b>Saldo deudor total</b>. Escribí el <b>Monto a cobrar ($)</b>, o tocá <b>Cobrar todo</b> para cancelar la deuda completa. Debajo aparece lo que va a quedar: <i>Saldo pendiente tras el pago</i>, <i>Quedará al día ✓</i> o <i>Queda a favor</i> si pagó de más.<br>3. Elegí el <b>Medio de cobro</b> (efectivo, transferencia, etc.) y, si querés, una descripción.<br>4. Tocá <b>Confirmar pago</b>.<br><br><b>Importante:</b> si cobrás en <b>efectivo</b> y la caja está abierta, la plata se suma sola a la caja (aparece como <i>Ingreso · Cobro de deuda</i>). Con otro medio de cobro queda registrado pero <b>no entra a la caja de efectivo</b>. Si no hay caja abierta, el sistema te avisa que no se sumó: abrí la caja y cargalo como ingreso.<br>Al terminar podés mandarle el <b>comprobante por WhatsApp</b> (necesita tener el celular cargado).<br><br>Si el cliente <b>no debe nada</b>, el botón dice <b>Recargar</b> (preguntame “¿Cómo cargo saldo a favor?”).' },
 
     { id: 'cl-cargo', modulo: 'clientes',
       q: '¿Cómo le anoto a un cliente algo que se llevó sin hacer una venta?',
-      kw: ['registrar cargo', 'cargo', 'anotar deuda', 'se llevo', 'sumar a la cuenta', 'fiar sin venta', 'deuda manual', 'anotar fiado', 'agregar deuda', 'bolsa de harina'],
-      a: 'Usá <b>Registrar Cargo</b> (desde la <b>Cuenta</b> del cliente): es para anotar "lo que el cliente se lleva" y descontarlo del saldo a favor o sumarlo a su deuda.<br>Cargá el <b>Monto ($)</b> y una <b>Descripción</b> (ej: "Bolsa de harina", "Semana 1") y tocá <b>Registrar Cargo</b>.' },
+      kw: ['registrar cargo', 'cargo', 'cargar consumo', 'consumo', 'anotar deuda', 'se llevo', 'sumar a la cuenta', 'fiar sin venta', 'deuda manual', 'anotar fiado', 'agregar deuda', 'bolsa de harina'],
+      a: 'En la fila del cliente tocá <b>⋯</b> → <b>Cargar consumo</b> (también está en su <b>Cuenta corriente</b> como <b>Registrar cargo</b>). Sirve para anotar lo que el cliente se lleva y <b>sumarlo a su deuda</b> (o descontarlo de su saldo a favor).<br>Cargá el <b>Monto ($)</b> y una <b>Descripción</b> (ej: “Bolsa de harina”, “Semana 1”) y tocá <b>Registrar Cargo</b>.' },
 
     { id: 'cl-limite', modulo: 'clientes',
       q: '¿Cómo pongo un límite de deuda a un cliente?',
-      kw: ['limite de credito', 'limite', 'monto maximo', 'tope de deuda', 'no puede deber mas', 'bloquear fiado', 'maximo de deuda', 'limite de fiado'],
-      a: 'Al crear o editar el cliente (lápiz ✏️), completá <b>Monto máximo de deuda ($)</b>. Si lo dejás vacío queda <b>sin límite</b> y puede fiarse sin restricción. Si el cliente supera ese monto, <b>el sistema bloquea la venta</b> a cuenta corriente. En la lista ves el límite en la columna <b>Límite crédito</b>.' },
+      kw: ['limite de credito', 'limite', 'monto maximo', 'tope de deuda', 'no puede deber mas', 'bloquear fiado', 'maximo de deuda', 'limite de fiado', 'barra de credito', 'cuanto puede deber'],
+      a: 'Al crear o editar el cliente, tildá <b>Límite de crédito (cuenta corriente)</b> y poné el monto máximo que puede deber. Si no lo tildás queda <b>Sin límite</b> y puede fiarse sin restricción. Si el cliente supera el límite, <b>el sistema bloquea la venta</b> a cuenta corriente.<br>En la tabla, la columna <b>Límite de crédito</b> muestra cuánto usó sobre el total (ej: <b>$0 / $50.000</b>) con una barrita de color.' },
 
     { id: 'cl-whatsapp', modulo: 'clientes',
       q: '¿Cómo le recuerdo la deuda a un cliente por WhatsApp?',
       kw: ['whatsapp', 'recordar deuda', 'recordatorio', 'avisar deuda', 'mensaje', 'cobrar por whatsapp', 'wa', 'recordarle', 'celular', 'no abre whatsapp', 'enviar comprobante whatsapp'],
-      a: 'En <b>Clientes</b>, en la fila de un cliente que debe, tocá el botón de <b>WhatsApp</b> ("Recordarle la deuda por WhatsApp"): se abre WhatsApp con el mensaje armado con su nombre y saldo.<br>Necesita que el cliente tenga <b>celular cargado</b>. Cargalo con código de área + número, sin 0 ni 15 (ej: <b>383 4123456</b>). Si te dice que no pudo interpretar el celular, editá al cliente y corregilo.' },
+      a: 'En <b>Clientes</b>, en la fila de un cliente que debe, tocá <b>⋯</b> → <b>Recordar por WhatsApp</b> (te muestra hace cuántos días debe). Se abre WhatsApp con el mensaje armado con su nombre y saldo.<br>Necesita que el cliente tenga <b>celular cargado</b>. Cargalo con código de área + número, sin 0 ni 15 (ej: <b>383 4123456</b>). Si te dice que no pudo interpretar el celular, editá al cliente y corregilo.<br>Esa opción solo aparece para los clientes que <b>deben</b>.' },
 
     { id: 'cl-filtros', modulo: 'clientes',
       q: '¿Cómo busco clientes o veo solo los que me deben?',
-      kw: ['buscar cliente', 'deudores', 'quien me debe', 'filtrar clientes', 'al dia', 'ordenar', 'mayor deuda', 'lista de deudores', 'clientes con deuda', 'categoria'],
-      a: 'En <b>Clientes</b> usá el buscador (por nombre o documento) y los botones <b>Todos</b>, <b>Deudores</b> y <b>Al día</b>. También podés filtrar por <b>categoría</b> y ordenar: <b>A → Z</b>, <b>Mayor deuda primero</b> o <b>Menor deuda primero</b>.' },
+      kw: ['buscar cliente', 'deudores', 'quien me debe', 'filtrar clientes', 'al dia', 'ordenar', 'mayor deuda', 'lista de deudores', 'clientes con deuda', 'categoria', 'a favor', 'mas de 30', 'mas de 60', 'deuda mas antigua', 'buscar por telefono'],
+      a: 'En <b>Clientes</b> usá el buscador (por <b>nombre, CUIT/DNI o teléfono</b>; atajo: tecla <b>/</b>) y los botones de filtro, cada uno con la cantidad de clientes: <b>Todos · Deudores · +30 días · +60 días · Al día · A favor</b>.<br>También podés filtrar por <b>categoría</b> y ordenar por <b>A → Z</b>, <b>Deuda más antigua primero</b>, <b>Mayor deuda primero</b> o <b>Menor deuda primero</b>.<br>Atajo: tocá una de las tarjetas de arriba (Total adeudado, Deuda de más de 30 días, Saldo a favor) y se filtra sola.' },
 
     { id: 'cl-importar', modulo: 'clientes',
       q: '¿Cómo cargo muchos clientes desde un Excel?',
@@ -288,18 +301,44 @@ window.AX_AYUDA = {
 
     { id: 'cl-exportar', modulo: 'clientes',
       q: '¿Cómo descargo la lista de clientes o el estado de cuenta?',
-      kw: ['exportar clientes', 'descargar clientes', 'csv', 'pdf', 'lista de clientes', 'estado de cuenta', 'imprimir deudas', 'bajar clientes', 'exportar estado de cuenta'],
-      a: 'En <b>Clientes</b>, arriba de la tabla, tocá <b>CSV</b> o <b>PDF</b> para descargar la lista. Para el <b>estado de cuenta</b> de un cliente, abrí su <b>Cuenta</b> y usá el botón de exportar: sale con todos sus movimientos.' },
+      kw: ['exportar clientes', 'descargar clientes', 'csv', 'pdf', 'lista de clientes', 'estado de cuenta', 'imprimir deudas', 'bajar clientes', 'exportar estado de cuenta', 'imprimir cuenta'],
+      a: 'En <b>Clientes</b>, arriba de la tabla, tocá <b>CSV</b> o <b>PDF</b> para descargar la lista (respeta el filtro que tengas puesto). Para el <b>estado de cuenta</b> de un cliente, abrí su <b>Cuenta corriente</b> (⋯ → Ver cuenta corriente) y usá <b>Imprimir</b> o <b>CSV</b>: sale con todos sus movimientos.' },
 
     { id: 'cl-editar', modulo: 'clientes',
       q: '¿Cómo edito o elimino un cliente?',
       kw: ['editar cliente', 'modificar cliente', 'cambiar telefono', 'corregir cliente', 'eliminar cliente', 'borrar cliente', 'quitar cliente', 'actualizar datos'],
-      a: 'En <b>Clientes</b>, en la fila del cliente: el <b>lápiz ✏️</b> es <b>Editar</b> y el <b>tacho 🗑️</b> es <b>Eliminar</b> (te pide confirmar "¿Eliminar cliente?"). Si el sistema no te deja eliminarlo, te muestra el motivo.' },
+      a: 'En <b>Clientes</b>, en la fila del cliente tocá <b>⋯</b> y elegí <b>Editar</b> o <b>Eliminar</b> (en rojo; te pide confirmar). Si el sistema no te deja eliminarlo, te muestra el motivo. El cliente <b>Consumidor Final</b> es el de por defecto y no se puede tocar.' },
 
     { id: 'cl-compras', modulo: 'clientes',
       q: '¿Cómo veo qué compró un cliente?',
       kw: ['historial de compras', 'que compro', 'compras del cliente', 'producto mas comprado', 'ver compras', 'ventas del cliente', 'cuanto compro'],
-      a: 'En <b>Clientes</b>, en la fila del cliente tocá el botón de <b>historial de compras</b>. Ves todas sus compras (podés buscar por N° de venta, producto o medio de pago) y su <b>producto más comprado</b>.' },
+      a: 'En <b>Clientes</b>, en la fila del cliente tocá <b>⋯</b> → <b>Ver compras</b>. Ves todas sus compras (podés buscar por N° de venta, producto o medio de pago) y su <b>producto más comprado</b>.' },
+
+    { id: 'cl-pantalla', modulo: 'clientes',
+      q: '¿Qué muestra la pantalla de Clientes? (las tarjetas de arriba)',
+      kw: ['pantalla de clientes', 'tarjetas', 'total adeudado', 'cuanto me deben', 'cobrado este mes', 'resumen de clientes', 'cobranzas', 'consumidor final', 'indicadores', 'deuda de mas de 30 dias', 'cuanto cobre'],
+      a: 'Arriba ves 4 tarjetas de resumen:<br>• <b>Total adeudado</b>: cuánta plata te deben en total y cuántos clientes deben (tocala para ver solo a los deudores).<br>• <b>Deuda de más de 30 días</b>: lo que lleva más de un mes sin cobrarse (tocala para ver quiénes son).<br>• <b>Cobrado este mes</b>: lo que cobraste de cuentas corrientes en el mes y cuántos cobros fueron.<br>• <b>Saldo a favor</b>: la plata que los clientes dejaron adelantada (tocala para verlos).<br><br>Abajo, la tabla: <b>Cliente · Saldo · Límite de crédito · Último pago · Acciones</b>. <b>Consumidor Final</b> es el cliente por defecto de las ventas sin cliente: no tiene cuenta ni acciones.',
+      link: ['Ir a Clientes', '/clientes'] },
+
+    { id: 'cl-antiguedad', modulo: 'clientes',
+      q: '¿Qué significa el “hace X días” en verde, naranja o rojo?',
+      kw: ['hace dias', 'antiguedad de la deuda', 'deuda vieja', 'desde cuando debe', 'cuantos dias debe', 'color', 'rojo', 'naranja', 'verde', 'vencida', 'mas de 30 dias', 'mas de 60 dias', 'ultimo pago', 'sin pagos'],
+      a: 'Debajo del saldo de quien debe aparece <b>desde cuándo</b> tiene la deuda (ej: <i>hace 173 días</i>), contando desde su deuda más vieja que todavía no cobraste. El color avisa qué tan atrasado está:<br>• <b>Verde</b>: hasta 30 días.<br>• <b>Naranja</b>: más de 30 días.<br>• <b>Rojo</b>: más de 60 días.<br>Para ver solo esos casos usá los botones <b>+30 días</b> y <b>+60 días</b>, o el orden <b>Deuda más antigua primero</b>.<br>La columna <b>Último pago</b> te dice cuándo y cuánto pagó por última vez (o <i>Sin pagos</i>).' },
+
+    { id: 'cl-recarga', modulo: 'clientes',
+      q: '¿Cómo cargo saldo a favor a un cliente? (botón Recargar)',
+      kw: ['recargar', 'recarga', 'saldo a favor', 'dejar plata', 'plata adelantada', 'adelanto', 'sena', 'anticipo', 'cargar saldo', 'monedero', 'credito a favor', 'boton recargar', 'deposito del cliente'],
+      a: 'Si el cliente <b>no debe nada</b>, en su fila el botón dice <b>Recargar</b> (en vez de Cobrar). Sirve cuando te deja plata adelantada:<br>1. Tocá <b>Recargar</b> (o la tecla <b>C</b> con el cliente seleccionado). Se abre <b>Recargar saldo</b> y ves su <b>Saldo a favor actual</b>.<br>2. Escribí el <b>Monto a recargar ($)</b>: abajo ves el <b>Nuevo saldo a favor</b>.<br>3. Elegí el <b>Medio de cobro</b> y tocá <b>Confirmar pago</b>.<br>El saldo a favor aparece en naranja (<b>A favor $…</b>) y se va usando cuando le cargás consumos o le vendés a cuenta corriente. Si recargás en <b>efectivo</b> con la caja abierta, el efectivo se suma a la caja.' },
+
+    { id: 'cl-menu', modulo: 'clientes',
+      q: '¿Qué opciones tiene el botón ⋯ de cada cliente?',
+      kw: ['tres puntos', 'menu del cliente', 'mas acciones', 'tres puntitos', 'opciones del cliente', 'boton de los puntos', 'acciones', 'donde esta editar', 'donde esta eliminar', 'donde esta el whatsapp'],
+      a: 'En cada fila, al lado de <b>Cobrar / Recargar</b>, está el botón <b>⋯ (Más acciones)</b>. Ahí tenés:<br>• <b>Ver cuenta corriente</b>: movimientos, cargos y pagos.<br>• <b>Ver compras</b>: historial de lo que compró.<br>• <b>Cargar consumo</b>: anotarle algo que se llevó.<br>• <b>Recordar por WhatsApp</b>: solo si debe.<br>• <b>Editar</b> sus datos.<br>• <b>Eliminar</b> (en rojo).' },
+
+    { id: 'cl-atajos', modulo: 'clientes',
+      q: '¿Qué atajos de teclado tiene la pantalla de Clientes?',
+      kw: ['atajos', 'teclas', 'teclado', 'atajo clientes', 'enter', 'rapido', 'shortcuts', 'combinaciones', 'buscar con teclado', 'flechas'],
+      a: '<b>/</b>: va al buscador.<br><b>N</b>: nuevo cliente.<br><b>↑ ↓</b>: te movés por la lista (la fila queda resaltada con una barra azul).<br><b>Enter</b>: abre la cuenta corriente del cliente seleccionado.<br><b>C</b>: cobrar (o recargar) al cliente seleccionado.<br><b>Esc</b>: cierra el menú o sale del buscador.<br>Los atajos no funcionan mientras estás escribiendo en un campo o con una ventana abierta.' },
 
     /* ───────── HISTORIAL (detallado, según la pantalla real) ───────── */
     { id: 'h-buscar', modulo: 'historial',
@@ -389,9 +428,9 @@ window.AX_AYUDA = {
     /* ───────── PRESUPUESTOS / REMITOS ───────── */
     /* ───────── INVENTARIO / STOCK ───────── */
     { id: 'i-etiquetas', modulo: 'inventario',
-      q: '¿Cómo imprimo etiquetas con código de barras?',
-      kw: ['etiqueta', 'etiquetas', 'imprimir codigo de barras', 'imprimir etiquetas', 'precio en gondola', 'rotular', 'barcode', 'etiquetado'],
-      a: 'Entrá a <b>Inventario → Etiquetado</b>, elegí los productos y la cantidad de etiquetas, y mandalo a imprimir. Cada etiqueta lleva el código de barras y el precio.',
+      q: '¿Cómo imprimo etiquetas con código de barras y elijo el tamaño?',
+      kw: ['etiqueta', 'etiquetas', 'imprimir codigo de barras', 'imprimir etiquetas', 'precio en gondola', 'rotular', 'barcode', 'etiquetado', 'sin etiquetar', 'productos nuevos', 'cambio de precio', 'etiquetas que faltan', 'que etiquetas imprimir', 'cartel de precio', 'cambio el precio', 'reetiquetar', 'tamano de etiqueta', 'tamaño de la etiqueta', 'etiquetas adhesivas', 'impresora de etiquetas', 'ean', 'ean13', 'codigo de barras propio', 'codigo de fabrica', 'cambiar tamano etiqueta', 'etiqueta mas grande', 'etiqueta mas chica', 'sku no imprimible'],
+      a: 'Entrá a <b>Inventario → Etiquetado</b>.<br>1. Elegí qué etiquetar: tocá las filas, buscá por nombre/SKU o filtrá por categoría. Cada producto dice si está <b>Sin etiquetar</b>, si <b>Cambió el precio</b> o si está <b>Al día ✓</b>. Con <b>Elegir los que faltan</b> seleccionás de una vez los que necesitan etiqueta.<br>2. A la derecha ponés <b>cuántas etiquetas</b> de cada uno.<br>3. Elegí el <b>formato</b>: <b>Hoja A4</b> (varias por hoja), <b>Etiquetas adhesivas</b> (una por vez, para impresoras de etiquetas) o <b>Rollo 58/80mm</b>.<br>4. Elegí el <b>tamaño</b>: una medida lista (ej. 50×25 o 60×40 mm) o <i>Otro tamaño…</i> con tu ancho y alto en mm. En A4 te dice cuántas entran por hoja, y abajo ves <b>cómo va a quedar</b>. En los rollos elegís el tamaño del texto. Tu elección queda guardada para la próxima.<br>5. Tildá qué lleva: <b>Precio</b>, <b>Nombre/logo del negocio</b> y el <b>número debajo de las barras</b>.<br>6. Tocá <b>Generar e imprimir</b>. Con etiquetas adhesivas, en la ventana de impresión elegí el mismo tamaño de papel y márgenes en Ninguno.<br><br><b>Código de barras:</b> el número es el <b>SKU</b> (lo mismo que lee la caja). Si el SKU ya es un código de comercio válido (EAN-13, EAN-8 o UPC) sale como tal; si no, como Code128. En la lista ves cuál es de cada producto. Si ves <b>⚠ no imprimible</b>, el SKU tiene tildes o ñ: editalo en el producto.',
       link: ['Ir a Etiquetado', '/inventario/etiquetas'] },
 
     /* ───────── INVENTARIO (detallado, según la pantalla real) ───────── */
@@ -409,7 +448,7 @@ window.AX_AYUDA = {
     { id: 'i-editar', modulo: 'inventario',
       q: '¿Cómo edito un producto? (precio, nombre, categoría…)',
       kw: ['editar producto', 'modificar producto', 'cambiar precio', 'cambiar nombre', 'corregir producto', 'actualizar producto', 'lapiz', 'modificar precio', 'editar precio', 'cambiar categoria'],
-      a: 'En <b>Inventario</b> buscá el producto (por nombre o código) y tocá el <b>lápiz ✏️</b> de su fila. Se abre la misma ventana de carga con los datos: cambiá lo que necesites y tocá <b>Guardar</b>.<br>El cambio vale para las ventas nuevas; las ventas ya hechas no se modifican.<br>Para cambiar el precio de <b>muchos productos a la vez</b>, usá <b>Actualizar precios</b>.' },
+      a: 'En <b>Inventario</b> buscá el producto (por nombre o código) y tocá el <b>lápiz ✏️</b> de su fila. Se abre la misma ventana de carga con los datos: cambiá lo que necesites y tocá <b>Guardar</b>.<br>El cambio vale para las ventas nuevas; las ventas ya hechas no se modifican.<br>Para cambiar el precio de <b>muchos productos a la vez</b>, usá <b>Más acciones → Actualizar precios</b>.' },
 
     { id: 'i-eliminar', modulo: 'inventario',
       q: '¿Cómo elimino un producto?',
@@ -444,7 +483,7 @@ window.AX_AYUDA = {
     { id: 'i-tarjeta', modulo: 'inventario',
       q: '¿Cómo cargo un precio distinto para tarjeta?',
       kw: ['precio tarjeta', 'precio con tarjeta', 'tarjeta mas cara', 'lista tarjeta', 'recargo tarjeta producto', 'credito precio'],
-      a: 'En el formulario de producto completá <b>Precio Tarjeta</b> (opcional). Se usa cuando el Punto de venta está en modo <b>Tarjeta</b>. Si lo dejás vacío, usa el precio minorista.<br>Para actualizar todos los precios de tarjeta de golpe (por ejemplo +10% sobre el minorista), usá <b>Actualizar precios</b>.' },
+      a: 'En el formulario de producto completá <b>Precio Tarjeta</b> (opcional). Se usa cuando el Punto de venta está en modo <b>Tarjeta</b>. Si lo dejás vacío, usa el precio minorista.<br>Para actualizar todos los precios de tarjeta de golpe (por ejemplo +10% sobre el minorista), usá <b>Más acciones → Actualizar precios</b>.' },
 
     { id: 'i-promo', modulo: 'inventario',
       q: '¿Cómo pongo un producto en promoción / oferta?',
@@ -454,7 +493,7 @@ window.AX_AYUDA = {
     { id: 'i-iva', modulo: 'inventario',
       q: '¿Cómo cargo el IVA de un producto?',
       kw: ['iva', 'alicuota', '21', '10.5', 'exento', 'impuesto', 'iva producto', 'responsable inscripto', 'iva masivo', 'neto'],
-      a: 'Si tu comercio es <b>Responsable Inscripto</b>, el IVA es <b>obligatorio</b>: elegí la alícuota (21%, 10,5%, 27%, 5%, 2,5% o 0% exento) en el formulario. El precio que cargás es <b>final, con IVA incluido</b>, y abajo ves el "Desglose fiscal estimado" (neto e IVA).<br>Para el resto de las condiciones es opcional: tildá <b>IVA</b> y poné el porcentaje.<br>Para asignar IVA a muchos productos juntos, usá el botón <b>Asignar IVA masivo</b> (solo aparece para Responsable Inscripto).' },
+      a: 'Si tu comercio es <b>Responsable Inscripto</b>, el IVA es <b>obligatorio</b>: elegí la alícuota (21%, 10,5%, 27%, 5%, 2,5% o 0% exento) en el formulario. El precio que cargás es <b>final, con IVA incluido</b>, y abajo ves el "Desglose fiscal estimado" (neto e IVA).<br>Para el resto de las condiciones es opcional: tildá <b>IVA</b> y poné el porcentaje.<br>Para asignar IVA a muchos productos juntos, usá <b>Más acciones → Asignar IVA masivo</b> (solo aparece para Responsable Inscripto).' },
 
     { id: 'i-imagen', modulo: 'inventario',
       q: '¿Cómo le pongo una foto al producto?',
@@ -469,22 +508,22 @@ window.AX_AYUDA = {
     { id: 'i-variantes', modulo: 'inventario',
       q: '¿Cómo cargo varios productos parecidos (talles, colores, medidas)?',
       kw: ['carga rapida', 'variantes', 'talles', 'colores', 'medidas', 'varios productos', 'mismo producto', 'talle s m l', 'remera', 'llave', 'pesos'],
-      a: 'Usá el botón <b>Carga rápida</b> en Inventario:<br>1. Poné el <b>Nombre base</b> (ej: "Llave Ferrawi"), <b>Categoría</b>, <b>Precio</b> y <b>Stock inicial</b>.<br>2. En <b>Variantes</b> escribí una por línea (11mm, 12mm…) o tocá un atajo: <b>S M L XL</b>, <b>Medidas mm</b>, <b>Colores</b> o <b>Pesos</b>.<br>3. Tocá <b>Previsualizar</b> para ver los productos que se van a crear ("Llave Ferrawi 11mm", etc.).<br>4. Tocá <b>Crear productos</b>.' },
+      a: 'En Inventario entrá a <b>Más acciones → Carga rápida</b>:<br>1. Poné el <b>Nombre base</b> (ej: "Llave Ferrawi"), <b>Categoría</b>, <b>Precio</b> y <b>Stock inicial</b>.<br>2. En <b>Variantes</b> escribí una por línea (11mm, 12mm…) o tocá un atajo: <b>S M L XL</b>, <b>Medidas mm</b>, <b>Colores</b> o <b>Pesos</b>.<br>3. Tocá <b>Previsualizar</b> para ver los productos que se van a crear ("Llave Ferrawi 11mm", etc.).<br>4. Tocá <b>Crear productos</b>.' },
 
     { id: 'i-actprecios', modulo: 'inventario',
       q: '¿Cómo actualizo los precios de todos los productos (aumento)?',
       kw: ['actualizar precios', 'aumento', 'aumentar precios', 'subir precios', 'inflacion', 'reducir precios', 'precios masivo', 'aumento general', 'ajustar precios', 'porcentaje todos'],
-      a: 'Usá el botón <b>Actualizar precios</b> en Inventario. Son 4 pasos en pantalla:<br>1. <b>Tomar como base</b>: el precio Minorista o el Mayorista.<br>2. <b>Actualizar precio de</b>: Tarjeta, Mayorista o Minorista.<br>3. <b>Operación</b>: % Aumentar, % Reducir, $ Aumentar monto fijo o $ Reducir monto fijo.<br>4. <b>Aplicar a</b>: todos los productos o una categoría.<br>Antes de confirmar ves una previsualización; después tocá <b>Aplicar a N productos</b>.' },
+      a: 'En Inventario entrá a <b>Más acciones → Actualizar precios</b>. Son 4 pasos en pantalla:<br>1. <b>Tomar como base</b>: el precio Minorista o el Mayorista.<br>2. <b>Actualizar precio de</b>: Tarjeta, Mayorista o Minorista.<br>3. <b>Operación</b>: % Aumentar, % Reducir, $ Aumentar monto fijo o $ Reducir monto fijo.<br>4. <b>Aplicar a</b>: todos los productos o una categoría.<br>Antes de confirmar ves una previsualización; después tocá <b>Aplicar a N productos</b>.' },
 
     { id: 'i-importar', modulo: 'inventario',
       q: '¿Cómo cargo muchos productos desde un Excel?',
       kw: ['importar excel', 'carga masiva', 'cargar 200 productos', 'cientos de productos', 'tengo muchos productos', 'cargar todos mis productos', 'miles de productos', 'lista grande', 'subir excel', 'planilla', 'importar productos', 'cargar desde excel', 'csv', 'xlsx', 'muchos productos', 'migrar productos', 'plantilla'],
-      a: '1. En <b>Inventario</b> tocá <b>Importar Excel</b>.<br>2. Descargá la <b>plantilla de ejemplo</b> y completala (las columnas pueden ir en cualquier orden; las obligatorias están marcadas con *).<br>3. Arrastrá el archivo (.xlsx, .xls o .csv, máx. 5 MB) o hacé click para elegirlo.<br>4. Revisá la previsualización. Si hay productos que ya existen te marca <b>conflictos</b>: elegí <b>Actualizar</b> o <b>Ignorar</b> (uno por uno, o <b>Actualizar todos</b> / <b>Ignorar todos</b>).<br>5. Tocá <b>Importar</b>.<br>Las columnas incluyen nombre, precio, stock, categoría, IVA, precios mayorista/tarjeta/costo, promo y pesable.' },
+      a: '1. En <b>Inventario</b> tocá <b>Más acciones → Importar desde Excel</b>.<br>2. Descargá la <b>plantilla de ejemplo</b> y completala (las columnas pueden ir en cualquier orden; las obligatorias están marcadas con *).<br>3. Arrastrá el archivo (.xlsx, .xls o .csv, máx. 5 MB) o hacé click para elegirlo.<br>4. Revisá la previsualización. Si hay productos que ya existen te marca <b>conflictos</b>: elegí <b>Actualizar</b> o <b>Ignorar</b> (uno por uno, o <b>Actualizar todos</b> / <b>Ignorar todos</b>).<br>5. Tocá <b>Importar</b>.<br>Las columnas incluyen nombre, precio, stock, categoría, IVA, precios mayorista/tarjeta/costo, promo y pesable.' },
 
     { id: 'i-exportar', modulo: 'inventario',
       q: '¿Cómo descargo mi lista de productos en Excel?',
       kw: ['exportar', 'exportar xlsx', 'descargar productos', 'bajar inventario', 'lista de productos', 'excel de productos', 'backup productos'],
-      a: 'En <b>Inventario</b> tocá <b>Exportar XLSX</b>: se descarga una planilla con tus productos.' },
+      a: 'En <b>Inventario</b> tocá <b>Más acciones → Exportar a Excel</b>: se descarga una planilla con tus productos.' },
 
     { id: 'i-lista', modulo: 'inventario',
       q: '¿Cómo veo los precios mayorista o de tarjeta en la lista?',
@@ -522,7 +561,7 @@ window.AX_AYUDA = {
     { id: 'ven-cargar', modulo: 'vencimientos',
       q: '¿Cómo cargo la fecha de vencimiento de un producto?',
       kw: ['vencimiento', 'fecha de vencimiento', 'cargar vencimiento', 'poner vencimiento', 'vence', 'lote', 'caducidad', 'fecha vencimiento', 'colocar vencimiento', 'agregar vencimiento'],
-      a: '1. Entrá a <b>Vencimientos</b> y tocá <b>Cargar vencimiento</b>.<br>2. En <b>Producto</b> escribí el nombre o escaneá el código y elegilo de la lista.<br>3. Poné la <b>Cantidad</b> de unidades de ese lote y la <b>Fecha de vencimiento</b>.<br>4. Elegí una opción:<br>&nbsp;• <b>Es mercadería nueva</b>: suma esas unidades al stock y anota cuándo vencen.<br>&nbsp;• <b>Ya la tengo cargada en el stock</b>: no cambia el stock, solo anota la fecha.<br>5. Tocá <b>Guardar</b>.<br><br>Si un mismo producto tiene unidades con distintas fechas, cargá un lote por cada fecha.',
+      a: '1. Entrá a <b>Inventario → Vencimientos</b> y tocá <b>Cargar vencimiento</b>.<br>2. En <b>Producto</b> escribí el nombre o escaneá el código y elegilo de la lista.<br>3. Poné la <b>Cantidad</b> de unidades de ese lote y la <b>Fecha de vencimiento</b>.<br>4. Elegí una opción:<br>&nbsp;• <b>Es mercadería nueva</b>: suma esas unidades al stock y anota cuándo vencen.<br>&nbsp;• <b>Ya la tengo cargada en el stock</b>: no cambia el stock, solo anota la fecha.<br>5. Tocá <b>Guardar</b>.<br><br>Si un mismo producto tiene unidades con distintas fechas, cargá un lote por cada fecha.',
       link: ['Ir a Vencimientos', '/vencimientos'] },
 
     { id: 'ven-estados', modulo: 'vencimientos',
@@ -636,7 +675,7 @@ window.AX_AYUDA = {
     { id: 'g-caja', modulo: 'gastos',
       q: '¿Los gastos se descuentan de la caja?',
       kw: ['gasto de la caja', 'sacar de la caja', 'descontar de caja', 'caja y gastos', 'pague con plata de caja', 'efectivo del cajon', 'gasto en efectivo', 'afecta la caja'],
-      a: 'Los <b>gastos y la caja son registros separados</b>: cargar un gasto no mueve la plata de la caja. Si pagaste un gasto con efectivo del cajón, además cargalo en <b>Caja → Movimientos manuales</b> como <b>Retiro</b>, así el efectivo esperado del cierre cuadra.' },
+      a: 'Los <b>gastos y la caja son registros separados</b>: cargar un gasto en <b>Gastos</b> no mueve la plata de la caja. Si pagaste un gasto con efectivo del cajón, además cargalo en <b>Caja → − Gasto en efectivo</b> (queda como <i>Retiro · Gasto</i>), así el efectivo esperado del cierre cuadra.' },
 
     /* ───────── REPORTES / DASHBOARD (detallado, según la pantalla real) ───────── */
     { id: 'r-ver', modulo: 'reportes',
@@ -768,7 +807,7 @@ window.AX_AYUDA = {
     { id: 'imp-catalogo-inv', modulo: 'importar',
       q: '¿Importar "Catálogo" es lo mismo que importar productos al Inventario?',
       kw: ['catalogo o inventario', 'importar productos', 'diferencia importar', 'donde importo productos', 'productos al inventario', 'importar al catalogo', 'excel de productos', 'importar excel inventario', 'cargar productos con stock'],
-      a: 'No son lo mismo:<br>• <b>Importar → Catálogo (productos)</b> carga tu <b>vidriera digital</b> (catálogo propio para clientes). <b>No toca tu Inventario.</b><br>• Para cargar los productos que <b>vendés en el Punto de venta</b> (con stock, costo y precios), usá <b>Inventario → Importar Excel</b>.' },
+      a: 'No son lo mismo:<br>• <b>Importar → Catálogo (productos)</b> carga tu <b>vidriera digital</b> (catálogo propio para clientes). <b>No toca tu Inventario.</b><br>• Para cargar los productos que <b>vendés en el Punto de venta</b> (con stock, costo y precios), usá <b>Inventario → Más acciones → Importar desde Excel</b>.' },
 
     /* ───────── SUCURSALES ───────── */
     { id: 'su-cambiar', modulo: 'sucursales',

@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title }) %>
+<script src="/js/axui.js"></script>
 
 <style>
 .rv-wrap    { padding: 24px; max-width: 1100px; margin: 0 auto; }
@@ -439,7 +440,7 @@ async function cargarCuentaCorriente() {
 async function buscar() {
   const desde = document.getElementById('fechaDesde').value;
   const hasta = document.getElementById('fechaHasta').value;
-  if (!desde || !hasta) { alert('Seleccioná las fechas'); return; }
+  if (!desde || !hasta) { axAlert('Seleccioná las fechas'); return; }
 
   const sp = document.getElementById('spinner');
   sp.style.display = 'block';
@@ -452,7 +453,7 @@ async function buscar() {
     const data = await r.json();
     sp.style.display = 'none';
 
-    if (!data.ok) { alert('Error: ' + data.error); return; }
+    if (!data.ok) { axAlert('Error: ' + data.error); return; }
     if (!data.total_ventas || data.total_ventas === 0) {
       document.getElementById('secVacio').style.display = '';
       return;
@@ -468,7 +469,7 @@ async function buscar() {
     chequearCoherencia(desde, hasta);
   } catch(e) {
     sp.style.display = 'none';
-    alert('Error de conexión');
+    axAlert('Error de conexión');
   }
 }
 

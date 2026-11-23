@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Clientes' }) %>
+<script src="/js/axui.js"></script>
 <style>
 .cat-cliente-pill {
   display: inline-flex; align-items: center;
@@ -31,166 +32,149 @@
 
     <main class="page-body">
 
-      <div class="page-header">
-        <div class="page-header-title">
-          <h2>Clientes</h2>
-          <p>Gestión de clientes y cuentas corrientes.</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn-action btn-action-outline" onclick="abrirImportarClientes()">
-            <i class="bi bi-file-earmark-excel"></i> Importar Excel
-          </button>
-          <button class="btn-action btn-action-primary" onclick="abrirNuevo()">
-            <i class="bi bi-person-plus"></i> Nuevo Cliente
-          </button>
-        </div>
+      <% const COB = (typeof cobranza !== 'undefined' && cobranza) ? cobranza : { porCliente: {}, kpis: {} }; %>
+    <% const K = COB.kpis || {}; %>
+    <% const fm  = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
+    <% const fm0 = n => '$' + Number(n || 0).toLocaleString('es-AR'); %>
+    <% const hace = d => (d === '' || d == null) ? '' : (d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'); %>
+    <% const pl = (n, s1, sp) => Number(n) === 1 ? s1 : sp; %>
+    <div class="page-header">
+      <div class="page-header-title">
+        <h2>Clientes</h2>
+        <p>Cuentas corrientes y cobranzas: quién debe, cuánto y desde cuándo.</p>
       </div>
-
-      <!-- Buscador + Filtros + Exportar -->
-      <div class="page-toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;">
-        <div class="search-input-wrap" style="flex:1;min-width:200px;max-width:320px">
-          <i class="bi bi-search"></i>
-          <input id="q" class="search-input" placeholder="Buscar por nombre o documento…" oninput="filtrar()">
-        </div>
-
-        <!-- Filtro estado -->
-        <div style="display:flex;gap:5px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:4px;">
-          <button class="filtro-chip on" data-filtro="todos"    onclick="setFiltro(this)">Todos</button>
-          <button class="filtro-chip"    data-filtro="deudores" onclick="setFiltro(this)"><i class="bi bi-exclamation-circle" style="color:#ef4444;margin-right:4px;"></i>Deudores</button>
-          <button class="filtro-chip"    data-filtro="al-dia"   onclick="setFiltro(this)"><i class="bi bi-check-circle" style="color:#10b981;margin-right:4px;"></i>Al día</button>
-        </div>
-
-        <!-- Filtro categoría -->
-        <select id="categoriaSelect" onchange="filtrar()" class="filter-select" style="padding:8px 28px 8px 12px;font-size: 14px;">
-          <option value="">Todas las categorías</option>
-        </select>
-
-        <!-- Ordenar -->
-        <select id="ordenSelect" onchange="filtrar()" class="filter-select" style="padding:8px 28px 8px 12px;font-size: 14px;">
-          <option value="nombre">Ordenar: A → Z</option>
-          <option value="mayor-deuda">Mayor deuda primero</option>
-          <option value="menor-deuda">Menor deuda primero</option>
-        </select>
-
-        <!-- Exportar -->
-        <div style="display:flex;gap:6px;margin-left:auto;">
-          <button onclick="exportarClientesCSV()"
-            style="display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);border:1.5px solid rgba(16,185,129,.4);background:rgba(16,185,129,.07);color:#059669;font-size: 14px;font-weight:700;cursor:pointer;font-family:var(--font-body);">
-            <i class="bi bi-filetype-csv"></i> CSV
-          </button>
-          <button onclick="exportarClientesPDF()"
-            style="display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:var(--radius-sm);border:1.5px solid rgba(99,102,241,.4);background:rgba(99,102,241,.07);color:#4f46e5;font-size: 14px;font-weight:700;cursor:pointer;font-family:var(--font-body);">
-            <i class="bi bi-file-earmark-pdf"></i> PDF
-          </button>
-        </div>
+      <div>
+        <button class="btn-action btn-action-outline" onclick="abrirImportarClientes()">
+          <i class="bi bi-file-earmark-excel"></i> Importar Excel
+        </button>
+        <button class="btn-action btn-action-primary" onclick="abrirNuevo()">
+          <i class="bi bi-person-plus"></i> Nuevo Cliente <kbd class="cl-kbd cl-kbd-w">N</kbd>
+        </button>
       </div>
+    </div>
 
-      <!-- Resumen rápido -->
-      <div id="resumenClientes" style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;"></div>
+    <!-- Resumen de cobranzas -->
+    <div class="cl-kpis">
+      <div class="cl-kpi cl-kpi-click" onclick="setFiltroPorNombre('deudores')" title="Ver los clientes que deben">
+        <small>TOTAL ADEUDADO</small><b style="color:#dc2626;"><%= fm(K.total_adeudado) %></b>
+        <span><%= K.clientes_deudores || 0 %> <%= pl(K.clientes_deudores, 'cliente debe', 'clientes deben') %></span>
+      </div>
+      <div class="cl-kpi cl-kpi-warn cl-kpi-click" onclick="setFiltroPorNombre('v30')" title="Ver los clientes con deuda de más de 30 días">
+        <small>DEUDA DE MÁS DE 30 DÍAS</small><b><%= fm(K.vencida30) %></b>
+        <span><%= K.clientes_vencida30 || 0 %> <%= pl(K.clientes_vencida30, 'cliente', 'clientes') %> · tocá para verlos</span>
+      </div>
+      <div class="cl-kpi">
+        <small>COBRADO ESTE MES</small><b style="color:#059669;"><%= fm(K.cobrado_mes) %></b>
+        <span><%= K.cobros_mes || 0 %> <%= pl(K.cobros_mes, 'cobro', 'cobros') %></span>
+      </div>
+      <div class="cl-kpi cl-kpi-click" onclick="setFiltroPorNombre('favor')" title="Ver los clientes con saldo a favor">
+        <small>SALDO A FAVOR</small><b><%= fm(K.a_favor) %></b>
+        <span><%= K.clientes_a_favor || 0 %> <%= pl(K.clientes_a_favor, 'cliente', 'clientes') %></span>
+      </div>
+    </div>
 
-      <!-- Tabla -->
-      <div class="card-panel">
-        <div class="card-panel-body">
-          <table class="sales-table" id="tablaClientes">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>CUIT / DNI</th>
-                <th>Saldo</th>
-                <th>Límite crédito</th>
-                <th style="width:240px">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% (clientes || []).forEach(c => { %>
-                <tr data-id="<%= c.id %>" data-tel="<%= c.telefono || '' %>" data-saldo="<%= Number(c.saldo || 0) %>">
-                  <td class="sale-id"><%= c.id %></td>
-                  <td>
-                    <strong><%= c.nombre %></strong>
-                    <% if (c.id === 1) { %>
-                      <span style="font-size: 11.5px;padding:1px 7px;border-radius:20px;background:rgba(27,79,216,.1);color:var(--color-primary);margin-left:6px;font-weight:600;">Default</span>
-                    <% } %>
-                  </td>
-                  <td style="color:var(--text-secondary);font-family:var(--font-mono)"><%= c.documento || '—' %></td>
-                  <td>
-                    <% if (c.categoria) { %>
-                      <span class="cat-cliente-pill" data-cat="<%= c.categoria %>"><%= c.categoria %></span>
-                    <% } else { %>
-                      <span style="color:var(--text-muted);font-size: 13.5px;">—</span>
-                    <% } %>
-                  </td>
-                  <td>
-                    <% if (c.saldo > 0) { %>
-                      <span class="badge-status badge-anulado">Debe $<%= Number(c.saldo).toFixed(2) %></span>
-                    <% } else if (c.saldo < 0) { %>
-                      <span class="badge-status badge-pendiente">A favor $<%= Math.abs(Number(c.saldo)).toFixed(2) %></span>
-                    <% } else { %>
-                      <span class="badge-status badge-pagado">Al día</span>
-                    <% } %>
-                  </td>
-                  <td>
-                    <% if (c.limite_credito != null) { %>
-                      <% const usado = Math.max(0, c.saldo || 0); %>
-                      <% const pct = Math.min(100, Math.round((usado / c.limite_credito) * 100)); %>
-                      <% const color = pct >= 90 ? '#ef4444' : pct >= 70 ? '#f59e0b' : '#10b981'; %>
-                      <div style="font-size: 12.5px;color:var(--text-secondary);margin-bottom:3px;">
-                        $<%= Number(usado).toLocaleString('es-AR') %> / $<%= Number(c.limite_credito).toLocaleString('es-AR') %>
-                      </div>
-                      <div style="width:100%;max-width:120px;height:5px;background:var(--border-color);border-radius:3px;overflow:hidden;">
-                        <div style="width:<%= pct %>%;height:100%;background:<%= color %>;border-radius:3px;transition:width .3s;"></div>
-                      </div>
-                    <% } else { %>
-                      <span style="color:var(--text-muted);font-size: 13.5px;">Sin límite</span>
-                    <% } %>
-                  </td>
-                  <td>
-                    <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
-                      <% if (c.id === 1) { %>
-                        <span style="color:var(--text-muted);font-size: 13.5px;">—</span>
-                      <% } else { %>
-                      <button class="btn-action btn-action-outline btn-sm" onclick="verMovimientos(<%= c.id %>, '<%= c.nombre %>', <%= c.saldo %>)" title="Ver cuenta corriente">
-                        <i class="bi bi-clock-history"></i> Cuenta
-                      </button>
-                      <% } %>
-                      <% if (c.id !== 1) { %>
-                        <button class="btn-action btn-action-outline btn-sm" onclick="abrirHistorialVentas(<%= c.id %>, '<%= c.nombre.replace(/'/g, "\\'") %>')" title="Ver historial de compras"
-                          style="color:#6366f1;border-color:rgba(99,102,241,.3);">
-                          <i class="bi bi-bag-check"></i> Compras
-                        </button>
-                      <% } %>
-                      <% if (c.id !== 1) { %>
-                        <button class="btn-action btn-action-outline btn-sm" onclick="abrirCargo(<%= c.id %>, '<%= c.nombre %>')" title="Lo que el cliente se lleva (descuenta del saldo a favor o suma a la cuenta)"
-                          style="color:#d97706;border-color:rgba(217,119,6,.3);">
-                          <i class="bi bi-bag-dash"></i> Consumo
-                        </button>
-                      <% } %>
-                      <% if (c.id !== 1) { %>
-                        <% const _debe = (c.saldo || 0) > 0; %>
-                        <button class="btn-action btn-action-primary btn-sm" onclick="abrirPago(<%= c.id %>, '<%= c.nombre %>', <%= c.saldo %>)" title="<%= _debe ? 'Registrar un pago del cliente' : 'Cargar saldo a favor (recarga)' %>">
-                          <i class="bi <%= _debe ? 'bi-cash' : 'bi-wallet2' %>"></i> <%= _debe ? 'Cobrar' : 'Recargar' %>
-                        </button>
-                        <% if (_debe) { %>
-                        <button class="btn-action btn-action-outline btn-sm" onclick="recordarDeuda(<%= c.id %>)" title="Recordarle la deuda por WhatsApp"
-                          style="color:#16a34a;border-color:rgba(22,163,74,.35);">
-                          <i class="bi bi-whatsapp"></i>
-                        </button>
-                        <% } %>
-                      <% } %>
-                      <% if (c.id !== 1) { %>
-                        <button class="btn-action btn-action-outline btn-sm" onclick="abrirEditar(<%= JSON.stringify(c) %>)" title="Editar" style="color:var(--color-primary);border-color:rgba(27,79,216,.3);">
-                          <i class="bi bi-pencil"></i>
-                        </button>
-                        <button class="btn-action btn-action-ghost btn-sm" onclick="eliminar(<%= c.id %>)" title="Eliminar">
-                          <i class="bi bi-trash3"></i>
-                        </button>
-                      <% } %>
-                    </div>
-                  </td>
-                </tr>
-              <% }) %>
-            </tbody>
-          </table>
+    <!-- Buscador + filtros + exportar -->
+    <div class="page-toolbar">
+      <div class="search-input-wrap">
+        <i class="bi bi-search"></i>
+        <input id="q" class="search-input" placeholder="Buscar por nombre, CUIT/DNI o teléfono…" oninput="filtrar()">
+        <kbd class="cl-kbd cl-kbd-in">/</kbd>
+      </div>
+      <select id="categoriaSelect" onchange="filtrar()" class="filter-select">
+        <option value="">Todas las categorías</option>
+      </select>
+      <select id="ordenSelect" onchange="filtrar()" class="filter-select">
+        <option value="nombre">Ordenar: A → Z</option>
+        <option value="mas-antigua">Deuda más antigua primero</option>
+        <option value="mayor-deuda">Mayor deuda primero</option>
+        <option value="menor-deuda">Menor deuda primero</option>
+      </select>
+      <div>
+        <button onclick="exportarClientesCSV()" class="btn-action btn-action-outline btn-sm"><i class="bi bi-filetype-csv"></i> CSV</button>
+        <button onclick="exportarClientesPDF()" class="btn-action btn-action-outline btn-sm"><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+      </div>
+    </div>
+    <div class="cl-chips">
+      <button class="filtro-chip on" data-filtro="todos"    onclick="setFiltro(this)">Todos</button>
+      <button class="filtro-chip"    data-filtro="deudores" onclick="setFiltro(this)">Deudores</button>
+      <button class="filtro-chip"    data-filtro="v30"      onclick="setFiltro(this)">+30 días</button>
+      <button class="filtro-chip"    data-filtro="v60"      onclick="setFiltro(this)">+60 días</button>
+      <button class="filtro-chip"    data-filtro="al-dia"   onclick="setFiltro(this)">Al día</button>
+      <button class="filtro-chip"    data-filtro="favor"    onclick="setFiltro(this)">A favor</button>
+    </div>
+    <div id="resumenClientes" style="display:none;"></div>
+
+    <!-- Tabla -->
+    <div class="card-panel">
+      <div class="card-panel-body">
+        <table class="sales-table" id="tablaClientes">
+          <thead>
+            <tr><th>Cliente</th><th>Saldo</th><th>Límite de crédito</th><th>Último pago</th><th style="width:190px;">Acciones</th></tr>
+          </thead>
+          <tbody>
+          <% (clientes || []).forEach(c => {
+               const cb = COB.porCliente[c.id] || {};
+               const saldo = Number(c.saldo || 0);
+               const debe = saldo > 0.005;
+               const dias = (cb.dias != null) ? cb.dias : '';
+               const tono = dias === '' ? '' : (dias > 60 ? 'cl-age-3' : dias > 30 ? 'cl-age-2' : 'cl-age-1');
+               const up = cb.ultimo_pago;
+               const docTxt = c.documento ? ((String(c.documento).replace(/\D/g, '').length === 11 ? 'CUIT ' : 'DNI ') + c.documento) : 'Sin documento';
+          %>
+            <tr data-id="<%= c.id %>" data-tel="<%= c.telefono || '' %>" data-saldo="<%= saldo %>" data-dias="<%= dias %>"
+                data-nombre="<%= c.nombre %>" data-doc="<%= c.documento || '' %>" data-cat="<%= c.categoria || '' %>"
+                data-up-fecha="<%= up ? String(up.fecha).slice(0, 10) : '' %>" data-up-monto="<%= up ? up.monto : '' %>"
+                data-json="<%= JSON.stringify(c) %>">
+              <td>
+                <strong><%= c.nombre %></strong>
+                <% if (c.id === 1) { %><span class="cl-pill">Default</span><% } %>
+                <% if (c.categoria) { %><span class="cat-cliente-pill" data-cat="<%= c.categoria %>"><%= c.categoria %></span><% } %>
+                <div class="cl-sub"><%= docTxt %></div>
+              </td>
+              <td>
+                <% if (debe) { %>
+                  <b class="cl-debe">Debe <%= fm(saldo) %></b>
+                  <% if (tono) { %><div><span class="cl-age <%= tono %>"><%= hace(dias) %></span></div><% } %>
+                <% } else if (saldo < -0.005) { %>
+                  <b class="cl-favor">A favor <%= fm(Math.abs(saldo)) %></b>
+                <% } else { %>
+                  <span class="cl-aldia">Al día</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (c.limite_credito != null) { %>
+                  <% const usado = Math.max(0, saldo); const pct = c.limite_credito > 0 ? Math.min(100, Math.round((usado / c.limite_credito) * 100)) : 100;
+                     const color = pct >= 90 ? '#ef4444' : pct >= 70 ? '#f59e0b' : '#10b981'; %>
+                  <div class="cl-lim"><%= fm0(usado) %> / <%= fm0(c.limite_credito) %></div>
+                  <div class="cl-bar"><i style="width:<%= pct %>%;background:<%= color %>;"></i></div>
+                <% } else { %>
+                  <span class="cl-sub">Sin límite</span>
+                <% } %>
+              </td>
+              <td>
+                <% if (c.id === 1) { %><span class="cl-sub">—</span>
+                <% } else if (up) { %>
+                  <div><%= hace(up.dias) %></div>
+                  <div class="cl-sub"><%= fm0(up.monto) %><%= up.metodo ? ' · ' + up.metodo : '' %></div>
+                <% } else { %><span class="cl-sub">Sin pagos</span><% } %>
+              </td>
+              <td>
+                <% if (c.id === 1) { %><span class="cl-sub">—</span><% } else { %>
+                <div class="cl-acts">
+                  <button type="button" class="btn-action btn-action-primary btn-sm cl-cobrar" data-id="<%= c.id %>"
+                          title="<%= debe ? 'Registrar un pago del cliente' : 'Cargar saldo a favor (recarga)' %>">
+                    <i class="bi <%= debe ? 'bi-cash' : 'bi-wallet2' %>"></i> <%= debe ? 'Cobrar' : 'Recargar' %>
+                  </button>
+                  <button type="button" class="btn-action btn-action-outline btn-sm cl-more" data-id="<%= c.id %>" title="Más acciones" aria-haspopup="menu">
+                    <i class="bi bi-three-dots"></i>
+                  </button>
+                </div>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
         </div>
       </div>
 
@@ -226,7 +210,7 @@
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
         <div>
           <label style="font-size: 13.5px;font-weight:700;color:var(--text-primary);display:block;margin-bottom:6px;">CUIT / DNI</label>
-          <input type="text" id="c_documento" placeholder="Opcional"
+          <input type="text" id="c_documento" placeholder="Escribí el CUIT o DNI y se completa solo"
             style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-family:var(--font-mono);font-size: 15px;outline:none;transition:border .2s;"
             onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'">
         </div>
@@ -657,6 +641,18 @@
 
 <%- include('../partials/scripts') %>
 
+<script src="/js/padron.js"></script>
+<script>
+// Al escribir CUIT o DNI se completan nombre, condición IVA y domicilio desde ARCA
+AxPadron.auto({ doc: 'c_documento', nombre: 'c_nombre', onResultado: function (d) {
+  var cond = document.getElementById('c_cond_iva');
+  if (cond && !cond.value) cond.value = d.condicionIva;
+  var dir = document.getElementById('c_direccion');
+  if (dir && !dir.value.trim() && d.domicilio && d.domicilio.direccion) dir.value = d.domicilio.direccion;
+  var loc = document.getElementById('c_localidad');
+  if (loc && !loc.value.trim() && d.domicilio && d.domicilio.localidad) loc.value = d.domicilio.localidad;
+}});
+</script>
 <script>
 'use strict';
 let _editClienteId  = null;
@@ -729,20 +725,20 @@ async function guardarCliente() {
   const localidad = document.getElementById('c_localidad').value.trim();
   const tieneLimit = document.getElementById('c_limite_check').checked;
   const limite_credito = tieneLimit ? (parseFloat(document.getElementById('c_limite_credito').value.replace(/\./g,'').replace(',','.')) || null) : null;
-  if (!nombre) { alert('El nombre es obligatorio'); return; }
+  if (!nombre) { axAlert('El nombre es obligatorio'); return; }
   const categoria = document.getElementById('c_categoria')?.value || null;
   const url    = _editClienteId ? `/api/clientes/${_editClienteId}` : '/api/clientes';
   const method = _editClienteId ? 'PUT' : 'POST';
   const r = await fetch(url, { method, headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ nombre, documento, telefono, email, direccion, limite_credito, categoria: categoria || null, cond_iva, localidad }) });
-  if (!r.ok) { const e = await r.json().catch(()=>({})); alert(e.error || 'Error'); return; }
+  if (!r.ok) { const e = await r.json().catch(()=>({})); axAlert(e.error || 'Error'); return; }
   location.reload();
 }
 
 async function eliminar(id) {
-  if (!confirm('¿Eliminar cliente?')) return;
+  if (!(await axConfirm('¿Eliminar cliente?', {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
   const r = await fetch(`/api/clientes/${id}`, { method: 'DELETE' });
-  if (!r.ok) { const e = await r.json().catch(()=>({})); alert(e.error || 'Error'); return; }
+  if (!r.ok) { const e = await r.json().catch(()=>({})); axAlert(e.error || 'Error'); return; }
   location.reload();
 }
 
@@ -763,12 +759,12 @@ function cerrarModalCargo() { document.getElementById('modalCargo').classList.re
 async function confirmarCargo() {
   const monto = parseFloat(document.getElementById('cargo_monto').value.replace(/\./g,'').replace(',','.'));
   const desc  = document.getElementById('cargo_desc').value.trim();
-  if (!monto || monto <= 0) { alert('Ingresá un monto válido'); return; }
+  if (!monto || monto <= 0) { axAlert('Ingresá un monto válido'); return; }
   const r = await fetch(`/api/clientes/${_cargoClienteId}/cargo`, {
     method: 'POST', headers: {'Content-Type':'application/json'},
     body: JSON.stringify({ monto, descripcion: desc || 'Cargo manual' })
   });
-  if (!r.ok) { const e = await r.json().catch(()=>({})); alert(e.error || 'Error'); return; }
+  if (!r.ok) { const e = await r.json().catch(()=>({})); axAlert(e.error || 'Error'); return; }
   location.reload();
 }
 
@@ -905,8 +901,8 @@ function waNumero(tel) {
   return '549' + d;
 }
 function waPesos(n) { return '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-function waMensajeRecordatorio(nombre, saldo) {
-  return `Hola ${nombre}! 👋 Te escribimos de ${EMPRESA_NOMBRE}. Te recordamos que tenés un saldo pendiente de ${waPesos(saldo)}. ` +
+function waMensajeRecordatorio(nombre, saldo, dias) {
+  return `Hola ${nombre}! 👋 Te escribimos de ${EMPRESA_NOMBRE}. Te recordamos que tenés un saldo pendiente de ${waPesos(saldo)}${dias && dias >= 2 ? ' (viene de hace ' + dias + ' días)' : ''}. ` +
          `Cuando puedas, pasá a abonarlo o avisanos si preferís transferir. ¡Gracias!`;
 }
 function waMensajeComprobante(nombre, monto, saldoNuevo, metodo) {
@@ -927,11 +923,12 @@ function _filaCliente(id) { return document.querySelector('tr[data-id="' + id + 
 function recordarDeuda(id) {
   const tr = _filaCliente(id);
   if (!tr) return;
-  const nombre = tr.querySelector('strong').textContent.trim();
+  const nombre = tr.dataset.nombre;
   const saldo  = Number(tr.dataset.saldo) || 0;
-  if (saldo <= 0) { alert('Este cliente no tiene deuda.'); return; }
-  if (!waAbrir(tr.dataset.tel, waMensajeRecordatorio(nombre, saldo))) {
-    alert(tr.dataset.tel
+  const dias   = tr.dataset.dias === '' ? null : Number(tr.dataset.dias);
+  if (saldo <= 0) { axAlert('Este cliente no tiene deuda.'); return; }
+  if (!waAbrir(tr.dataset.tel, waMensajeRecordatorio(nombre, saldo, dias))) {
+    axAlert(tr.dataset.tel
       ? 'No pude interpretar el celular "' + tr.dataset.tel + '". Editá el cliente (lápiz) y cargalo así: código de área + número, ej: 383 4123456.'
       : 'Este cliente no tiene celular cargado. Editalo (lápiz) y agregá su número.');
   }
@@ -945,16 +942,16 @@ async function confirmarPago() {
   const monto = parseFloat(document.getElementById('p_monto').value.replace(/\./g,'').replace(',','.'));
   const desc  = document.getElementById('p_desc').value.trim();
   const metodo = document.getElementById('p_metodo').value || 'Efectivo';
-  if (!monto || monto <= 0) { alert('Ingresá un monto válido'); return; }
+  if (!monto || monto <= 0) { axAlert('Ingresá un monto válido'); return; }
   _pagoEnviando = true;
   try {
     const r = await fetch(`/api/clientes/${_pagoClienteId}/pago`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({ monto, metodo, descripcion: desc || (_pagoDebe ? 'Pago' : 'Recarga de saldo') })
     });
-    if (!r.ok) { const e = await r.json().catch(()=>({})); alert(e.error || 'Error'); _pagoEnviando = false; return; }
+    if (!r.ok) { const e = await r.json().catch(()=>({})); axAlert(e.error || 'Error'); _pagoEnviando = false; return; }
     mostrarResultadoPago(await r.json(), monto, metodo);
-  } catch (e) { alert('No se pudo registrar el pago: ' + e.message); _pagoEnviando = false; }
+  } catch (e) { axAlert('No se pudo registrar el pago: ' + e.message); _pagoEnviando = false; }
 }
 
 function mostrarResultadoPago(res, monto, metodo) {
@@ -1144,64 +1141,79 @@ function setFiltro(btn) {
   _filtroActivo = btn.dataset.filtro;
   filtrar();
 }
+function setFiltroPorNombre(f) {
+  const b = document.querySelector('.filtro-chip[data-filtro="' + f + '"]');
+  if (b) { setFiltro(b); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
 
 let _filtrarTimer = null;
 function filtrar() {
   clearTimeout(_filtrarTimer);
   _filtrarTimer = setTimeout(_filtrarNow, 80);
 }
+const _numFila = (tr, k) => { const v = tr.dataset[k]; return v === '' || v == null ? null : Number(v); };
 function _filtrarNow() {
-  const q        = (document.getElementById('q')?.value || '').toLowerCase();
-  const orden    = document.getElementById('ordenSelect')?.value || 'nombre';
+  const q         = (document.getElementById('q')?.value || '').toLowerCase().trim();
+  const orden     = document.getElementById('ordenSelect')?.value || 'nombre';
   const catFiltro = document.getElementById('categoriaSelect')?.value || '';
-  const rows     = [...document.querySelectorAll('#tablaClientes tbody tr')];
+  const tokens    = q.split(/\s+/).filter(Boolean);
+  const rows      = [...document.querySelectorAll('#tablaClientes tbody tr')];
 
   rows.forEach(tr => {
-    const nombre   = tr.querySelector('td:nth-child(2)')?.innerText.toLowerCase() || '';
-    const doc      = tr.querySelector('td:nth-child(3)')?.innerText.toLowerCase() || '';
-    // Categoría está en columna 4, saldo en columna 5
-    const catTxt   = tr.querySelector('td:nth-child(4)')?.innerText.trim() || '';
-    const saldoTxt = tr.querySelector('td:nth-child(5)')?.innerText || '';
-    const debe     = saldoTxt.toLowerCase().includes('debe');
-    const alDia    = saldoTxt.toLowerCase().includes('al día') || saldoTxt.trim() === '—';
-
-    const matchQ   = !q || nombre.includes(q) || doc.includes(q);
-    const matchF   = _filtroActivo === 'todos' ||
-                     (_filtroActivo === 'deudores' && debe) ||
-                     (_filtroActivo === 'al-dia' && alDia);
-    const matchCat = !catFiltro || catTxt === catFiltro;
+    const saldo = _numFila(tr, 'saldo') || 0, dias = _numFila(tr, 'dias');
+    const doc = tr.dataset.doc || '';
+    const hay = (tr.dataset.nombre + ' ' + doc + ' ' + doc.replace(/\D/g, '') + ' ' + (tr.dataset.tel || '') + ' ' + (tr.dataset.cat || '')).toLowerCase();
+    const matchQ = tokens.every(t => hay.includes(t));
+    const f = _filtroActivo;
+    const matchF = f === 'todos'
+      || (f === 'deudores' && saldo > 0.005)
+      || (f === 'v30'      && saldo > 0.005 && dias != null && dias > 30)
+      || (f === 'v60'      && saldo > 0.005 && dias != null && dias > 60)
+      || (f === 'al-dia'   && Math.abs(saldo) <= 0.005)
+      || (f === 'favor'    && saldo < -0.005);
+    const matchCat = !catFiltro || tr.dataset.cat === catFiltro;
     tr.style.display = (matchQ && matchF && matchCat) ? '' : 'none';
   });
 
-  // Ordenar
   const tbody = document.querySelector('#tablaClientes tbody');
   const visible = rows.filter(tr => tr.style.display !== 'none');
   visible.sort((a, b) => {
-    if (orden === 'nombre') {
-      return (a.querySelector('td:nth-child(2)')?.innerText || '').localeCompare(
-             b.querySelector('td:nth-child(2)')?.innerText || '');
-    }
-    const getSaldo = tr => {
-      const t = tr.querySelector('td:nth-child(5)')?.innerText || '';
-      const m = t.match(/[\d.,]+/);
-      const v = m ? parseFloat(m[0].replace(/\./g,'').replace(',','.')) : 0;
-      return t.toLowerCase().includes('debe') ? v : -v;
-    };
-    return orden === 'mayor-deuda'
-      ? getSaldo(b) - getSaldo(a)
-      : getSaldo(a) - getSaldo(b);
+    const sa = _numFila(a, 'saldo') || 0, sb = _numFila(b, 'saldo') || 0;
+    if (orden === 'nombre')      return a.dataset.nombre.localeCompare(b.dataset.nombre, 'es', { sensitivity: 'base' });
+    if (orden === 'mayor-deuda') return sb - sa;
+    if (orden === 'menor-deuda') return sa - sb;
+    // más antigua: primero la deuda que viene de hace más días; los que no deben, al final
+    const da = sa > 0.005 ? (_numFila(a, 'dias') ?? -1) : -2, db = sb > 0.005 ? (_numFila(b, 'dias') ?? -1) : -2;
+    return db - da || sb - sa;
   });
   visible.forEach(tr => tbody.appendChild(tr));
+  _selFilaCl(null);
+}
+
+// Cantidad de clientes de cada filtro (en los botones)
+function contarFiltros() {
+  const c = { todos: 0, deudores: 0, v30: 0, v60: 0, 'al-dia': 0, favor: 0 };
+  document.querySelectorAll('#tablaClientes tbody tr').forEach(tr => {
+    const s = _numFila(tr, 'saldo') || 0, d = _numFila(tr, 'dias');
+    c.todos++;
+    if (s > 0.005) { c.deudores++; if (d != null && d > 30) c.v30++; if (d != null && d > 60) c.v60++; }
+    else if (s < -0.005) c.favor++; else c['al-dia']++;
+  });
+  document.querySelectorAll('.filtro-chip').forEach(b => {
+    let sp = b.querySelector('.cl-cnt');
+    if (!sp) { sp = document.createElement('span'); sp.className = 'cl-cnt'; b.appendChild(sp); }
+    sp.textContent = c[b.dataset.filtro] != null ? c[b.dataset.filtro] : '';
+  });
 }
 
 /* ── Exportar lista de clientes ── */
 function exportarClientesCSV() {
-  const rows = [...document.querySelectorAll('#tablaClientes tbody tr')]
-    .filter(tr => tr.style.display !== 'none');
-  let csv = '\uFEFFID;Nombre;Documento;Saldo\n';
+  const rows = [...document.querySelectorAll('#tablaClientes tbody tr')].filter(tr => tr.style.display !== 'none');
+  const num = n => Number(n || 0).toFixed(2).replace('.', ',');
+  let csv = '\uFEFFID;Nombre;Documento;Categoría;Saldo;Días de deuda;Último pago;Monto del último pago\n';
   rows.forEach(tr => {
-    const tds = tr.querySelectorAll('td');
-    csv += [tds[0]?.innerText, tds[1]?.innerText.trim(), tds[2]?.innerText, tds[3]?.innerText.trim()].join(';') + '\n';
+    const d = tr.dataset;
+    csv += [d.id, (d.nombre || '').replace(/;/g, ','), d.doc || '', d.cat || '', num(d.saldo), d.dias || '', d.upFecha || '', d.upMonto ? num(d.upMonto) : ''].join(';') + '\n';
   });
   const a = Object.assign(document.createElement('a'), {
     href: URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'})),
@@ -1213,15 +1225,17 @@ function exportarClientesCSV() {
 function exportarClientesPDF() {
   const rows = [...document.querySelectorAll('#tablaClientes tbody tr')]
     .filter(tr => tr.style.display !== 'none');
+  const _esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const _pe = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const filas = rows.map(tr => {
-    const tds = tr.querySelectorAll('td');
-    const saldo = tds[3]?.innerText.trim() || '—';
-    const color = saldo.includes('Debe') ? '#dc2626' : saldo.includes('favor') ? '#d97706' : '#10b981';
+    const d = tr.dataset, sal = Number(d.saldo) || 0;
+    const txt = sal > 0.005 ? 'Debe ' + _pe(sal) + (d.dias ? ' (' + d.dias + ' días)' : '') : sal < -0.005 ? 'A favor ' + _pe(-sal) : 'Al día';
+    const color = sal > 0.005 ? '#dc2626' : sal < -0.005 ? '#d97706' : '#10b981';
     return `<tr>
-      <td>${tds[0]?.innerText}</td>
-      <td><strong>${tds[1]?.innerText.trim()}</strong></td>
-      <td>${tds[2]?.innerText}</td>
-      <td style="color:${color};font-weight:700;">${saldo}</td>
+      <td>${_esc(d.id)}</td>
+      <td><strong>${_esc(d.nombre)}</strong></td>
+      <td>${_esc(d.doc || '—')}</td>
+      <td style="color:${color};font-weight:700;">${txt}</td>
     </tr>`;
   }).join('');
   const win = window.open('','_blank','width=800,height=600');
@@ -1426,7 +1440,7 @@ async function impCliFileSelected(evt) {
       const wb   = XLSX.read(e.target.result, { type:'array' });
       const ws   = wb.Sheets[wb.SheetNames[0]];
       const raw  = XLSX.utils.sheet_to_json(ws, { defval:'' });
-      if (!raw.length) { alert('Archivo vacío'); return; }
+      if (!raw.length) { axAlert('Archivo vacío'); return; }
 
       _impCliRows = raw.map(r => {
         const m = {};
@@ -1470,7 +1484,7 @@ async function impCliFileSelected(evt) {
       document.getElementById('imp_cli_step1').style.display    = 'none';
       document.getElementById('imp_cli_step2').style.display    = 'block';
       document.getElementById('imp_cli_footer').style.display   = 'flex';
-    } catch(err) { console.error(err); alert('Error leyendo el archivo.'); }
+    } catch(err) { console.error(err); axAlert('Error leyendo el archivo.'); }
   };
   reader.readAsArrayBuffer(file);
 }
@@ -1488,11 +1502,12 @@ async function ejecutarImportacionClientes() {
     });
     const res = await r.json();
     cerrarImportarClientes();
-    alert(`✅ Importación completada:\n• ${res.creados} creados\n• ${res.actualizados} actualizados${res.errores ? `\n• ${res.errores} errores` : ''}`);
+    axAlert(`✅ Importación completada:\n• ${res.creados} creados\n• ${res.actualizados} actualizados${res.errores ? `\n• ${res.errores} errores` : ''}`);
+    await new Promise(r => setTimeout(r, 3500)); // deja leer el resumen
     location.reload();
   } catch(e) {
     btn.disabled = false; label.textContent = 'Importar';
-    alert('Error al importar: ' + e.message);
+    axAlert('Error al importar: ' + e.message);
   }
 }
 
@@ -1650,3 +1665,100 @@ function cerrarHistorialVentas() {
 }
 
 </script>
+
+<script>
+/* ═══ Clientes: menú de acciones, atajos y conteos ═══ */
+let _kbFila = null;
+const _visiblesCl = () => [...document.querySelectorAll('#tablaClientes tbody tr')].filter(tr => tr.style.display !== 'none');
+const _datosFila = tr => ({ id: Number(tr.dataset.id), nombre: tr.dataset.nombre, saldo: Number(tr.dataset.saldo) || 0, dias: tr.dataset.dias === '' ? null : Number(tr.dataset.dias) });
+function _selFilaCl(tr) {
+  document.querySelectorAll('#tablaClientes tbody tr.kb-sel').forEach(x => x.classList.remove('kb-sel'));
+  if (tr) { tr.classList.add('kb-sel'); tr.scrollIntoView({ block: 'nearest' }); }
+  _kbFila = tr;
+}
+function cerrarMenuCl() { const m = document.getElementById('clMenu'); if (m) m.remove(); }
+function abrirMenuCl(btn) {
+  cerrarMenuCl();
+  const tr = btn.closest('tr'), d = _datosFila(tr);
+  const items = [
+    ['bi-clock-history', 'Ver cuenta corriente', () => verMovimientos(d.id, d.nombre, d.saldo)],
+    ['bi-bag-check',     'Ver compras',          () => abrirHistorialVentas(d.id, d.nombre)],
+    ['bi-bag-dash',      'Cargar consumo',       () => abrirCargo(d.id, d.nombre)],
+  ];
+  if (d.saldo > 0.005) items.push(['bi-whatsapp', 'Recordar por WhatsApp' + (d.dias >= 2 ? ' (hace ' + d.dias + ' días)' : ''), () => recordarDeuda(d.id)]);
+  items.push(['bi-pencil', 'Editar', () => abrirEditar(JSON.parse(tr.dataset.json))]);
+  items.push(['bi-trash3', 'Eliminar', () => eliminar(d.id), 'cl-menu-del']);
+  const m = document.createElement('div');
+  m.id = 'clMenu'; m.className = 'cl-menu'; m.setAttribute('role', 'menu');
+  items.forEach(it => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'menuitem');
+    if (it[3]) b.className = it[3];
+    b.innerHTML = '<i class="bi ' + it[0] + '"></i><span></span>'; b.querySelector('span').textContent = it[1];
+    b.onclick = () => { cerrarMenuCl(); it[2](); };
+    m.appendChild(b);
+  });
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(), h = m.offsetHeight || 230;
+  m.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+  m.style.top = ((r.bottom + h + 12 > window.innerHeight) ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
+}
+document.addEventListener('click', e => {
+  const cob = e.target.closest && e.target.closest('.cl-cobrar');
+  if (cob) { const d = _datosFila(cob.closest('tr')); cerrarMenuCl(); abrirPago(d.id, d.nombre, d.saldo); return; }
+  const more = e.target.closest && e.target.closest('.cl-more');
+  if (more) { e.stopPropagation(); abrirMenuCl(more); return; }
+  if (!(e.target.closest && e.target.closest('#clMenu'))) cerrarMenuCl();
+});
+window.addEventListener('scroll', cerrarMenuCl, true);
+
+// Teclado: / busca · ↑↓ mueve · Enter cuenta · C cobrar · N nuevo cliente
+document.addEventListener('keydown', e => {
+  const t = e.target, tag = t && t.tagName, escribiendo = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
+  if (e.key === 'Escape') { cerrarMenuCl(); if (t && t.id === 'q') t.blur(); return; }
+  if (document.querySelector('.sale-overlay.open, .ax-ov')) return;
+  const q = document.getElementById('q');
+  if (e.key === '/' && !escribiendo) { e.preventDefault(); q.focus(); q.select(); return; }
+  if (escribiendo) { if (t.id === 'q' && e.key === 'ArrowDown') { e.preventDefault(); t.blur(); _selFilaCl(_visiblesCl()[0]); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase();
+  if (k === 'n') { e.preventDefault(); abrirNuevo(); return; }
+  const vis = _visiblesCl(); if (!vis.length) return;
+  const i = vis.indexOf(_kbFila);
+  if (e.key === 'ArrowDown') { e.preventDefault(); _selFilaCl(vis[i < 0 ? 0 : Math.min(i + 1, vis.length - 1)]); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); _selFilaCl(vis[i < 0 ? 0 : Math.max(i - 1, 0)]); }
+  else if (_kbFila) {
+    const d = _datosFila(_kbFila); if (d.id === 1) return;
+    if (e.key === 'Enter') { e.preventDefault(); verMovimientos(d.id, d.nombre, d.saldo); }
+    else if (k === 'c') { e.preventDefault(); abrirPago(d.id, d.nombre, d.saldo); }
+  }
+});
+contarFiltros();
+</script>
+
+<style>
+  .cl-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px;}
+  @media (max-width:900px){.cl-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  .cl-kpi{background:var(--bg-card);border:1.5px solid var(--border-color);border-radius:16px;padding:14px 18px;display:flex;flex-direction:column;gap:2px;transition:border-color .12s,background .12s;}
+  .cl-kpi small{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--text-secondary);}
+  .cl-kpi b{font-size:28px;font-weight:800;line-height:1.2;color:var(--text-primary);}
+  .cl-kpi span{font-size:12.5px;color:var(--text-muted);}
+  .cl-kpi-click{cursor:pointer;} .cl-kpi-click:hover{border-color:var(--color-primary);}
+  .cl-kpi-warn{border-color:rgba(249,115,22,.5);} .cl-kpi-warn small,.cl-kpi-warn b{color:#c2410c;}
+  .cl-chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;}
+  .cl-cnt{margin-left:6px;padding:0 7px;border-radius:20px;background:rgba(0,0,0,.08);font-size:12px;font-weight:800;}
+  .filtro-chip.on .cl-cnt{background:rgba(255,255,255,.28);}
+  .cl-kbd{display:inline-block;padding:1px 7px;border-radius:6px;background:rgba(27,79,216,.12);color:var(--color-primary);font:700 11.5px var(--font-mono,monospace);}
+  .cl-kbd-w{background:rgba(255,255,255,.9);margin-left:6px;} .cl-kbd-in{margin-left:auto;margin-right:8px;flex-shrink:0;}
+  .cl-sub{font-size:12.5px;color:var(--text-muted);margin-top:2px;}
+  .cl-pill{margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(100,116,139,.15);color:var(--text-secondary);font-size:11.5px;font-weight:700;}
+  .cl-debe{color:#dc2626;font-size:16px;} .cl-favor{color:#d97706;font-size:16px;} .cl-aldia{color:#059669;font-weight:700;}
+  .cl-age{display:inline-block;margin-top:3px;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:800;}
+  .cl-age-1{background:rgba(16,185,129,.15);color:#047857;} .cl-age-2{background:rgba(249,115,22,.16);color:#c2410c;} .cl-age-3{background:rgba(239,68,68,.15);color:#b91c1c;}
+  .cl-lim{font-size:13px;} .cl-bar{height:7px;border-radius:99px;background:var(--border-color);overflow:hidden;margin-top:5px;max-width:170px;} .cl-bar i{display:block;height:100%;}
+  .cl-acts{display:flex;gap:6px;align-items:center;}
+  #tablaClientes tbody tr.kb-sel td{background:rgba(27,79,216,.08);} #tablaClientes tbody tr.kb-sel td:first-child{box-shadow:inset 4px 0 0 var(--color-primary);}
+  .cl-menu{position:fixed;z-index:3500;min-width:250px;background:var(--bg-card);border:1.5px solid var(--border-color);border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.25);padding:6px;}
+  .cl-menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border:none;border-radius:8px;background:none;color:var(--text-primary);font:600 14px var(--font-body,inherit);cursor:pointer;}
+  .cl-menu button:hover{background:var(--bg-surface-2);} .cl-menu button i{font-size:16px;color:var(--text-secondary);}
+  .cl-menu .cl-menu-del,.cl-menu .cl-menu-del i{color:#dc2626;}
+</style>

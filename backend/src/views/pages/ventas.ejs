@@ -1,4 +1,5 @@
 <%- include('../partials/head', { title: 'Ventas' }) %>
+<script src="/js/axui.js"></script>
 
 <style>
   body { overflow:hidden; }
@@ -656,6 +657,122 @@
     overflow: hidden; animation: modalPop .14s ease; max-height: 85vh;
     display: flex; flex-direction: column;
   }
+
+  /* ── Teclado: barra de atajos, ayuda F1, línea seleccionada ── */
+  .kb-bar{flex-shrink:0;height:36px;display:flex;align-items:center;gap:4px;padding:0 12px;background:#0F172A;color:#E2E8F0;overflow-x:auto;scrollbar-width:none;}
+  .kb-bar::-webkit-scrollbar{display:none;}
+  .kb-bar button{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:none;border-radius:8px;background:transparent;color:#E2E8F0;font:600 12.5px var(--font-body,inherit);cursor:pointer;white-space:nowrap;}
+  .kb-bar button:hover{background:rgba(255,255,255,.12);}
+  .kb-bar kbd,.atajos-box kbd{display:inline-block;min-width:20px;padding:1px 6px;border-radius:6px;font:700 11.5px var(--font-mono,monospace);text-align:center;background:#1B4FD8;color:#fff;}
+  .atajos-box kbd{background:#E8EEFC;color:#1B4FD8;}
+  [data-theme="dark"] .atajos-box kbd{background:rgba(27,79,216,.25);color:#9db8ff;}
+  @media (max-width:900px),(pointer:coarse){.kb-bar{display:none;}}
+  .atajos-ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);z-index:3000;padding:16px;}
+  .atajos-ov.open{display:flex;}
+  .atajos-box{width:100%;max-width:760px;max-height:calc(100vh - 32px);overflow:auto;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-color);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:22px 24px;}
+  .atajos-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 36px;}
+  @media (max-width:700px){.atajos-grid{grid-template-columns:1fr;}}
+  .atajos-grp{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--text-secondary);margin:14px 0 6px;}
+  .atajos-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;font-size:14px;border-bottom:1px solid var(--border-color);}
+  .cart-card.cart-sel{box-shadow:0 0 0 3px rgba(27,79,216,.28);border-color:var(--color-primary) !important;}
+  .sel-cliente-card.kb-sel{background:rgba(27,79,216,.10);box-shadow:inset 4px 0 0 var(--color-primary);}
+  .pm-btn{position:relative;}
+  .pm-key{position:absolute;top:6px;left:8px;min-width:18px;padding:0 5px;border-radius:6px;font:700 11px var(--font-mono,monospace);background:rgba(27,79,216,.14);color:var(--color-primary);text-align:center;}
+
+  /* ═══ Rediseño etapa 2 ═══ */
+  .pos-wrapper .pos-topbar{gap:12px;padding:14px 18px 12px;}
+  .pos-wrapper .scan-zone{height:58px;border:2px solid var(--color-primary);border-radius:14px;box-shadow:0 0 0 4px rgba(27,79,216,.10);padding:0 16px;background:var(--bg-card);}
+  .pos-wrapper #barcodeInput{font-size:18px;font-weight:500;}
+  .pos-wrapper .scan-zone .scan-icon{font-size:26px;color:var(--color-primary);}
+  .scan-kbd{margin-left:auto;flex-shrink:0;padding:3px 9px;border-radius:7px;background:rgba(27,79,216,.12);color:var(--color-primary);font:700 12px var(--font-mono,monospace);}
+  .scan-hint{flex:1 1 100%;font-size:13px;color:var(--text-secondary);margin-top:-4px;}
+  .scan-hint b{color:var(--text-primary);}
+  .pos-wrapper .sc-chips{gap:10px;align-items:center;}
+  .pos-wrapper .sc-chip{min-height:40px;padding-top:0;padding-bottom:0;border-radius:12px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:8px;}
+  .pos-wrapper .sc-chip.chip-cobrar{display:none;}
+  #btnLista,#dropLista{display:none !important;}
+  .seg-lista{display:inline-flex;align-items:center;border:1.5px solid var(--border-color);border-radius:12px;overflow:hidden;background:var(--bg-card);}
+  .seg-lista button{height:40px;padding:0 16px;border:none;background:transparent;color:var(--text-secondary);font:700 14px var(--font-body,inherit);cursor:pointer;transition:background .12s,color .12s;}
+  .seg-lista button:hover{background:rgba(27,79,216,.08);}
+  .seg-lista button.on{background:var(--color-primary);color:#fff;}
+  .seg-lista kbd{margin:0 8px;padding:2px 7px;border-radius:6px;background:rgba(27,79,216,.12);color:var(--color-primary);font:700 11.5px var(--font-mono,monospace);}
+  .pos-wrapper .prod-name{font-size:16px;}
+  .pos-wrapper .prod-price{font-size:19px;}
+  .prod-card.kb-selected .prod-name::after{content:'↵ Agregar';margin-left:10px;padding:2px 8px;border-radius:6px;background:var(--color-primary);color:#fff;font:800 11px var(--font-body,inherit);vertical-align:middle;}
+  .pos-wrapper .cart-title-txt{font-size:20px;font-weight:800;}
+  .mini-kbd{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:6px;background:rgba(27,79,216,.12);color:var(--color-primary);font:700 11px var(--font-mono,monospace);vertical-align:middle;}
+  .btn-clear-sm .mini-kbd{background:rgba(220,38,38,.1);color:#b91c1c;}
+  .pos-wrapper .cart-card{border-radius:14px;}
+  .pos-wrapper .cart-card-name{font-size:16px;font-weight:800;}
+  .pos-wrapper .cart-card-unit{font-size:13px;}
+  .pos-wrapper .qty-btn{width:38px;height:38px;font-size:18px;color:var(--color-primary);background:var(--bg-body);}
+  .pos-wrapper .qty-val{min-width:42px;height:38px;font-size:16px;font-weight:800;}
+  .pos-wrapper .cart-card-price{font-size:20px;font-weight:800;}
+  .pos-wrapper #subtotalVal{font-size:17px !important;}
+  .pos-wrapper #totalVal{font-size:34px !important;font-weight:800 !important;line-height:1.1;}
+  .pos-wrapper .btn-confirm{min-height:62px;border-radius:16px;font-size:21px;font-weight:800;background:linear-gradient(135deg,var(--color-primary),#6366f1);box-shadow:0 8px 20px rgba(27,79,216,.3);display:flex;align-items:center;justify-content:center;gap:12px;}
+  .pos-wrapper .btn-confirm:disabled{opacity:.5;box-shadow:none;cursor:not-allowed;}
+  .btn-kbd{padding:2px 9px;border-radius:7px;background:rgba(255,255,255,.95);color:var(--color-primary);font:800 13px var(--font-mono,monospace);}
+  .cobrar-hint{text-align:center;font-size:12px;color:var(--text-secondary);margin-top:-2px;}
+  @media (max-width:900px){.cobrar-hint,.scan-hint{display:none;}}
+
+  /* ── Esquina inferior derecha ordenada: cada cosa en su lugar ── */
+  @media (min-width:901px) and (pointer:fine){
+    body.pos-kbbar .pos-modo-ventana-logo{display:none !important;}
+    body.pos-kbbar .kb-bar{padding-right:58px;}
+    .kb-logo{height:26px;max-width:96px;object-fit:contain;background:#fff;border-radius:7px;padding:2px 8px;margin-left:12px;flex-shrink:0;}
+    /* El botón de Ayuda se acomoda al final de la barra (si lo arrastraste a otro lado, se respeta tu posición) */
+    body.pos-kbbar #axaBtn:not([style*="left"]){width:30px;height:30px;right:14px;bottom:3px;opacity:.75;}
+    body.pos-kbbar #axaBtn:not([style*="left"]) i{font-size:15px;}
+  }
+  @media not all and (min-width:901px) and (pointer:fine){ .kb-logo{display:none;} }
+
+  /* ── Cobro: mismo estilo que la pantalla de venta ── */
+  .prod-sin-stock{display:inline-block !important;margin-left:10px;padding:2px 8px;border-radius:6px;background:rgba(239,68,68,.12);font-size:11px !important;letter-spacing:.4px;vertical-align:middle;}
+  .cobro-modal .cobro-header{justify-content:flex-start;gap:12px;}
+  .cobro-modal .cobro-title{font-size:22px;font-weight:800;}
+  .cobro-hint-top{margin-left:auto;font-size:12.5px;color:var(--text-secondary);}
+  @media (max-width:900px){.cobro-hint-top{display:none;}.cobro-modal .cobro-close{margin-left:auto;}}
+  .cobro-total-box{background:rgba(27,79,216,.07);border-color:rgba(27,79,216,.28);}
+  .cobro-total-lbl{color:var(--color-primary);}
+  .cobro-total-amt{color:var(--color-primary);}
+  .pm-btn.on{background:var(--color-primary) !important;border-color:var(--color-primary) !important;}
+  .pm-btn.on, .pm-btn.on *{color:#fff !important;}
+  .pm-btn.on .pm-key{background:#fff;color:var(--color-primary) !important;}
+  .vuelto-display{padding:14px 16px;}
+  .vuelto-display span:first-child{font-size:14px;}
+  .vuelto-display span:last-child{font-size:30px !important;}
+  .btn-cobrar{background:linear-gradient(135deg,var(--color-primary),#6366f1);box-shadow:0 8px 20px rgba(27,79,216,.3);}
+  .btn-cobrar:hover:not(:disabled){box-shadow:0 12px 28px rgba(27,79,216,.4);}
+  .cash-quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .cash-chip{padding:8px 14px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-card);color:var(--color-primary);font:800 14px var(--font-mono,monospace);cursor:pointer;transition:background .12s,color .12s;}
+  .cash-chip:hover{background:var(--color-primary);color:#fff;border-color:var(--color-primary);}
+  .sel-cli-hint{margin-top:10px;font-size:12.5px;color:var(--text-secondary);display:flex;gap:6px 16px;flex-wrap:wrap;}
+  .sel-cli-hint .mini-kbd{margin:0 3px 0 0;}
+  @media (max-width:900px){.sel-cli-hint{display:none;}}
+
+  /* ── Ventana de descuento (F4) ── */
+  .dsc-ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(15,23,42,.55);z-index:3000;padding:16px;}
+  .dsc-ov.open{display:flex;}
+  .dsc-box{width:100%;max-width:480px;background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-color);border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.35);padding:22px;}
+  .dsc-seg{display:flex;border:2px solid var(--border-color);border-radius:14px;overflow:hidden;height:52px;margin-bottom:12px;}
+  .dsc-seg button{flex:1;border:none;background:transparent;color:var(--text-secondary);font:800 17px var(--font-body,inherit);cursor:pointer;}
+  .dsc-seg button.on{background:var(--color-primary);color:#fff;}
+  .dsc-in{display:flex;align-items:center;height:62px;border:2px solid var(--color-primary);border-radius:14px;padding:0 16px;box-shadow:0 0 0 4px rgba(27,79,216,.12);background:var(--bg-body);}
+  .dsc-in input{flex:1;min-width:0;border:none;outline:none;background:transparent;color:var(--text-primary);font:800 28px var(--font-mono,monospace);}
+  .dsc-in span{font:800 20px var(--font-mono,monospace);color:var(--text-secondary);}
+  .dsc-chips{display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;}
+  .dsc-chips button{padding:9px 16px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-card);color:var(--color-primary);font:800 15px var(--font-mono,monospace);cursor:pointer;}
+  .dsc-chips button:hover,.dsc-chips button.on{background:var(--color-primary);color:#fff;border-color:var(--color-primary);}
+  .dsc-prev{background:var(--bg-body);border-radius:14px;padding:6px 16px;margin-bottom:14px;}
+  .dsc-r{display:flex;justify-content:space-between;align-items:center;padding:7px 0;font-size:14px;color:var(--text-secondary);}
+  .dsc-r b{color:var(--text-primary);font-family:var(--font-mono,monospace);}
+  .dsc-tot{border-top:1px solid var(--border-color);font-size:17px;}
+  .dsc-tot b:last-child{font-size:26px;color:var(--color-primary);}
+  .dsc-btns{display:grid;grid-template-columns:1fr 2fr;gap:12px;}
+  .dsc-btns button{height:54px;border-radius:14px;font:800 17px var(--font-body,inherit);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;}
+  .dsc-quitar{border:2px solid var(--border-color);background:transparent;color:#b91c1c;font-size:15px !important;}
+  .dsc-aplicar{border:none;background:linear-gradient(135deg,var(--color-primary),#6366f1);color:#fff;box-shadow:0 8px 20px rgba(27,79,216,.3);}
 </style>
 
 
@@ -1305,12 +1422,15 @@
             <i class="bi bi-upc-scan scan-icon"></i>
             <input type="text" id="barcodeInput" name="ax-scan-<%= Date.now() %>" placeholder="Escaneá código o buscá por nombre…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" autofocus>
             <span id="qtyMultBadge" style="display:none;align-items:center;justify-content:center;background:var(--color-primary);color:#fff;font-weight:800;font-size: 15px;border-radius:7px;padding:3px 9px;margin-left:6px;white-space:nowrap;">×1</span>
+            <kbd class="scan-kbd">F2</kbd>
           </div>
+          <div class="scan-hint">Atajo útil: escribí <b>3*</b> antes del código para agregar 3 unidades de una vez.</div>
           <div class="sc-chips">
             <div class="sc-chip chip-cobrar" onclick="cart.length?openCobroModal():showToast('Carrito vacío','warn')" title="Enter (con el buscador vacío) o F10 — Cobrar"><kbd>Enter</kbd> Cobrar</div>
             <div class="sc-chip chip-deptos" id="chipDeptos" onclick="toggleDeptosChip(this)" title="F5 — Departamentos">
               <kbd>F5</kbd> Departamentos
             </div>
+            <div class="sc-chip" onclick="_kb('F9')" title="F9 — Verificar precio"><kbd>F9</kbd> Verificar precio</div>
             <% if (typeof sucursal !== 'undefined' && sucursal && sucursal.nombre && sucursal.nombre !== 'Casa Central') { %>
             <div style="display:inline-flex;align-items:center;gap:5px;font-size: 12.5px;font-weight:700;
               color:var(--color-primary);background:rgba(27,79,216,.08);border:1.5px solid rgba(27,79,216,.25);
@@ -1454,6 +1574,12 @@
             </script>
 
             <!-- Selector lista de precio — desplegable simple -->
+            <div class="seg-lista" id="segLista" role="group" aria-label="Lista de precios">
+              <button type="button" data-i="0" onclick="selLista(0)">Minorista</button>
+              <button type="button" data-i="1" onclick="selLista(1)">Mayorista</button>
+              <button type="button" data-i="2" onclick="selLista(2)">Tarjeta</button>
+              <kbd>F6</kbd>
+            </div>
             <div style="position:relative;flex-shrink:0;" id="listaWrap">
               <button id="btnLista" onclick="toggleDropLista()" title="F6 — Lista de precio"
                 style="display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:var(--radius-sm);border:1.5px solid rgba(16,185,129,.35);background:rgba(16,185,129,.06);color:#059669;font-size: 14px;font-weight:700;cursor:pointer;font-family:var(--font-body);transition:all .15s;white-space:nowrap;">
@@ -1517,7 +1643,7 @@
         <!-- ── HEADER ── -->
         <div class="cart-header">
           <div>
-            <div class="cart-title-txt">Resumen de la Venta</div>
+            <div class="cart-title-txt">Venta actual</div>
             <div class="cart-sub" id="cartSub">Sin productos</div>
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin-top:4px;font-size: 11.5px;font-weight:600;color:var(--text-secondary);">
               <input type="checkbox" id="chkMostrarNetoPos" onchange="toggleMostrarNetoPos(this)" style="width:12px;height:12px;accent-color:var(--color-primary);cursor:pointer;">
@@ -1526,14 +1652,14 @@
           </div>
           <div style="display:flex;align-items:center;gap:8px;">
             <span class="cart-count-badge" id="cartCount" style="display:none;">0</span>
-            <button class="btn-clear-sm" onclick="clearCart()"><i class="bi bi-x-circle"></i> Limpiar</button>
+            <button class="btn-clear-sm" onclick="limpiarVentaConDeshacer()"><i class="bi bi-x-circle"></i> Limpiar <kbd class="mini-kbd">Ctrl+Supr</kbd></button>
           </div>
         </div>
 
         <!-- ── CLIENTE ── -->
         <div class="cart-cliente-bloque">
           <div class="cart-field-row">
-            <label class="cart-field-lbl"><i class="bi bi-person"></i> Cliente</label>
+            <label class="cart-field-lbl"><i class="bi bi-person"></i> Cliente <kbd class="mini-kbd">F3</kbd></label>
             <div class="cart-cliente-wrap" style="display:flex;align-items:center;gap:5px;">
               <div style="flex:1;position:relative;">
                 <i class="bi bi-person cart-cliente-ico"></i>
@@ -1583,7 +1709,7 @@
 
           <!-- Descuento -->
           <div class="cart-disc-row">
-            <span class="cart-disc-lbl"><i class="bi bi-percent" style="color:var(--color-alert);"></i> Descuento</span>
+            <span class="cart-disc-lbl"><i class="bi bi-percent" style="color:var(--color-alert);"></i> Descuento <kbd class="mini-kbd">F4</kbd></span>
             <div class="disc-bar">
               <button class="disc-type-btn on" id="btnPct" onclick="setDiscType('pct')">%</button>
               <button class="disc-type-btn" id="btnFixed" onclick="setDiscType('fixed')">$</button>
@@ -1606,12 +1732,86 @@
 
           <!-- Botón vender -->
           <button class="btn-confirm" id="btnConfirm" disabled onclick="openCobroModal()">
-            <i class="bi bi-cash-coin"></i> Finalizar Venta
+            <i class="bi bi-cash-coin"></i> Cobrar <kbd class="btn-kbd">F10</kbd>
           </button>
+          <div class="cobrar-hint">También con <kbd class="mini-kbd">Enter</kbd> cuando el buscador está vacío</div>
         </div>
       </div>
 
     </div>
+
+    <!-- Barra de atajos de teclado -->
+    <div class="kb-bar" id="kbBar" aria-label="Atajos de teclado">
+      <button type="button" onclick="_kb('F1')"><kbd>F1</kbd> Atajos</button>
+      <button type="button" onclick="_kb('F2')"><kbd>F2</kbd> Buscar</button>
+      <button type="button" onclick="_kb('F3')"><kbd>F3</kbd> Cliente</button>
+      <button type="button" onclick="_kb('F4')"><kbd>F4</kbd> Descuento</button>
+      <button type="button" onclick="_kb('F5')"><kbd>F5</kbd> Deptos</button>
+      <button type="button" onclick="_kb('F6')"><kbd>F6</kbd> Lista</button>
+      <button type="button" onclick="_kb('F7')"><kbd>F7</kbd> En espera</button>
+      <button type="button" onclick="_kb('F9')"><kbd>F9</kbd> Precio</button>
+      <button type="button" onclick="_kb('F10')"><kbd>F10</kbd> Cobrar</button>
+      <span style="margin-left:auto;font-size:12px;opacity:.75;white-space:nowrap;padding-right:6px;"><kbd>Ctrl</kbd>+<kbd>Supr</kbd> limpiar venta</span>
+      <% if (config && config.empresa_logo) { %><img class="kb-logo" src="<%= config.empresa_logo %>" alt=""><% } %>
+    </div>
+  </div>
+</div>
+
+<!-- Ventana de descuento (F4) -->
+<div class="dsc-ov" id="descuentoOverlay" onclick="if(event.target===this)cerrarDescuento()">
+  <div class="dsc-box" role="dialog" aria-modal="true" aria-label="Descuento">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;"><b style="font-size:22px;">Descuento</b><span style="margin-left:auto;font-size:12.5px;color:var(--text-secondary);"><kbd class="mini-kbd">Esc</kbd> cancelar</span></div>
+    <div class="dsc-seg" id="dscSeg">
+      <button type="button" data-t="pct" onclick="dscTipo('pct')">% Porcentaje</button>
+      <button type="button" data-t="fixed" onclick="dscTipo('fixed')">$ Monto fijo</button>
+    </div>
+    <div class="dsc-in"><input type="number" id="dscInput" min="0" step="0.01" placeholder="0" inputmode="decimal" oninput="dscPreview()"><span id="dscSuf">%</span></div>
+    <div class="dsc-chips" id="dscChips"></div>
+    <div class="dsc-prev">
+      <div class="dsc-r"><span>Subtotal</span><b id="dscSub">$0,00</b></div>
+      <div class="dsc-r"><span id="dscLbl">Descuento</span><b id="dscDisc" style="color:var(--color-alert);">−$0,00</b></div>
+      <div class="dsc-r dsc-tot"><b>Nuevo total</b><b id="dscTot">$0,00</b></div>
+    </div>
+    <div class="dsc-btns">
+      <button type="button" class="dsc-quitar" onclick="dscQuitar()">Quitar <kbd class="mini-kbd">Ctrl+Supr</kbd></button>
+      <button type="button" class="dsc-aplicar" onclick="dscAplicar()">Aplicar <kbd class="btn-kbd">Enter</kbd></button>
+    </div>
+  </div>
+</div>
+
+<!-- Ayuda de atajos (F1) -->
+<div class="atajos-ov" id="atajosOverlay" onclick="if(event.target===this)cerrarAtajos()">
+  <div class="atajos-box" role="dialog" aria-modal="true" aria-label="Atajos de teclado">
+    <div style="display:flex;align-items:center;gap:10px;"><b style="font-size:21px;">Atajos de teclado</b><span style="margin-left:auto;font-size:13px;color:var(--text-secondary);"><kbd>F1</kbd> o <kbd>Esc</kbd> para cerrar</span></div>
+    <div class="atajos-grid">
+      <div>
+        <div class="atajos-grp">ARMAR LA VENTA</div>
+        <div class="atajos-row"><span>Buscar / escanear</span><kbd>F2</kbd></div>
+        <div class="atajos-row"><span>Varias unidades (ej. 3 y el código)</span><kbd>3*código</kbd></div>
+        <div class="atajos-row"><span>Elegir producto de la lista</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
+        <div class="atajos-row"><span>Agregar el elegido</span><kbd>Enter</kbd></div>
+        <div class="atajos-row"><span>Cantidad de la línea (buscador vacío)</span><span><kbd>+</kbd> <kbd>−</kbd></span></div>
+        <div class="atajos-row"><span>Cambiar de línea del carrito</span><span><kbd>Ctrl</kbd>+<kbd>↑</kbd><kbd>↓</kbd></span></div>
+        <div class="atajos-row"><span>Quitar la línea elegida</span><kbd>Supr</kbd></div>
+        <div class="atajos-row"><span>Limpiar la venta (con Deshacer)</span><kbd>Ctrl+Supr</kbd></div>
+      </div>
+      <div>
+        <div class="atajos-grp">VENTA</div>
+        <div class="atajos-row"><span>Cliente (↑↓ Enter · Ctrl+N nuevo · Ctrl+0 Consumidor Final)</span><kbd>F3</kbd></div>
+        <div class="atajos-row"><span>Descuento</span><kbd>F4</kbd></div>
+        <div class="atajos-row"><span>Departamentos</span><kbd>F5</kbd></div>
+        <div class="atajos-row"><span>Cargar un departamento</span><kbd>⇧F1…F11</kbd></div>
+        <div class="atajos-row"><span>Cambiar lista de precios</span><kbd>F6</kbd></div>
+        <div class="atajos-row"><span>Dejar en espera / siguiente</span><span><kbd>F7</kbd> <kbd>F8</kbd></span></div>
+        <div class="atajos-row"><span>Verificar precio</span><kbd>F9</kbd></div>
+        <div class="atajos-grp">COBRAR</div>
+        <div class="atajos-row"><span>Abrir el cobro</span><span><kbd>F10</kbd> <kbd>Enter</kbd></span></div>
+        <div class="atajos-row"><span>Medio de pago</span><kbd>1 – 9</kbd></div>
+        <div class="atajos-row"><span>Confirmar el cobro</span><kbd>Ctrl+Enter</kbd></div>
+        <div class="atajos-row"><span>Volver</span><kbd>Esc</kbd></div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:13px;color:var(--text-secondary);background:var(--bg-body);border-radius:12px;padding:10px 14px;">Esc ya no borra la venta: solo cierra ventanas y vuelve al buscador. Al limpiar con <b>Ctrl+Supr</b> tenés unos segundos para tocar <b>Deshacer</b>.</div>
   </div>
 </div>
 
@@ -1699,7 +1899,8 @@
 <div class="cobro-overlay" id="cobroOverlay">
   <div class="cobro-modal">
     <div class="cobro-header">
-      <span class="cobro-title">Finalizar Venta</span>
+      <span class="cobro-title">Cobrar</span>
+      <span class="cobro-hint-top"><kbd class="mini-kbd">1</kbd>–<kbd class="mini-kbd">9</kbd> medio de pago · <kbd class="mini-kbd">Ctrl+Enter</kbd> confirmar · <kbd class="mini-kbd">Esc</kbd> volver</span>
       <button class="cobro-close" onclick="closeCobroModal()"><i class="bi bi-x"></i></button>
     </div>
 
@@ -1758,6 +1959,7 @@
         <div class="efectivo-row" id="efectivoRow">
           <label>Monto recibido</label>
           <input type="number" id="cashReceived" placeholder="0,00" min="0" step="0.01" oninput="calcVuelto()">
+          <div class="cash-quick" id="cashQuick"></div>
           <div class="vuelto-display" id="vueltoDisplay" style="display:none">
             <span>Vuelto</span>
             <span id="vueltoAmt">$0,00</span>
@@ -1784,7 +1986,7 @@
           <%
             const condIvaEmisorRaw = String((config && config.empresa_cond_iva) || '').toLowerCase();
             const tiposPermitidosMini = condIvaEmisorRaw.includes('inscripto') ? ['A','B'] : ['C'];
-            const tipoDefaultMini = tiposPermitidosMini[0];
+            const tipoDefaultMini = tiposPermitidosMini.includes('B') ? 'B' : tiposPermitidosMini[0];
             const nombresTipo = { A: 'Resp. Inscripto', B: 'Consumidor Final', C: 'Monotributista' };
           %>
           <div id="facturaOpciones" style="display:none;margin-top:14px;display:none;">
@@ -1798,7 +2000,7 @@
               </div>
               <div style="display:grid;grid-template-columns:repeat(<%= tiposPermitidosMini.length %>,1fr);gap:8px;">
                 <% tiposPermitidosMini.forEach(function(t, i) { %>
-                  <button class="afip-tipo-mini <%= i === 0 ? 'on' : '' %>" id="tipoMini<%= t %>" onclick="selTipoMini('<%= t %>')">
+                  <button class="afip-tipo-mini <%= t === tipoDefaultMini ? 'on' : '' %>" id="tipoMini<%= t %>" onclick="selTipoMini('<%= t %>')">
                     <div style="font-size:22px;font-weight:900;line-height:1;"><%= t %></div>
                     <div style="font-size: 10.5px;margin-top:2px;opacity:.8;"><%= nombresTipo[t] %></div>
                   </button>
@@ -1808,7 +2010,7 @@
 
             <!-- CUIT (solo Factura A) -->
             <div id="cuitMiniWrap" style="display:none;margin-bottom:10px;">
-              <div style="font-size: 11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:5px;">CUIT del receptor</div>
+              <div style="font-size: 11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:5px;">CUIT o DNI del receptor</div>
               <input type="text" id="cuitMiniInp" placeholder="20-12345678-9" maxlength="13"
                 style="width:100%;padding:9px 12px;border-radius:8px;font-size: 15px;">
             </div>
@@ -1847,7 +2049,18 @@
           </div>
         </div>
         <script>const TIPO_COMPROBANTE_DEFAULT = <%- JSON.stringify(tipoDefaultMini) %>;</script>
-        <script>const PRESUPUESTO_ORIGEN = <%- JSON.stringify(typeof presupuestoOrigen !== 'undefined' ? presupuestoOrigen : null) %>;</script>
+        <script src="/js/padron.js"></script>
+<script>
+// Autocompletar por CUIT/DNI desde el padrón de ARCA y elegir solo el tipo A/B/C
+AxPadron.auto({ doc: 'cuitMiniInp', nombre: 'receptorMiniNombre', onResultado: function (d) {
+  if (document.getElementById('tipoMini' + d.tipoSugerido)) selTipoMini(d.tipoSugerido);
+}});
+AxPadron.auto({ doc: 'afipCuit', nombre: 'afipReceptorNombre', onResultado: function (d) {
+  var b = document.getElementById('tipo' + d.tipoSugerido);
+  if (b && b.style.display !== 'none') selTipo(d.tipoSugerido);
+}});
+</script>
+<script>const PRESUPUESTO_ORIGEN = <%- JSON.stringify(typeof presupuestoOrigen !== 'undefined' ? presupuestoOrigen : null) %>;</script>
         <div id="ivaFaltanteWarning" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,.08);border:1.5px solid rgba(245,158,11,.35);color:#b45309;font-size: 13.5px;line-height:1.5;"></div>
 
         <button class="btn-cobrar" id="btnCobrar" onclick="confirmSale()">
@@ -1855,7 +2068,7 @@
           <span id="btnCobrarTxt">Cobrar $0,00</span>
         </button>
 
-        <div class="cobro-help">Flechas para moverte entre medios de pago · Enter para elegir uno y saltar a Cobrar · Enter de nuevo para confirmar</div>
+        <div class="cobro-help">Con el teclado: <b>1–9</b> elegí el medio de pago · <b>Enter</b> en el monto recibido cobra · <b>Ctrl+Enter</b> confirma desde cualquier lado</div>
       </div>
 
       <!-- DERECHA -->
@@ -2010,7 +2223,7 @@
     </div>
 
     <div class="afip-field" id="afipCuitField">
-      <label>CUIT del receptor (solo Factura A)</label>
+      <label>CUIT o DNI del receptor (obligatorio en Factura A)</label>
       <input type="text" id="afipCuit" placeholder="20-12345678-9" maxlength="13"/>
     </div>
     <div class="afip-field">
@@ -2088,6 +2301,13 @@
         </div>
         <button onclick="abrirCrearClienteRapido(document.getElementById('selClienteBuscar').value.trim())" title="Crear cliente nuevo"
           style="flex-shrink:0;width:44px;border-radius:10px;border:1.5px solid rgba(27,79,216,.3);background:rgba(27,79,216,.08);color:var(--color-primary);font-size: 22px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:300;">+</button>
+      </div>
+      <div class="sel-cli-hint">
+        <span><kbd class="mini-kbd">↑</kbd><kbd class="mini-kbd">↓</kbd> elegir</span>
+        <span><kbd class="mini-kbd">Enter</kbd> seleccionar</span>
+        <span><kbd class="mini-kbd">Ctrl+N</kbd> cliente nuevo</span>
+        <span><kbd class="mini-kbd">Ctrl+0</kbd> Consumidor Final</span>
+        <span><kbd class="mini-kbd">Esc</kbd> cerrar</span>
       </div>
     </div>
 
@@ -2571,8 +2791,7 @@ function buildProductCard(p) {
   return `<div class="prod-card ${sinStock ? 'out-stock' : ''} ${inCart ? 'in-cart' : ''}" id="pcard-${CSS.escape(p.sku)}" onclick="${sinStock ? '' : `addBySku('${skuSafe}',this)`}">
     ${thumbCell}
     <div class="prod-td">
-      ${sinStockBadge}
-      <div class="prod-name">${p.name}${inCartBadge}${promoBadge}</div>
+      <div class="prod-name">${p.name}${inCartBadge}${promoBadge}${sinStockBadge}</div>
       ${descHTML}
       ${(_mostrarNetoPos && Number(p.iva) > 0) ? `<div class="prod-neto-iva" style="font-size: 11px;color:var(--text-secondary);margin-top:1px;">s/IVA: ${fmt(ep / (1 + Number(p.iva) / 100))}</div>` : ''}
     </div>
@@ -2884,10 +3103,10 @@ function setComprobante(tipo) {
   // Cambiar texto del botón confirmar
   const btnConfirm = document.getElementById('btnConfirm');
   if (tipo === 'presupuesto') {
-    btnConfirm.innerHTML = '<i class="bi bi-file-earmark-text"></i> Generar Presupuesto';
+    btnConfirm.innerHTML = '<i class="bi bi-file-earmark-text"></i> Generar Presupuesto <kbd class="btn-kbd">F10</kbd>';
     btnConfirm.onclick = () => generarPresupuestoDesdeCarrito();
   } else {
-    btnConfirm.innerHTML = '<i class="bi bi-cash-coin"></i> Finalizar Venta';
+    btnConfirm.innerHTML = '<i class="bi bi-cash-coin"></i> Cobrar <kbd class="btn-kbd">F10</kbd>';
     btnConfirm.onclick = () => openCobroModal();
   }
   updateTotals();
@@ -4283,7 +4502,7 @@ function renderDeptosGrid() {
   }
 
   container.innerHTML = deptos.map((d, i) => {
-    const fkey = i < 11 ? 'F'+(i+1) : '';
+    const fkey = i < 11 ? '⇧F'+(i+1) : '';
     return `
     <button class="depto-btn" onclick="abrirDeptoPrecio('${d.id}','${escapeHtml(d.nombre)}','${d.icono||'🏷️'}')" title="${fkey ? fkey+' — ' : ''}${escapeHtml(d.nombre)}">
       ${fkey ? `<kbd style="position:absolute;top:4px;left:5px;font-size: 9px;font-weight:800;background:rgba(27,79,216,.15);color:var(--color-primary);border:1px solid rgba(27,79,216,.25);border-radius:3px;padding:1px 4px;line-height:1.4;">${fkey}</kbd>` : ''}
@@ -4649,6 +4868,12 @@ document.addEventListener('DOMContentLoaded',async()=>{
 
       // ── Multiplicador de cantidad: "x3" (Enter) deja ×3 listo; "x3 algo" o "x3<codigo>" lo aplica ──
       let _mm;
+      if(_mm=query.match(/^(\d{1,3})\s*\*$/)){
+        setQtyMultiplier(_mm[1]); input.value=''; beep('add');
+        showToast(`Cantidad ×${qtyMultiplier} lista — escaneá o tocá el producto`,'info');
+        return;
+      }
+      if(_mm=query.match(/^(\d{1,3})\s*\*\s*(.+)$/)){ setQtyMultiplier(_mm[1]); query=_mm[2].trim(); }
       if(_mm=query.match(/^[xX*]\s*(\d{1,3})$/)){
         setQtyMultiplier(_mm[1]); input.value=''; beep('add');
         showToast(`Cantidad ×${qtyMultiplier} lista — escaneá o tocá el producto`,'info');
@@ -4745,6 +4970,18 @@ document.addEventListener('keydown',e=>{
     const inEditable = ['INPUT','TEXTAREA','SELECT'].includes(activeTag);
     const inNumericInputs = ['cashReceived','mixtoMonto1','mixtoMonto2','recargoCustom'].includes(activeId);
 
+    // Atajos del cobro: 1-9 = medio de pago · Ctrl+Enter = confirmar cobro
+    if((e.ctrlKey||e.metaKey) && e.key==='Enter'){
+      e.preventDefault();
+      const _bc=document.getElementById('btnCobrar');
+      if(_bc && !_bc.disabled) _bc.click();
+      return;
+    }
+    if(/^[1-9]$/.test(e.key) && !inEditable && !e.ctrlKey && !e.altKey && !e.metaKey){
+      const _n=parseInt(e.key,10)-1, _b=getPmButtons()[_n];
+      if(_b){ e.preventDefault(); _b.click(); focusPmButton(_n); return; }
+    }
+
     if(!inEditable || !inNumericInputs){
       if(e.key === 'ArrowRight'){
         e.preventDefault();
@@ -4791,7 +5028,7 @@ document.addEventListener('keydown',e=>{
   const inInput=['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)&&e.target.id!=='barcodeInput';
   if(inInput)return;
 
-  const _fMatch = e.key.match(/^F(\d+)$/);
+  const _fMatch = e.shiftKey ? e.key.match(/^F(\d+)$/) : null;
   if (_fMatch) {
     const _fi = parseInt(_fMatch[1]) - 1;
     if (_fi >= 0 && _fi <= 10) {
@@ -4826,9 +5063,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){
     if(document.getElementById('cobroOverlay').classList.contains('open')){closeCobroModal();return;}
     if(document.getElementById('exitoOverlay').classList.contains('open')){nuevaVenta();return;}
+    // Esc ya no borra la venta (se limpia con Ctrl+Supr, con "Deshacer"): solo vuelve al buscador
     e.preventDefault();
-    clearCart();
-    showToast('Venta limpiada','warn');
+    document.getElementById('barcodeInput')?.focus();
   }
 });
 
@@ -4898,6 +5135,224 @@ window.addEventListener('load',()=>{
   });
 })();
 
+</script>
+
+<script>
+/* ═══════════ Teclado de la pantalla de ventas (etapa 1) ═══════════ */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const hayModal = () => !!document.querySelector('[id$="Overlay"].open, [id^="modal"].open, .modal-overlay.open');
+
+  // Botones de la barra inferior: simulan la tecla
+  window._kb = function (k) { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); };
+
+  window.abrirAtajos  = function () { $('atajosOverlay').classList.add('open'); };
+  window.cerrarAtajos = function () { $('atajosOverlay').classList.remove('open'); const b = $('barcodeInput'); if (b) b.focus(); };
+  window.focusDescuento = function () { const d = $('discInput'); if (d) { d.focus(); d.select(); } };
+
+  // ── Línea seleccionada del carrito ──
+  let cartSel = null;
+  function pintarLineaSel() {
+    if (!cart.length) { cartSel = null; return; }
+    if (!cart.some(i => i.sku === cartSel)) cartSel = cart[cart.length - 1].sku;
+    const idSel = 'ci-' + CSS.escape(cartSel);
+    document.querySelectorAll('#cartItemsGrid .cart-card').forEach(el => el.classList.toggle('cart-sel', el.id === idSel));
+    const el = document.getElementById(idSel);
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }
+  const _render = window.renderCartList;
+  window.renderCartList = function () { const r = _render.apply(this, arguments); pintarLineaSel(); return r; };
+  const _add = window.addToCart;
+  window.addToCart = function (product) { const r = _add.apply(this, arguments); if (product && product.sku) cartSel = product.sku; pintarLineaSel(); return r; };
+  document.addEventListener('click', e => {
+    const card = e.target.closest && e.target.closest('#cartItemsGrid .cart-card');
+    if (!card) return;
+    const it = cart.find(i => 'ci-' + CSS.escape(i.sku) === card.id);
+    if (it) { cartSel = it.sku; pintarLineaSel(); }
+  });
+
+  // ── Limpiar la venta con "Deshacer" ──
+  window.limpiarVentaConDeshacer = function () {
+    if (!cart.length) { showToast('La venta ya está vacía', 'info'); return; }
+    const snap = {
+      cart: JSON.parse(JSON.stringify(cart)), presup: (typeof presupuestoOrigenId !== 'undefined') ? presupuestoOrigenId : null,
+      disc: $('discInput').value, dtype: discType, cli: clienteId, cliNom: ($('posClienteSearch') || {}).value || ''
+    };
+    const n = snap.cart.length;
+    clearCart();
+    axToast(`Venta limpiada (${n} producto${n !== 1 ? 's' : ''})`, 'warn', {
+      actionText: 'Deshacer', duration: 9000,
+      onAction: () => {
+        if (cart.length) { axToast('Ya empezaste otra venta: terminala o limpiala antes de deshacer.', 'warn'); return; }
+        cart = snap.cart; presupuestoOrigenId = snap.presup;
+        cart.forEach(i => updateCardState(i.sku));
+        renderCartList();
+        discType = snap.dtype;
+        $('btnPct').classList.toggle('on', discType === 'pct'); $('btnFixed').classList.toggle('on', discType === 'fixed');
+        $('discSuffix').textContent = discType === 'pct' ? '%' : '$';
+        $('discInput').value = snap.disc;
+        if (snap.cli && snap.cli !== 1) selClientePos(snap.cli, snap.cliNom, '');
+        updateTotals(); focusScanner();
+        axToast('↩️ Venta restaurada', 'success');
+      }
+    });
+  };
+
+  // ── Teclas ──
+  document.addEventListener('keydown', e => {
+    const k = e.key, t = e.target;
+    if (k === 'F1') { e.preventDefault(); $('atajosOverlay').classList.contains('open') ? cerrarAtajos() : abrirAtajos(); return; }
+    if ($('atajosOverlay').classList.contains('open')) { if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarAtajos(); } return; }
+    if (hayModal()) return;                                   // cobro, cliente, etc. manejan sus propias teclas
+    if (k === 'F3') { e.preventDefault(); abrirSelectorClientes(); return; }
+    if (k === 'F4') { e.preventDefault(); abrirDescuento(); return; }
+    if ((e.ctrlKey || e.metaKey) && k === 'Delete') { e.preventDefault(); limpiarVentaConDeshacer(); return; }
+
+    // Teclas de la línea del carrito: solo con el buscador vacío (o sin campo activo)
+    const libre = (t === document || t === document.body || (t.id === 'barcodeInput' && !t.value));
+    if (!libre || !cart.length) return;
+    if (e.ctrlKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
+      e.preventDefault();
+      const i = cart.findIndex(x => x.sku === cartSel);
+      const j = Math.max(0, Math.min(cart.length - 1, i + (k === 'ArrowDown' ? 1 : -1)));
+      cartSel = cart[j].sku; pintarLineaSel(); return;
+    }
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (k === '+' || k === '-') { e.preventDefault(); if (cartSel) chgQty(cartSel, k === '+' ? 1 : -1); return; }
+    if (k === 'Delete')         { e.preventDefault(); if (cartSel) removeItem(cartSel); return; }
+  });
+
+  // ── Cobro: número del medio de pago en cada botón ──
+  function marcarTeclasPago() {
+    getPmButtons().forEach((b, i) => {
+      if (i > 8 || b.querySelector('.pm-key')) return;
+      const k = document.createElement('span'); k.className = 'pm-key'; k.textContent = String(i + 1); b.appendChild(k);
+    });
+  }
+  const _cobro = window.openCobroModal;
+  window.openCobroModal = async function () { const r = await _cobro.apply(this, arguments); marcarTeclasPago(); return r; };
+
+  // ── Selector de clientes (F3): flechas, Enter, Ctrl+N, Ctrl+0 ──
+  const sb = $('selClienteBuscar');
+  if (sb) sb.addEventListener('keydown', e => {
+    const cards = [...document.querySelectorAll('#selClienteResultados .sel-cliente-card')];
+    let i = cards.findIndex(c => c.classList.contains('kb-sel'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!cards.length) return;
+      i = e.key === 'ArrowDown' ? Math.min(i + 1, cards.length - 1) : Math.max(i - 1, 0);
+      cards.forEach(c => c.classList.remove('kb-sel')); cards[i].classList.add('kb-sel'); cards[i].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') {
+      e.preventDefault(); const c = cards[i >= 0 ? i : 0];
+      if (c) c.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+      e.preventDefault(); limpiarClientePos(); cerrarSelectorClientes(); focusScanner();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key === 'n' || e.key === 'N')) {
+      e.preventDefault(); abrirCrearClienteRapido(sb.value.trim());
+    }
+  });
+  const _elegir = window.elegirClienteDesdeModal;
+  window.elegirClienteDesdeModal = function () { const r = _elegir.apply(this, arguments); setTimeout(focusScanner, 60); return r; };
+})();
+</script>
+
+<script>
+/* ═══════════ Rediseño de ventas (etapa 2): ajustes de comportamiento ═══════════ */
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+
+  document.body.classList.add('pos-kbbar');
+
+  // El desplegable viejo de lista de precios queda oculto; el selector nuevo lo reemplaza
+  const bl = $('btnLista'); if (bl && bl.parentElement) bl.parentElement.style.display = 'none';
+  function syncSeg() {
+    try { document.querySelectorAll('#segLista button').forEach(b => b.classList.toggle('on', Number(b.dataset.i) === _listaIdx)); } catch (e) {}
+  }
+  const _chip = window.actualizarChipLista;
+  window.actualizarChipLista = function () { const r = _chip.apply(this, arguments); syncSeg(); return r; };
+  syncSeg();
+
+  // "Subtotal" solo se muestra si hay algo más (descuento, neto o IVA); si no, repite el total
+  function ajustarSubtotal() {
+    const sub = $('subtotalVal'); if (!sub) return;
+    const row = sub.closest('.res-row'); if (!row) return;
+    const extra = ['discRow', 'netoRow', 'ivaRow'].some(id => { const el = $(id); return el && el.style.display !== 'none'; });
+    row.style.display = extra ? '' : 'none';
+  }
+  const _ut = window.updateTotals;
+  window.updateTotals = function () { const r = _ut.apply(this, arguments); ajustarSubtotal(); return r; };
+  ajustarSubtotal();
+
+  // ── Ventana de descuento (F4) ──
+  let dscT = 'pct';
+  const sumaCarrito = () => cart.reduce((a, i) => a + i.price * i.qty, 0);
+  window.abrirDescuento = function () {
+    if (!cart.length) { showToast('Agregá productos antes de aplicar un descuento', 'info'); return; }
+    dscT = discType;
+    $('dscInput').value = $('discInput').value || '';
+    dscTipo(dscT, true);
+    $('descuentoOverlay').classList.add('open');
+    setTimeout(() => { const i = $('dscInput'); i.focus(); i.select(); }, 40);
+  };
+  window.cerrarDescuento = function () { $('descuentoOverlay').classList.remove('open'); const b = $('barcodeInput'); if (b) b.focus(); };
+  window.dscTipo = function (t, keep) {
+    dscT = t;
+    document.querySelectorAll('#dscSeg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    $('dscSuf').textContent = t === 'pct' ? '%' : '$';
+    $('dscChips').innerHTML = (t === 'pct' ? [5, 10, 15, 20].map(v => [v, v + '%']) : [500, 1000, 2000, 5000].map(v => [v, '$' + v.toLocaleString('es-AR')]))
+      .map(c => `<button type="button" data-v="${c[0]}">${c[1]}</button>`).join('');
+    if (!keep) $('dscInput').value = '';
+    dscPreview(); $('dscInput').focus();
+  };
+  window.dscPreview = function () {
+    const sub = sumaCarrito(), v = parseFloat($('dscInput').value) || 0;
+    const d = v <= 0 ? 0 : (dscT === 'pct' ? sub * (Math.min(v, 100) / 100) : Math.min(v, sub));
+    $('dscSub').textContent = fmt(sub);
+    $('dscLbl').textContent = dscT === 'pct' && v > 0 ? `Descuento ${Math.min(v, 100)}%` : 'Descuento';
+    $('dscDisc').textContent = '−' + fmt(d);
+    $('dscTot').textContent = fmt(Math.max(0, sub - d));
+    document.querySelectorAll('#dscChips button').forEach(b => b.classList.toggle('on', Number(b.dataset.v) === v));
+  };
+  window.dscAplicar = function () {
+    const v = $('dscInput').value;
+    setDiscType(dscT);                 // deja el tipo elegido y limpia el campo del carrito
+    $('discInput').value = v;
+    updateTotals(); cerrarDescuento();
+  };
+  window.dscQuitar = function () { setDiscType(discType); cerrarDescuento(); };
+  $('dscChips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $('dscInput').value = b.dataset.v; dscPreview(); $('dscInput').focus(); });
+  $('descuentoOverlay').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); dscAplicar(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarDescuento(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key === 'Delete') { e.preventDefault(); e.stopPropagation(); dscQuitar(); }
+    else if (e.key === '%') { e.preventDefault(); dscTipo('pct'); }
+    else if (e.key === '$') { e.preventDefault(); dscTipo('fixed'); }
+  });
+
+  // ── Cobro: montos rápidos en efectivo + Enter en "monto recibido" cobra ──
+  function renderCashQuick() {
+    const box = $('cashQuick'); if (!box) return;
+    let total = 0; try { total = getBaseTotal().total * (1 + recargoVal / 100); } catch (e) {}
+    if (!(total > 0)) { box.innerHTML = ''; return; }
+    const sug = [];
+    [500, 1000, 2000, 5000, 10000, 20000, 50000, 100000].forEach(d => { const v = Math.ceil(total / d) * d; if (v > total + 0.004 && !sug.includes(v)) sug.push(v); });
+    sug.sort((a, b) => a - b);
+    const chips = [{ t: 'Exacto', v: total }].concat(sug.slice(0, 3).map(v => ({ t: fmt(v), v })));
+    box.innerHTML = chips.map(c => `<button type="button" class="cash-chip" data-v="${c.v}">${c.t}</button>`).join('');
+  }
+  const _uct = window.updateCobroTotals;
+  window.updateCobroTotals = function () { const r = _uct.apply(this, arguments); renderCashQuick(); return r; };
+  document.addEventListener('click', e => {
+    const c = e.target.closest && e.target.closest('.cash-chip'); if (!c) return;
+    const inp = $('cashReceived'); inp.value = String(Math.round(parseFloat(c.dataset.v) * 100) / 100);
+    calcVuelto(); inp.focus();
+  });
+  const cr = $('cashReceived');
+  if (cr) cr.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); const b = $('btnCobrar'); if (b && !b.disabled) b.click(); }
+  });
+})();
 </script>
 
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -4970,7 +5425,7 @@ function selTipoMini(tipo) {
     if (btn) btn.classList.toggle('on', t === tipo);
   });
   const cuitWrap = document.getElementById('cuitMiniWrap');
-  if (cuitWrap) cuitWrap.style.display = tipo === 'A' ? 'block' : 'none';
+  if (cuitWrap) cuitWrap.style.display = 'block';
   chequearIvaFaltanteEnCarrito();
 }
 
@@ -5056,7 +5511,7 @@ async function emitirFacturaPosCobro(saleId) {
       body: JSON.stringify({
         sale_id: saleId,
         tipo: tipoMiniSel,
-        cliente: { cuit: cuit||null, nombre },
+        cliente: AxPadron.cliente(cuit, nombre),
         servicio: esServicio ? {
           esServicio: true,
           fchServDesde: servDesde,
@@ -5096,7 +5551,7 @@ function selTipo(tipo) {
     if (el) el.classList.toggle('sel', t === tipo);
   });
   var cuitField = document.getElementById('afipCuitField');
-  if (cuitField) cuitField.style.display = tipo === 'A' ? 'block' : 'none';
+  if (cuitField) cuitField.style.display = 'block';
 }
 
 async function actualizarEstadoFacturaVenta() {
@@ -5150,10 +5605,26 @@ async function abrirModalFactura() {
   document.getElementById('afipCuit').value = '';
   document.getElementById('afipReceptorNombre').value = '';
   selTipo('B');
+  aplicarTiposPermitidos();
   if (lastSaleData && lastSaleData.cliente && lastSaleData.cliente !== 'Consumidor Final') {
     document.getElementById('afipReceptorNombre').value = lastSaleData.cliente;
   }
   document.getElementById('afipOverlay').classList.add('open');
+}
+
+// Muestra solo los tipos de comprobante que la condición IVA del emisor permite
+// y deja preseleccionado el más común (B para Resp. Inscripto, C para el resto).
+function aplicarTiposPermitidos() {
+  fetch('/afip/tipos').then(function(r){ return r.json(); }).then(function(d) {
+    if (!d || !d.permitidos) return;
+    ['A','B','C'].forEach(function(t) {
+      var b = document.getElementById('tipo' + t);
+      if (b) b.style.display = d.permitidos.indexOf(t) >= 0 ? '' : 'none';
+    });
+    var g = document.querySelector('.afip-tipo-grid');
+    if (g) g.style.gridTemplateColumns = 'repeat(' + d.permitidos.length + ',1fr)';
+    selTipo(d.defecto);
+  }).catch(function(){});
 }
 
 function cerrarModalFactura() {
@@ -5179,7 +5650,7 @@ async function emitirFacturaAfip() {
   document.getElementById('btnAfipEmit').disabled = true;
   document.getElementById('afipSpinner').classList.add('show');
   try {
-    var payload = JSON.stringify({ sale_id: afipSaleId, tipo: afipTipoSel, cliente: { cuit: cuit || null, nombre: nombre } });
+    var payload = JSON.stringify({ sale_id: afipSaleId, tipo: afipTipoSel, cliente: AxPadron.cliente(cuit, nombre) });
     var r = await fetch('/afip/emitir', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -5906,13 +6377,13 @@ function buscarVerificador(q) {
     ir(tabs[(i + 1) % tabs.length].id);
   }
 
-  function cerrar(id, sinConfirmar) {
+  async function cerrar(id, sinConfirmar) {
     const t = tabs.find(x => x.id === id);
     if (!t) return;
 
     const items = (id === activeId) ? cart.length : (t.snap.cart || []).length;
     if (items && !sinConfirmar) {
-      if (!confirm('"' + t.nombre + '" tiene ' + items + ' producto(s) cargado(s).\n¿Descartar esta venta?')) return;
+      if (!(await axConfirm('"' + t.nombre + '" tiene ' + items + ' producto(s) cargado(s).\n¿Descartar esta venta?', {title:'Descartar',okText:'Descartar',danger:true}))) return;
     }
 
     // Última pestaña: no se borra, se vacía

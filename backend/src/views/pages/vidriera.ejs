@@ -316,6 +316,7 @@
   </div>
 </div>
 
+<script src="/js/axui.js"></script>
 <script>
 const MOSTRAR_PRECIOS = <%- settings.mostrarPrecios ? 'true' : 'false' %>;
 const WHATSAPP_NUM = <%- JSON.stringify((settings.vidriera_whatsapp || '').replace(/\D/g,'')) %>;
@@ -672,7 +673,7 @@ function agregarDesdeDetalle(){
   if (p.variantes && p.variantes.length) {
     const faltantes = p.variantes.filter(g => !_detalleVariantesSel[g.nombre]);
     if (faltantes.length) {
-      alert('Elegí ' + faltantes.map(g => g.nombre).join(' y ') + ' antes de agregar.');
+      axAlert('Elegí ' + faltantes.map(g => g.nombre).join(' y ') + ' antes de agregar.');
       return;
     }
   }

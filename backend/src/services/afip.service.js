@@ -322,8 +322,8 @@ function facturacionHabilitada() {
   return String(cfg.facturacion_habilitada || '0') === '1';
 }
 
-async function obtenerToken(certPath, keyPath, produccion) {
-  const cacheKey = `${certPath}|${keyPath}|${produccion ? 'prod' : 'homo'}`;
+async function obtenerToken(certPath, keyPath, produccion, servicio = 'wsfe') {
+  const cacheKey = `${certPath}|${keyPath}|${produccion ? 'prod' : 'homo'}` + (servicio === 'wsfe' ? '' : `|${servicio}`);
   const margen = new Date(Date.now() + 5 * 60 * 1000); // 5 min de colchón
 
   // 1) Cache en memoria
@@ -362,7 +362,7 @@ async function obtenerToken(certPath, keyPath, produccion) {
     <generationTime>${generationTime}</generationTime>
     <expirationTime>${expirationTime}</expirationTime>
   </header>
-  <service>wsfe</service>
+  <service>${servicio}</service>
 </loginTicketRequest>`;
 
   const cert = forge.pki.certificateFromPem(firstCertMatch[0]);
@@ -1099,6 +1099,7 @@ async function testConexion() {
 }
 
 module.exports = {
+  _internos: { obtenerToken, nuevoClienteAfip, afipCall, normalizeArray, URLS },
   initAfipSchema,
   emitirFactura,
   emitirNotaCredito,

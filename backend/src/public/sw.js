@@ -27,7 +27,7 @@ const CDN_HOSTS = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.co
 const TIMEOUT_PAGINA = 6000;
 const TIMEOUT_API    = 8000;
 
-const PRECACHE = ['/offline.html', '/offline-login.html', '/js/axauth.js', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
+const PRECACHE = ['/offline.html', '/offline-login.html', '/js/axauth.js', '/js/axui.js', '/manifest.json', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

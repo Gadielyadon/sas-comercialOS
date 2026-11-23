@@ -380,6 +380,7 @@ try {
 try {
   const afipRoutes = require('./routes/afip.routes');
   app.use('/afip', afipRoutes);
+  app.use('/afip/asistente', require('./routes/afip.asistente.routes'));
 
 // ── Mercado Pago Point ──────────────────────────────────────
 try {
