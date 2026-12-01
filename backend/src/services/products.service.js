@@ -9,6 +9,7 @@ function initPromoSchema() {
   try { run(`ALTER TABLE products ADD COLUMN price_cost REAL DEFAULT NULL`); } catch (_) {}
   try { run(`ALTER TABLE products ADD COLUMN margen REAL DEFAULT NULL`); } catch (_) {}
   try { run(`ALTER TABLE products ADD COLUMN iva REAL DEFAULT 0`); } catch (_) {}
+  try { run(`ALTER TABLE products ADD COLUMN precio_mas_iva INTEGER DEFAULT 0`); } catch (_) {}
   try { run(`ALTER TABLE products ADD COLUMN ieps REAL DEFAULT 0`); } catch (_) {}
   try { run(`ALTER TABLE products ADD COLUMN pesable INTEGER DEFAULT 0`); } catch (_) {}
   try { run(`ALTER TABLE products ADD COLUMN imagen TEXT DEFAULT NULL`); } catch (_) {}
@@ -68,6 +69,7 @@ function baseSelect() {
       COALESCE(price_cost, NULL) AS price_cost,
       COALESCE(margen, NULL) AS margen,
       COALESCE(iva, 0) AS iva,
+      COALESCE(precio_mas_iva, 0) AS precio_mas_iva,
       COALESCE(ieps, 0) AS ieps,
       COALESCE(pesable, 0) AS pesable,
       COALESCE(imagen, NULL) AS imagen,
@@ -84,10 +86,11 @@ function baseSelect() {
 
 function withPrecioEfectivo(row) {
   if (!row) return null;
-  return {
-    ...row,
-    precio_efectivo: row.en_promo && row.price_promo ? row.price_promo : row.price,
-  };
+  // Cada fila viene recién creada de la base (nadie más la usa), así que se le agrega el campo
+  // directamente en vez de copiar las ~25 propiedades a un objeto nuevo en cada producto.
+  // El resultado es idéntico (mismas propiedades, mismo orden, precio_efectivo al final).
+  row.precio_efectivo = row.en_promo && row.price_promo ? row.price_promo : row.price;
+  return row;
 }
 
 // ── Prepared statements para queries frecuentes ──────────────
@@ -114,7 +117,7 @@ function list(sucursal_id = null) {
       SELECT p.id, p.sku, p.name, p.price,
         p.price_promo, COALESCE(p.en_promo,0) AS en_promo, p.descripcion,
         COALESCE(e.stock, 0) AS stock, p.category, p.sucursal_id,
-        p.price_cost, p.margen, COALESCE(p.iva,0) AS iva, COALESCE(p.ieps,0) AS ieps,
+        p.price_cost, p.margen, COALESCE(p.iva,0) AS iva, COALESCE(p.precio_mas_iva,0) AS precio_mas_iva, COALESCE(p.ieps,0) AS ieps,
         COALESCE(p.pesable,0) AS pesable, p.imagen, p.price_mayorista, p.qty_mayorista,
         COALESCE(p.hay,1) AS hay, COALESCE(p.venta_sin_stock,0) AS venta_sin_stock,
         p.price_tarjeta, p.price_tiers, e.stock_min
@@ -158,7 +161,7 @@ function create({
   imagen = null, price_mayorista = null,
   qty_mayorista = null, venta_sin_stock = 0, hay = 1,
   price_tarjeta = null, price_tiers = null, publicar_vidriera = 1,
-  stock_min = null,
+  stock_min = null, precio_mas_iva = 0,
 }) {
   const suc = Number(sucursal_id || 1);
   run(
@@ -167,8 +170,8 @@ function create({
       iva, ieps, pesable, descripcion, sucursal_id,
       price_cost, margen, price_promo, en_promo, imagen,
       price_mayorista, qty_mayorista, venta_sin_stock, price_tarjeta, hay, price_tiers,
-      publicar_vidriera
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      publicar_vidriera, precio_mas_iva
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       String(sku), String(name), toNumber(price),
       category || null, toNumber(stock),
@@ -182,6 +185,7 @@ function create({
       hay !== undefined ? toBoolInt(hay, 1) : 1,
       toTiersJson(price_tiers),
       toBoolInt(publicar_vidriera, 1),
+      toBoolInt(precio_mas_iva, 0),
     ]
   );
   // El alta crea la existencia del producto en su sucursal
@@ -212,7 +216,8 @@ function updateBySku(sku, fields, sucursal_id = null) {
       price_promo = ?, en_promo = ?,
       sucursal_id = ?, imagen = ?,
       price_mayorista = ?, qty_mayorista = ?, venta_sin_stock = ?,
-      price_tarjeta = ?, hay = ?, price_tiers = ?, publicar_vidriera = ?
+      price_tarjeta = ?, hay = ?, price_tiers = ?, publicar_vidriera = ?,
+      precio_mas_iva = ?
     WHERE sku = ? AND sucursal_id = ?`,
     [
       newSku,
@@ -237,6 +242,7 @@ function updateBySku(sku, fields, sucursal_id = null) {
       fields.hay             !== undefined ? toBoolInt(fields.hay, 1)                 : (p.hay != null ? toBoolInt(p.hay, 1) : 1),
       fields.price_tiers     !== undefined ? toTiersJson(fields.price_tiers)          : (p.price_tiers || null),
       fields.publicar_vidriera !== undefined ? toBoolInt(fields.publicar_vidriera, 1) : toBoolInt(p.publicar_vidriera, 1),
+      fields.precio_mas_iva !== undefined ? toBoolInt(fields.precio_mas_iva, 0) : toBoolInt(p.precio_mas_iva, 0),
       String(sku),
       p.sucursal_id || 1,
     ]
@@ -260,6 +266,59 @@ function updateBySku(sku, fields, sucursal_id = null) {
 
   // Una sola findBySku al final — sin segunda verificación
   return findBySku(newSku, targetSucursal);
+}
+
+// Asigna IVA en bloque, en UNA sola operación atómica (todo o nada).
+// alcance: 'todos' (pisa el IVA de todos) | 'sinIva' (solo los que tienen IVA vacío o 0).
+function bulkSetIva({ iva, alcance = 'todos', categoria = '' } = {}) {
+  const { db } = require('../db');
+  const valor = Number(iva);
+  if (!Number.isFinite(valor) || valor < 0 || valor > 100) throw new Error('Alícuota de IVA inválida');
+  const conds = [];
+  const params = [valor];
+  if (categoria) { conds.push('category = ?'); params.push(String(categoria)); }
+  if (alcance === 'sinIva') conds.push('(iva IS NULL OR iva <= 0)');
+  const where = conds.length ? `WHERE ${conds.join(' AND ')}` : '';
+  const r = db.prepare(`UPDATE products SET iva = ? ${where}`).run(...params);
+  const restantes = db.prepare(`SELECT COUNT(*) AS n FROM products WHERE iva IS NULL OR iva <= 0`).get().n;
+  return { actualizados: r.changes, sinIvaRestantes: restantes };
+}
+
+// Cambia la forma de cargar los precios de TODOS los productos (o de una categoría), de una sola vez.
+//  modo 'mas_iva'  : el precio cargado pasa a ser el precio BASE y el sistema le suma el IVA.
+//                    Cada precio (minorista, promo, mayorista, tarjeta, presupuesto y escalones)
+//                    se multiplica por (1 + IVA/100). Solo se convierten los productos que todavía
+//                    no están en este modo y que tienen IVA mayor a 0 (así no se aplica dos veces).
+//  modo 'incluido' : vuelve a "IVA incluido". Los precios finales NO cambian.
+function bulkSetModoPrecio({ modo, categoria = '' } = {}) {
+  const { db } = require('../db');
+  if (modo !== 'mas_iva' && modo !== 'incluido') throw new Error('Modo de precio inválido');
+  const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+  const catSql = categoria ? ' AND category = ?' : '';
+  const catParams = categoria ? [String(categoria)] : [];
+
+  const tx = db.transaction(() => {
+    if (modo === 'incluido') {
+      const r = db.prepare(`UPDATE products SET precio_mas_iva = 0 WHERE COALESCE(precio_mas_iva,0) = 1${catSql}`).run(...catParams);
+      return { convertidos: r.changes, sinIvaOmitidos: 0 };
+    }
+    const sinIva = db.prepare(`SELECT COUNT(*) AS n FROM products WHERE COALESCE(precio_mas_iva,0) = 0 AND COALESCE(iva,0) <= 0${catSql}`).get(...catParams).n;
+    const rows = db.prepare(`SELECT id, iva, price, price_promo, price_mayorista, price_tarjeta, precio_presupuesto, price_tiers
+                             FROM products WHERE COALESCE(precio_mas_iva,0) = 0 AND COALESCE(iva,0) > 0${catSql}`).all(...catParams);
+    const upd = db.prepare(`UPDATE products SET price = ?, price_promo = ?, price_mayorista = ?, price_tarjeta = ?,
+                            precio_presupuesto = ?, price_tiers = ?, precio_mas_iva = 1 WHERE id = ?`);
+    for (const r of rows) {
+      const f = 1 + (Number(r.iva) || 0) / 100;
+      const m = (v) => (v === null || v === undefined) ? v : round2(Number(v) * f);
+      let tiers = r.price_tiers;
+      if (tiers) {
+        try { tiers = JSON.stringify(JSON.parse(tiers).map(t => ({ ...t, price: round2(Number(t.price) * f) }))); } catch (_) {}
+      }
+      upd.run(m(r.price), m(r.price_promo), m(r.price_mayorista), m(r.price_tarjeta), m(r.precio_presupuesto), tiers, r.id);
+    }
+    return { convertidos: rows.length, sinIvaOmitidos: sinIva };
+  });
+  return tx();
 }
 
 function adjustStock(sku, delta, sucursal_id = null, opts = {}) {
@@ -358,6 +417,6 @@ function listVidriera(sucursal_id = 1) {
 
 module.exports = {
   initPromoSchema, list, search, findBySku,
-  create, updateBySku, adjustStock, remove,
+  create, updateBySku, bulkSetIva, bulkSetModoPrecio, adjustStock, remove,
   exportCsv, exportXlsxData, listLowStock, listVidriera,
 };

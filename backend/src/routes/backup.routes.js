@@ -21,30 +21,17 @@ router.post('/pre-cambio', requireAuth, (req, res) => {
 // Todo lo demás de este módulo es solo para admin — es la base de datos entera del negocio.
 router.use(requireAdmin);
 
-// GET /api/backups/estado — estado de las copias automáticas y de Google Drive
+// GET /api/backups/estado — estado de las copias automáticas
 router.get('/estado', (req, res) => {
   try { res.json(auto.estado()); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// POST /api/backups/auto/ejecutar — correr YA el proceso completo (copia + verificación + subida a Drive)
+// POST /api/backups/auto/ejecutar — correr YA el proceso completo (copia + verificación + limpieza)
 router.post('/auto/ejecutar', async (req, res) => {
   try {
     const r = await auto.ejecutarAutomatico({ origen: 'manual' });
     res.status(r.ocupado ? 409 : 200).json(r);
   } catch (e) { res.status(500).json({ error: e.message }); }
-});
-
-// Conexión con Google Drive (se muestra un código y se aprueba desde el celular o la PC)
-router.post('/drive/conectar', async (req, res) => {
-  try { res.json(await auto.conectarIniciar()); }
-  catch (e) { res.status(e.red ? 502 : 400).json({ error: e.message }); }
-});
-router.get('/drive/sondear', async (req, res) => {
-  try { res.json(await auto.conectarSondear()); }
-  catch (e) { res.status(e.red ? 502 : 400).json({ error: e.message }); }
-});
-router.post('/drive/desconectar', (req, res) => {
-  try { auto.desconectar(); res.json({ ok: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // GET /api/backups — listar copias disponibles

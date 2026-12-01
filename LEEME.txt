@@ -1,9 +1,0 @@
-ACTUALIZACION DEL ASISTENTE DE AYUDA
-====================================
-Copiar estos 2 archivos sobre tu proyecto (respetando la carpeta) y reiniciar el sistema:
-
-  backend/src/public/js/ayuda-base.js   (respuestas: Clientes y Caja actualizadas + entradas nuevas)
-  backend/src/public/js/ayuda-bot.js    (el boton ahora va en la barra azul, al lado de la campanita)
-
-Despues de reiniciar, apretar Ctrl + F5 en el navegador. No hay que tocar nada mas
-(la version para el cache del navegador se actualiza sola).

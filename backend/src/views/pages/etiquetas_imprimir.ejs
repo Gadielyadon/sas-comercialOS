@@ -20,6 +20,7 @@
     const _grid  = (_f === 'A4' || _f === 'ADH');
     // Factor de tamaño de letra: en hoja/adhesivas sale del tamaño elegido; en rollos, de "Tamaño del texto"
     const S = _grid ? Math.max(0.7, Math.min(1.8, Math.min(_ancho / 60, _alto / 32))) : _esc;
+    const _prev = (typeof vistaPrevia !== 'undefined') && !!vistaPrevia;   // dentro de la pantalla de Etiquetado
   %>
   <style>
     * { box-sizing: border-box; }
@@ -33,6 +34,9 @@
     .etq-precio { font-size: calc(17px * var(--s)); font-weight: 900; color: #111; line-height: 1.1; }
     .etq-barcode { display: flex; justify-content: center; align-items: center; min-height: 0; }
     .etq-barcode svg { width: 100%; }
+    .etq-may { font-size: calc(9.5px * var(--s)); font-weight: 700; color: #333; line-height: 1.1; }
+    .etiqueta.etq-solo { justify-content: center; }
+    .etiqueta.etq-solo .etq-barcode svg { height: calc(46px * var(--s)); }
     .etq-marca { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; }
     .etq-marca img { max-height: calc(10px * var(--s)); max-width: calc(22px * var(--s)); object-fit: contain; }
     .etq-marca span { font-size: calc(8.5px * var(--s)); font-weight: 700; color: #555; text-transform: uppercase; letter-spacing: .3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
@@ -86,6 +90,20 @@
     .toolbar { max-width: 100%; padding: 8px; }
     @media print { .toolbar { display: none; } }
     <% } %>
+    <% if (_prev) { %>
+    /* ── Vista previa embebida: sin botones, sobre fondo blanco, con el ancho real del papel ── */
+    .toolbar { display: none !important; }
+    html, body { margin: 0; background: #fff; }
+    <% if (_f === 'A4') { %>
+    body { padding: 0; }
+    .hoja { width: 210mm; max-width: none; margin: 0; padding: 6mm; border-radius: 0; box-shadow: none; background: #fff; }
+    <% } else if (_f === 'ADH') { %>
+    body { padding: 3mm; }
+    .etiquetas-wrap { gap: 3mm; }
+    <% } else { %>
+    body { padding: 2mm; }
+    <% } %>
+    <% } %>
   </style>
 </head>
 <body>
@@ -104,8 +122,11 @@
     const MOSTRAR_MARCA  = <%- JSON.stringify(typeof mostrarMarca === 'undefined' ? true : !!mostrarMarca) %>;
     const MOSTRAR_CODIGO = <%- JSON.stringify(typeof mostrarCodigo === 'undefined' ? true : !!mostrarCodigo) %>;
     const CODIGO_TIPO    = <%- JSON.stringify(typeof codigoTipo === 'undefined' ? 'auto' : codigoTipo) %>;
-    const EMPRESA_NOMBRE = MOSTRAR_MARCA ? <%- JSON.stringify(empresaNombre || '').replace(/</g, '\\u003c') %> : '';
-    const EMPRESA_LOGO   = MOSTRAR_MARCA ? <%- JSON.stringify(empresaLogo || '').replace(/</g, '\\u003c') %> : '';
+    const SOLO_CODIGO    = <%- JSON.stringify(typeof soloCodigo === 'undefined' ? false : !!soloCodigo) %>;
+    const MOSTRAR_MAYOR  = <%- JSON.stringify(typeof mostrarMayorista === 'undefined' ? false : !!mostrarMayorista) %>;
+    const MOSTRAR_DECIM  = <%- JSON.stringify(typeof mostrarDecimales === 'undefined' ? true : !!mostrarDecimales) %>;
+    const EMPRESA_NOMBRE = (MOSTRAR_MARCA && !SOLO_CODIGO) ? <%- JSON.stringify(empresaNombre || '').replace(/</g, '\\u003c') %> : '';
+    const EMPRESA_LOGO   = (MOSTRAR_MARCA && !SOLO_CODIGO) ? <%- JSON.stringify(empresaLogo || '').replace(/</g, '\\u003c') %> : '';
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const wrap = document.getElementById('etiquetasWrap');
 
@@ -120,6 +141,8 @@
       if (Number.isNaN(num)) return '';
       const partes = num.toFixed(2).split('.');
       partes[0] = partes[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      // Con "decimales" apagado, los precios enteros salen sin ",00" (si tienen centavos, se muestran siempre)
+      if (!MOSTRAR_DECIM && partes[1] === '00') return '$' + partes[0];
       return '$' + partes[0] + ',' + partes[1];
     }
 
@@ -152,15 +175,20 @@
       for (let i = 0; i < item.cantidad; i++) {
         idx++;
         const div = document.createElement('div');
-        div.className = 'etiqueta';
-        div.innerHTML = `
+        div.className = 'etiqueta' + (SOLO_CODIGO ? ' etq-solo' : '');
+        const mayor = (MOSTRAR_MAYOR && !SOLO_CODIGO && item.price_may)
+          ? `<div class="etq-may">${item.qty_may ? 'Por mayor (x' + esc(item.qty_may) + ')' : 'Por mayor'}: ${fmtPrecio(item.price_may)}</div>` : '';
+        div.innerHTML = SOLO_CODIGO
+          ? `<div class="etq-barcode"><svg id="bc_${idx}"></svg></div>`
+          : `
           ${marcaHtml}
           <div class="etq-nombre">${esc(item.nombre)}</div>
           <div class="etq-barcode"><svg id="bc_${idx}"></svg></div>
           ${MOSTRAR_PRECIO && item.price !== null ? `<div class="etq-precio">${fmtPrecio(item.price)}</div>` : ''}
+          ${mayor}
         `;
         wrap.appendChild(div);
-        const opts = { displayValue: MOSTRAR_CODIGO, fontSize: 11, height: 30, margin: 0, font: 'Arial' };
+        const opts = { displayValue: MOSTRAR_CODIGO, fontSize: 11, height: SOLO_CODIGO ? 46 : 30, margin: 0, font: 'Arial' };
         try {
           try { JsBarcode(`#bc_${idx}`, sku, Object.assign({ format: formatoPara(sku) }, opts)); }
           catch (e1) { JsBarcode(`#bc_${idx}`, sku, Object.assign({ format: 'CODE128' }, opts)); }

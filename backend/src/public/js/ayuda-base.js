@@ -18,8 +18,8 @@ window.AX_AYUDA = {
   rutas: [
     ['/ventas', 'ventas'], ['/historial', 'historial'], ['/reportes', 'reportes'],
     ['/caja', 'caja'], ['/clientes', 'clientes'], ['/presupuestos', 'presupuestos'],
-    ['/remitos', 'remitos'], ['/inventario', 'inventario'], ['/stock', 'stock'],
-    ['/vencimientos', 'vencimientos'], ['/proveedores', 'proveedores'],
+    ['/remitos', 'remitos'], ['/inventario/etiquetas', 'etiquetas'], ['/inventario', 'inventario'], ['/stock', 'stock'],
+    ['/vencimientos', 'vencimientos'], ['/mermas', 'mermas'], ['/proveedores', 'proveedores'],
     ['/pedidos', 'pedidos'], ['/gastos', 'gastos'], ['/importar', 'importar'],
     ['/sucursales', 'sucursales'], ['/afip', 'afip'], ['/auditoria', 'auditoria'],
     ['/catalogo', 'catalogo'], ['/ajustes', 'ajustes'], ['/dashboard', 'general']
@@ -28,7 +28,7 @@ window.AX_AYUDA = {
   nombresModulo: {
     ventas: 'Punto de venta', historial: 'Historial', reportes: 'Reportes', caja: 'Caja',
     clientes: 'Clientes', presupuestos: 'Presupuestos', remitos: 'Remitos',
-    inventario: 'Inventario', stock: 'Stock', vencimientos: 'Vencimientos',
+    inventario: 'Inventario', stock: 'Stock', vencimientos: 'Vencimientos', mermas: 'Merma / Consumo propio', etiquetas: 'Etiquetado',
     proveedores: 'Proveedores', pedidos: 'Pedidos', gastos: 'Gastos', importar: 'Importar',
     sucursales: 'Sucursales', afip: 'Facturación AFIP', auditoria: 'Auditoría',
     catalogo: 'Catálogo', ajustes: 'Ajustes', general: 'General'
@@ -46,6 +46,8 @@ window.AX_AYUDA = {
     inventario:    ['i-producto', 'i-editar', 'i-importar'],
     stock:         ['s-ajustar', 's-faltantes', 's-hay'],
     vencimientos:  ['ven-cargar', 'ven-estados', 'ven-baja'],
+    mermas:        ['mer-registrar', 'mer-consumo', 'mer-anular'],
+    etiquetas:     ['i-etiquetas', 'etq-categoria', 'etq-faltan', 'etq-previa'],
     proveedores:   ['pr-recepcion', 'pr-pagar', 'pr-deuda'],
     pedidos:       ['ped-nuevo', 'ped-enviar', 'ped-faltantes'],
     gastos:        ['g-cargar', 'g-pagar', 'g-categoria'],
@@ -427,10 +429,34 @@ window.AX_AYUDA = {
     /* ───────── CLIENTES ───────── */
     /* ───────── PRESUPUESTOS / REMITOS ───────── */
     /* ───────── INVENTARIO / STOCK ───────── */
-    { id: 'i-etiquetas', modulo: 'inventario',
+    { id: 'i-etiquetas', modulo: 'etiquetas',
       q: '¿Cómo imprimo etiquetas con código de barras y elijo el tamaño?',
       kw: ['etiqueta', 'etiquetas', 'imprimir codigo de barras', 'imprimir etiquetas', 'precio en gondola', 'rotular', 'barcode', 'etiquetado', 'sin etiquetar', 'productos nuevos', 'cambio de precio', 'etiquetas que faltan', 'que etiquetas imprimir', 'cartel de precio', 'cambio el precio', 'reetiquetar', 'tamano de etiqueta', 'tamaño de la etiqueta', 'etiquetas adhesivas', 'impresora de etiquetas', 'ean', 'ean13', 'codigo de barras propio', 'codigo de fabrica', 'cambiar tamano etiqueta', 'etiqueta mas grande', 'etiqueta mas chica', 'sku no imprimible'],
-      a: 'Entrá a <b>Inventario → Etiquetado</b>.<br>1. Elegí qué etiquetar: tocá las filas, buscá por nombre/SKU o filtrá por categoría. Cada producto dice si está <b>Sin etiquetar</b>, si <b>Cambió el precio</b> o si está <b>Al día ✓</b>. Con <b>Elegir los que faltan</b> seleccionás de una vez los que necesitan etiqueta.<br>2. A la derecha ponés <b>cuántas etiquetas</b> de cada uno.<br>3. Elegí el <b>formato</b>: <b>Hoja A4</b> (varias por hoja), <b>Etiquetas adhesivas</b> (una por vez, para impresoras de etiquetas) o <b>Rollo 58/80mm</b>.<br>4. Elegí el <b>tamaño</b>: una medida lista (ej. 50×25 o 60×40 mm) o <i>Otro tamaño…</i> con tu ancho y alto en mm. En A4 te dice cuántas entran por hoja, y abajo ves <b>cómo va a quedar</b>. En los rollos elegís el tamaño del texto. Tu elección queda guardada para la próxima.<br>5. Tildá qué lleva: <b>Precio</b>, <b>Nombre/logo del negocio</b> y el <b>número debajo de las barras</b>.<br>6. Tocá <b>Generar e imprimir</b>. Con etiquetas adhesivas, en la ventana de impresión elegí el mismo tamaño de papel y márgenes en Ninguno.<br><br><b>Código de barras:</b> el número es el <b>SKU</b> (lo mismo que lee la caja). Si el SKU ya es un código de comercio válido (EAN-13, EAN-8 o UPC) sale como tal; si no, como Code128. En la lista ves cuál es de cada producto. Si ves <b>⚠ no imprimible</b>, el SKU tiene tildes o ñ: editalo en el producto.',
+      a: 'Entrá a <b>Inventario → Etiquetado</b>.<br>1. Elegí qué etiquetar. <b>Por categoría</b>: tocá una o varias y entran todos sus productos. <b>Por producto</b>: tocá las filas o buscá por nombre/SKU. Cada producto dice si está <b>Sin etiquetar</b>, si <b>Cambió el precio</b> o si está <b>Al día ✓</b>. Con <b>Elegir todo lo que falta</b> seleccionás de una vez los que necesitan etiqueta.<br>2. A la derecha ponés <b>cuántas etiquetas</b> de cada uno.<br>3. Elegí el <b>formato</b>: <b>Hoja A4</b> (varias por hoja), <b>Etiquetas adhesivas</b> (una por vez, para impresoras de etiquetas) o <b>Rollo 58/80mm</b>.<br>4. Elegí el <b>tamaño</b>: una medida lista (ej. 50×25 o 60×40 mm) o <i>Otro tamaño…</i> con tu ancho y alto en mm. En A4 te dice cuántas entran por hoja. En los rollos elegís el tamaño del texto. Tu elección queda guardada para la próxima.<br>5. Tildá qué lleva: <b>Precio</b>, <b>Nombre/logo del negocio</b>, el <b>número debajo de las barras</b>, los <b>decimales</b>, el <b>precio por mayor</b> o <b>solo el código</b>.<br>6. Mirá la <b>vista previa</b>: es la hoja completa tal cual va a salir, con tus productos reales. Si está bien, tocá <b>Generar e imprimir</b>. Con etiquetas adhesivas, en la ventana de impresión elegí el mismo tamaño de papel y márgenes en Ninguno.<br><br><b>Código de barras:</b> el número es el <b>SKU</b> (lo mismo que lee la caja). Si el SKU ya es un código de comercio válido (EAN-13, EAN-8 o UPC) sale como tal; si no, como Code128. En la lista ves cuál es de cada producto. Si ves <b>⚠ no imprimible</b>, el SKU tiene tildes o ñ: editalo en el producto.',
+      link: ['Ir a Etiquetado', '/inventario/etiquetas'] },
+
+    { id: 'etq-categoria', modulo: 'etiquetas',
+      q: '¿Cómo etiqueto una categoría entera?',
+      kw: ['etiquetar categoria', 'etiquetas por categoria', 'categoria entera', 'toda la categoria', 'todos los productos de una categoria', 'imprimir etiquetas de bebidas', 'etiquetas de una gondola', 'varias categorias', 'elegir categoria', 'por categoria'],
+      a: 'En <b>Inventario → Etiquetado</b>, con la pestaña <b>Por categoría</b>:<br>1. Vas a ver una tarjeta por categoría, con cuántos productos tiene y cuántos están <b>sin etiquetar</b> o <b>cambiaron de precio</b>.<br>2. Tocá una categoría y se eligen <b>todos sus productos</b>. Podés tocar varias. Para sacarla, tocala de nuevo.<br>3. Si querés quitar un producto puntual, sacalo de la lista de la derecha, o pasá a <b>Por producto</b> y destildalo.<br>4. Con el buscador de arriba encontrás una categoría por nombre.<br><br>Las etiquetas salen <b>ordenadas por categoría y por nombre</b>, así queda armado por góndola. La cantidad de etiquetas de cada producto la ponés a la derecha.',
+      link: ['Ir a Etiquetado', '/inventario/etiquetas'] },
+
+    { id: 'etq-faltan', modulo: 'etiquetas',
+      q: '¿Cómo imprimo solo las etiquetas que faltan (nuevos o con precio cambiado)?',
+      kw: ['etiquetas que faltan', 'solo las que faltan', 'solo los que faltan', 'sin etiquetar', 'cambio de precio', 'cambio el precio', 'productos nuevos', 'reetiquetar', 'al dia', 'no reimprimir', 'ahorrar papel', 'elegir todo lo que falta', 'que etiquetas imprimir'],
+      a: 'El sistema anota qué productos ya imprimiste y a qué precio, y te marca cada uno como <b>Sin etiquetar</b>, <b>Cambió el precio</b> o <b>Al día ✓</b>.<br>• <b>Todo lo que falta:</b> tocá <b>Elegir todo lo que falta</b> y se eligen de una vez los productos nuevos y los que cambiaron de precio.<br>• <b>Dentro de una categoría:</b> activá <b>Solo los que faltan</b> y al tocar la categoría se eligen solamente esos, no los que ya están al día.<br><br>Un producto pasa a <b>Al día</b> cuando tocás <b>Generar e imprimir</b>. Mirar la vista previa no lo marca. Si después le cambiás el precio, vuelve a aparecer como <b>Cambió el precio</b>.',
+      link: ['Ir a Etiquetado', '/inventario/etiquetas'] },
+
+    { id: 'etq-previa', modulo: 'etiquetas',
+      q: '¿Qué es la vista previa de las etiquetas? ¿Marca los productos como impresos?',
+      kw: ['vista previa', 'previa etiquetas', 'como va a quedar', 'ver como queda', 'hoja completa', 'preview', 'antes de imprimir', 'paginas de la vista previa', 'hoja 1 de', 'no se ve la vista previa', 'etiqueta cortada', 'no entra el texto'],
+      a: 'Abajo de la lista ves la <b>hoja completa</b> tal cual se va a imprimir, con tus productos, precios y códigos de barras reales. Se actualiza sola cuando cambiás el formato, el tamaño, el texto o las opciones.<br>• Si hay más de una hoja, usás las flechas (<b>Hoja 1 de 3</b>) para recorrerlas. En adhesivas y rollos se muestra de a tandas.<br>• Si algo queda apretado o cortado, probá un tamaño más grande o bajá el tamaño del texto.<br>• Mirar la vista previa <b>no marca nada como impreso</b>: eso solo pasa al tocar <b>Generar e imprimir</b>.<br>Mientras no elijas productos, ves una etiqueta de ejemplo.',
+      link: ['Ir a Etiquetado', '/inventario/etiquetas'] },
+
+    { id: 'etq-opciones', modulo: 'etiquetas',
+      q: '¿Cómo hago una etiqueta solo con el código, o con el precio por mayor, o sin decimales?',
+      kw: ['solo el codigo', 'solo codigo', 'etiqueta solo con codigo', 'sin nombre ni precio', 'precio por mayor', 'precio mayorista', 'mostrar mayorista', 'sin decimales', 'quitar decimales', 'sin coma cero', 'decimales en el precio', 'etiqueta con codigo grande'],
+      a: 'En el panel de la derecha, en <b>Qué lleva la etiqueta</b>:<br>• <b>Etiqueta con SOLO el código</b>: sale únicamente el código de barras y su número, bien grande, sin nombre, precio ni logo. Sirve para re-etiquetar rápido. Al tildarla, las otras opciones de contenido se desactivan.<br>• <b>Mostrar precio por mayor</b>: agrega una línea chica (ej. <i>Por mayor (x6): $1.100</i>) solo a los productos que tienen precio mayorista cargado.<br>• <b>Mostrar decimales en el precio</b>: si lo destildás, los precios enteros salen sin <b>,00</b> (ej. $1.250). Si un precio tiene centavos, se sigue mostrando completo.<br><br>Todo se ve al instante en la vista previa.',
       link: ['Ir a Etiquetado', '/inventario/etiquetas'] },
 
     /* ───────── INVENTARIO (detallado, según la pantalla real) ───────── */
@@ -577,12 +603,47 @@ window.AX_AYUDA = {
     { id: 'ven-baja', modulo: 'vencimientos',
       q: '¿Qué hago con la mercadería vencida o que quiero tirar?',
       kw: ['tirar', 'dar de baja', 'vencido', 'mercaderia vencida', 'descartar', 'baja de lote', 'sacar vencidos', 'desechar', 'merma vencimiento'],
-      a: 'En <b>Vencimientos</b>, en la fila del lote tocá el botón rojo: dice <b>Dar de baja</b> si ya venció o <b>Tirar</b> si todavía no (lo descartás antes de tiempo). Queda registrado el motivo ("Vencido" o "Descartado antes de vencer") y esas unidades salen del stock.' },
+      a: 'En <b>Vencimientos</b>, en la fila del lote tocá el botón rojo: dice <b>Dar de baja</b> si ya venció o <b>Tirar</b> si todavía no (lo descartás antes de tiempo). Queda registrado el motivo ("Vencido" o "Descartado antes de vencer") y esas unidades salen del stock.<br><br>Si lo que querés registrar es otra pérdida (algo que se rompió, un faltante) o algo que usaste vos, andá a <b>Inventario → Merma / Consumo</b>.' },
 
     { id: 'ven-venta', modulo: 'vencimientos',
       q: '¿Cómo descuenta el sistema los productos con vencimiento al vender?',
       kw: ['primero que vence', 'fifo', 'orden de venta', 'descuenta lote', 'anular venta lote', 'cual lote vende', 'rotacion'],
       a: 'Cuando vendés, el sistema descuenta <b>primero la mercadería que vence antes</b>. Si anulás una venta, las unidades vuelven a su lote.' },
+
+    /* ───────── MERMA / CONSUMO PROPIO ───────── */
+    { id: 'mer-registrar', modulo: 'mermas',
+      q: '¿Cómo registro una merma (algo que se rompió, venció o se perdió)?',
+      kw: ['merma', 'mermas', 'registrar merma', 'cargar merma', 'se rompio', 'roto', 'rotura', 'danado', 'se perdio', 'perdida', 'faltante', 'robo', 'desperdicio', 'tirar mercaderia', 'descontar stock', 'sacar del stock', 'baja de stock'],
+      a: '1. Entrá a <b>Inventario → Merma / Consumo</b> y tocá <b>Registrar salida</b>.<br>2. Elegí <b>Merma</b> (se perdió, venció o se rompió).<br>3. En <b>Producto</b> escribí el nombre o escaneá el código y elegilo de la lista (te muestra el stock actual).<br>4. Poné la <b>Cantidad</b> y el <b>Motivo</b>: <b>Vencido</b>, <b>Roto / dañado</b>, <b>Robo / faltante</b> u <b>Otro</b>. Si querés, agregá una <b>Nota</b> (ej: \"se cayó la caja en depósito\").<br>5. Tocá <b>Descontar del stock</b>.<br><br>Esas unidades salen del stock al instante y el registro queda guardado con la fecha, el motivo y quién lo cargó.',
+      link: ['Ir a Merma / Consumo', '/mermas'] },
+
+    { id: 'mer-consumo', modulo: 'mermas',
+      q: '¿Cómo registro lo que consumimos nosotros (consumo propio)?',
+      kw: ['consumo propio', 'consumo interno', 'uso propio', 'lo use yo', 'lo consumi', 'consumo del dueno', 'consumo del personal', 'empleados consumen', 'regalo', 'obsequio', 'muestra', 'degustacion', 'uso interno', 'me lleve', 'retiro de mercaderia', 'autoconsumo'],
+      a: 'Es mercadería que sale del local pero no se vende: la usó el dueño o el personal, fue una muestra, un regalo o se usó dentro del local.<br>1. En <b>Inventario → Merma / Consumo</b> tocá <b>Registrar salida</b>.<br>2. Elegí <b>Consumo propio</b>.<br>3. Cargá el producto y la cantidad.<br>4. Elegí el motivo: <b>Consumo del dueño</b>, <b>Consumo del personal</b>, <b>Muestra / degustación</b>, <b>Regalo / obsequio</b>, <b>Uso interno del local</b> u <b>Otro</b>.<br>5. Tocá <b>Descontar del stock</b>.<br><br>Se muestra aparte de las mermas, así ves cuánto se va por pérdidas y cuánto por consumo propio.',
+      link: ['Ir a Merma / Consumo', '/mermas'] },
+
+    { id: 'mer-ver', modulo: 'mermas',
+      q: '¿Qué muestran los cuadros y la lista de Merma / Consumo?',
+      kw: ['cuadros merma', 'cuanto perdi', 'cuanto se fue', 'total merma', 'resumen merma', 'filtrar merma', 'reporte merma', 'historial merma', 'valor merma', 'costo merma', 'periodo', 'mermas del mes', 'que muestra'],
+      a: 'Arriba ves tres cuadros del período elegido: <b>Mermas</b>, <b>Consumo propio</b> y el <b>Total que salió sin vender</b>, cada uno con las unidades y el valor <b>a precio de venta</b>. Debajo, unas etiquetas muestran el total por motivo (ej: Vencido, Roto / dañado).<br>La lista tiene fecha, producto, tipo, motivo, cantidad, valor y quién lo cargó. Podés filtrar por <b>período</b> (hoy, 7 días, 30 días, este mes, todo), por <b>tipo</b> y buscar por producto.<br>El <b>costo</b> de lo perdido solo lo ven los usuarios con la acción <b>Ver costos y márgenes</b> habilitada (se da en Ajustes → Usuarios).' },
+
+    { id: 'mer-anular', modulo: 'mermas',
+      q: '¿Cómo anulo una merma o consumo que cargué por error?',
+      kw: ['anular merma', 'me equivoque merma', 'cargue mal merma', 'deshacer merma', 'devolver stock', 'revertir merma', 'corregir merma', 'error merma', 'borrar merma', 'eliminar merma'],
+      a: 'En <b>Merma / Consumo</b>, en la fila del registro tocá <b>Anular</b> y confirmá. Las unidades <b>vuelven al stock</b> y el registro queda marcado como <b>Anulado</b> (tachado) y no cuenta en los totales.<br>Solo un <b>administrador</b> puede anular. Si lo cargó un empleado, pedile a un administrador que lo anule y después cargalo de nuevo bien.<br><b>Ojo:</b> si el producto tiene lotes con vencimiento, las unidades vuelven al stock pero no a un lote puntual; si hace falta, ajustalo en <b>Vencimientos</b>.' },
+
+    { id: 'mer-stock', modulo: 'mermas',
+      q: '¿Qué pasa con el stock cuando registro una merma o consumo propio?',
+      kw: ['descuenta stock merma', 'stock merma', 'stock insuficiente', 'no me deja registrar', 'no alcanza el stock', 'auditoria merma', 'quien cargo merma', 'lote merma', 'merma vencimiento lote', 'sucursal merma'],
+      a: 'Se <b>descuenta del stock de la sucursal en la que estás</b> en el momento. Queda anotado en el historial de movimientos y se ve en <b>Auditoría</b> (como \"Merma\" o \"Consumo propio\").<br>• Si el producto tiene <b>lotes con vencimiento</b>, se descuenta primero lo que vence antes.<br>• Si intentás sacar <b>más de lo que hay</b>, no te deja y te avisa cuánto stock queda. Revisá la cantidad o corregí el stock en <b>Control de stock</b>.<br>• El valor se guarda con el precio y el costo de ese día, así los totales no cambian aunque después modifiques los precios.',
+      link: ['Ir a Auditoría', '/auditoria'] },
+
+    { id: 'mer-vs-venc', modulo: 'mermas',
+      q: '¿Cuál es la diferencia entre Merma y dar de baja en Vencimientos?',
+      kw: ['diferencia merma vencimiento', 'merma o vencimiento', 'baja de lote o merma', 'vencido donde lo cargo', 'cuando uso merma', 'donde registro vencido'],
+      a: 'Si el producto tiene un <b>lote cargado en Vencimientos</b> y se venció, usá <b>Dar de baja</b> en esa pantalla: descuenta el lote entero y queda como merma.<br>Si querés descontar una <b>cantidad puntual</b> (se rompieron 2 unidades, faltan 3, te llevaste una para vos), usá <b>Merma / Consumo</b>: elegís el producto, la cantidad y el motivo.',
+      link: ['Ir a Vencimientos', '/vencimientos'] },
 
     /* ───────── PROVEEDORES / PEDIDOS ───────── */
     /* ───────── GASTOS ───────── */
@@ -777,7 +838,7 @@ window.AX_AYUDA = {
     { id: 'aj-backup', modulo: 'ajustes',
       q: '¿Cómo hago una copia de seguridad?',
       kw: ['backup', 'copia de seguridad', 'respaldo', 'resguardar', 'guardar datos', 'restaurar', 'perder datos', 'descargar copia', 'generar copia', 'copias', 'backups'],
-      a: 'En <b>Ajustes → Backups</b> tocá <b>Generar copia ahora</b>. Abajo ves la lista de copias con fecha y tamaño, y un botón <b>Descargar</b> en cada una.<br><b>No se genera nada solo</b>: vos decidís cuándo. Un buen hábito es hacer una antes de un cambio grande, o cada tanto, y <b>descargarla y guardarla en otro lugar</b> (pendrive, nube) por si falla el servidor.<br>La restauración no se hace desde esa pantalla: si necesitás recuperar datos, consultá a soporte.' },
+      a: 'En <b>Ajustes → Backups</b> tocá <b>Generar copia ahora</b>. Abajo ves la lista de copias con fecha y tamaño, y un botón <b>Descargar</b> en cada una.<br>Además, el sistema hace <b>una copia automática cada 15 días</b> (a las 03:00) y otra antes de importar Excel o cambiar precios en masa. Un buen hábito es generar una a mano antes de un cambio grande, y <b>descargarla y guardarla en otro lugar</b> (pendrive, nube) por si falla el servidor.<br>La restauración no se hace desde esa pantalla: si necesitás recuperar datos, consultá a soporte.' },
 
     { id: 'aj-tema', modulo: 'ajustes',
       q: '¿Cómo cambio entre modo claro y oscuro?',

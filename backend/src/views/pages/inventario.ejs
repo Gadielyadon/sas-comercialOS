@@ -37,6 +37,10 @@
                 <i class="bi bi-percent" style="color:var(--color-primary);"></i>
                 <span><b>Asignar IVA masivo</b><small>Definir el IVA de varios productos</small></span>
               </button>
+              <button type="button" onclick="cerrarMenus();abrirModoPrecio()">
+                <i class="bi bi-plus-slash-minus" style="color:#059669;"></i>
+                <span><b>Modo de precio (IVA)</b><small>IVA incluido o IVA que se suma, en todos los productos</small></span>
+              </button>
               <% } %>
               <hr>
               <button type="button" onclick="cerrarMenus();abrirImportar()">
@@ -194,7 +198,7 @@
         .inv-card-lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);}
         .inv-card-val{font-size:26px;font-weight:800;font-family:var(--font-mono);line-height:1.25;color:var(--text-primary);}
         .inv-card-val.red{color:#dc2626;} .inv-card-val.yel{color:#d97706;}
-        .inv-card-sub{font-size:12px;color:var(--text-muted);}
+        .inv-card-sub{font-size:12.5px;font-weight:600;color:var(--text-secondary);}
         #productsTable .col-costo,#productsTable .col-margen,#productsTable .col-iva,#productsTable .col-mayor,#productsTable .col-promo{display:none;}
         #productsTable.show-costo .col-costo,#productsTable.show-margen .col-margen,#productsTable.show-iva .col-iva,#productsTable.show-mayor .col-mayor,#productsTable.show-promo .col-promo{display:table-cell;}
         #productsTable.lista-extra .col-costo,#productsTable.lista-extra .col-mayor,#productsTable.lista-extra .col-margen,#productsTable.lista-extra .col-promo{display:none !important;}
@@ -202,7 +206,7 @@
         .th-sort:hover{color:var(--color-primary);}
         .th-sort .sort-ico{font-size:10px;opacity:.4;margin-left:4px;}
         .th-sort.sorted .sort-ico{opacity:1;color:var(--color-primary);}
-        .p-sub{font-size:12.5px;color:var(--text-secondary);margin-top:2px;}
+        .p-sub{font-size:12.5px;font-weight:600;color:var(--text-secondary);margin-top:2px;}
         .p-sku{font-family:var(--font-mono);}
         .stock-click{cursor:pointer;transition:transform .12s,box-shadow .12s;}
         .stock-click:hover{transform:scale(1.07);box-shadow:0 2px 8px rgba(0,0,0,.25);}
@@ -224,6 +228,11 @@
         .inv-selbar a{font-size:12.5px;color:var(--color-primary);cursor:pointer;text-decoration:underline;margin-right:6px;}
         .inv-menu-up{top:auto;bottom:calc(100% + 8px);right:auto;left:0;min-width:200px;}
         #productsTable tr.sel td{background:rgba(27,79,216,.07);}
+        /* Renglón fino gris entre productos (lista prolija, como una planilla) */
+        :root{--row-line:#D5DAE3;}
+        [data-theme="dark"]{--row-line:rgba(255,255,255,.13);}
+        #productsTable td{border-bottom:1px solid var(--row-line) !important;}
+        #productsTable tr:last-child td{border-bottom:1px solid var(--row-line) !important;}
         .chk-col{width:34px;text-align:center;}
         .chk-col input{width:16px;height:16px;cursor:pointer;accent-color:var(--color-primary);}
         .price-edit{cursor:text;display:inline-block;padding:2px 6px;margin:-2px -6px;border-radius:6px;}
@@ -374,12 +383,17 @@
           <div>
             <label class="form-lbl">Categoría</label>
             <div style="position:relative;">
-              <input type="text" id="m_category" placeholder="Ej: Bebidas" list="categoriasList"
-                autocomplete="off"
-                style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;outline:none;transition:border .2s;"
+              <select id="m_category" onchange="onCategoriaChange(this)"
+                style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;outline:none;transition:border .2s;cursor:pointer;"
                 onfocus="this.style.borderColor='var(--color-primary)';cargarCategorias()"
-                onblur="this.style.borderColor='var(--border-color)'">
-              <datalist id="categoriasList"></datalist>
+                onblur="this.style.borderColor='var(--border-color)'"></select>
+              <div id="m_cat_nueva_row" style="display:none;margin-top:6px;gap:6px;align-items:center;">
+                <input type="text" id="m_cat_nueva" placeholder="Nombre de la categoría" autocomplete="off" maxlength="60"
+                  style="flex:1;min-width:0;padding:7px 9px;border-radius:var(--radius-sm);border:1px solid var(--color-primary);background:var(--bg-surface-2);color:var(--text-primary);font-size: 14px;outline:none;"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();event.stopPropagation();agregarCategoriaNueva();}else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancelarCategoriaNueva();}">
+                <button type="button" onclick="agregarCategoriaNueva()" title="Agregar categoría" style="padding:7px 10px;border-radius:var(--radius-sm);border:none;background:var(--color-primary);color:#fff;cursor:pointer;"><i class="bi bi-check-lg"></i></button>
+                <button type="button" onclick="cancelarCategoriaNueva()" title="Cancelar" style="padding:7px 10px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:transparent;color:var(--text-secondary);cursor:pointer;"><i class="bi bi-x-lg"></i></button>
+              </div>
             </div>
           </div>
           <div><label class="form-lbl">Stock inicial</label><input type="number" id="m_stock" placeholder="0" min="0" step="1" value="0" style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;outline:none;transition:border .2s;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'"><div id="m_stock_edit_wrap" style="margin-top:6px;"></div></div>
@@ -455,20 +469,28 @@
       <!-- COLUMNA DERECHA -->
       <div style="padding:14px 20px 16px;display:flex;flex-direction:column;gap:10px;">
         <div style="font-size: 12px;font-weight:700;text-transform:uppercase;letter-spacing:.7px;color:var(--text-secondary);margin-bottom:2px;">Precios y promoción</div>
+        <div id="m_modo_row" style="display:none;">
+          <label class="form-lbl">¿Cómo cargás el precio?</label>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="btnModoInc" onclick="setModoPrecio(0)" style="flex:1;padding:8px 6px;border-radius:10px;font-size:13.5px;cursor:pointer;font-family:var(--font-body);">A · IVA incluido</button>
+            <button type="button" id="btnModoMas" onclick="setModoPrecio(1)" style="flex:1;padding:8px 6px;border-radius:10px;font-size:13.5px;cursor:pointer;font-family:var(--font-body);">B · Se suma el IVA</button>
+          </div>
+          <div id="m_modo_hint" style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-top:6px;line-height:1.35;"></div>
+        </div>
         <div><label class="form-lbl">Precio Costo ($) <span style="font-weight:400;text-transform:none;font-size: 11.5px;">(opcional)</span></label><input type="number" id="m_price_cost" placeholder="0.00" min="0" step="0.01" style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;outline:none;transition:border .2s;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'" oninput="calcPrecioVenta()"></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div><label class="form-lbl">Margen (%)</label><div style="display:flex;align-items:center;gap:5px;"><input type="number" id="m_margen" placeholder="50" min="0" step="0.1" value="50" style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;outline:none;transition:border .2s;" onfocus="this.style.borderColor='#10b981'" onblur="this.style.borderColor='var(--border-color)'" oninput="calcPrecioVenta()"><span style="font-size: 15px;color:var(--text-secondary);flex-shrink:0;">%</span></div></div>
-          <div><label class="form-lbl">Precio Venta Final ($) *</label><input type="number" id="m_price" placeholder="0.00" min="0" step="0.01" style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1.5px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;font-weight:700;outline:none;transition:border .2s;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'" oninput="actualizarPreview()"></div>
+          <div><label class="form-lbl" id="lbl_m_price">Precio Venta Final ($) *</label><input type="number" id="m_price" placeholder="0.00" min="0" step="0.01" style="width:100%;padding:8px 11px;border-radius:var(--radius-sm);border:1.5px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;font-weight:700;outline:none;transition:border .2s;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'" oninput="actualizarPreview()"></div>
         </div>
         <div id="margenIndicador" style="display:none;padding:7px 11px;border-radius:var(--radius-sm);background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);font-size: 13.5px;color:#059669;font-weight:600;"></div>
         <div id="m_preview" style="display:none;background:rgba(27,79,216,.06);border:1px solid rgba(27,79,216,.2);border-radius:var(--radius-md);padding:11px;">
           <div style="font-size: 12px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;">Desglose fiscal estimado</div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;align-items:center;">
-            <div><span style="font-size: 12.5px;color:var(--text-secondary);">Precio cargado: </span><span id="prev_base" style="font-weight:700;color:var(--text-primary);"></span></div>
-            <div><span style="font-size: 12.5px;color:var(--text-secondary);">Neto estimado: </span><span id="prev_neto" style="font-weight:600;color:var(--text-primary);"></span></div>
-            <div><span style="font-size: 12.5px;color:var(--text-secondary);">IVA incluido: </span><span id="prev_iva" style="font-weight:600;color:var(--color-primary);"></span></div>
+            <div><span id="lbl_prev_base" style="font-size: 12.5px;color:var(--text-secondary);">Precio cargado: </span><span id="prev_base" style="font-weight:700;color:var(--text-primary);"></span></div>
+            <div id="cell_prev_neto"><span style="font-size: 12.5px;color:var(--text-secondary);">Neto estimado: </span><span id="prev_neto" style="font-weight:600;color:var(--text-primary);"></span></div>
+            <div><span id="lbl_prev_iva" style="font-size: 12.5px;color:var(--text-secondary);">IVA incluido: </span><span id="prev_iva" style="font-weight:600;color:var(--color-primary);"></span></div>
             <div><span style="font-size: 12.5px;color:var(--text-secondary);">IEPS incluido: </span><span id="prev_ieps" style="font-weight:600;color:#d97706;"></span></div>
-            <div style="grid-column:1 / -1;border-top:1px dashed rgba(0,0,0,.08);padding-top:8px;"><span style="font-size: 12.5px;color:var(--text-secondary);">Total facturado: </span><span id="prev_total" style="font-weight:700;font-size: 16px;color:var(--text-primary);"></span></div>
+            <div style="grid-column:1 / -1;border-top:1px dashed rgba(0,0,0,.08);padding-top:8px;"><span id="lbl_prev_total" style="font-size: 12.5px;color:var(--text-secondary);">Total facturado: </span><span id="prev_total" style="font-weight:700;font-size: 16px;color:var(--text-primary);"></span></div>
           </div>
         </div>
         <details class="inv-adv" id="advDer">
@@ -991,7 +1013,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const t = e.target;
     if (!t || !t.matches || !t.matches('input, select, textarea')) return;   // en los botones, Enter hace lo suyo
     if (t.tagName === 'TEXTAREA' && e.shiftKey) return;                    // Mayús+Enter = salto de línea
-    if (t.id === 'm_category') { _enterPend = t; return; }                  // deja que el navegador complete la sugerencia primero
+    if (t.id === 'm_category' && t.tagName === 'INPUT') { _enterPend = t; return; }                  // deja que el navegador complete la sugerencia primero
     e.preventDefault();
     _irAlSiguiente(t);
   });
@@ -1005,18 +1027,19 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarBulkCa
 
 
 let _ivmAlcance = 'sinIva';
+let _ivmBusy = false;
 
 function abrirIvaMasivo() {
   const cats = [...new Set(_allProducts.map(p => p.category).filter(Boolean))].sort();
   const sel = document.getElementById('ivm_categoria');
   sel.innerHTML = `<option value="">Todas las categorías (${_allProducts.length})</option>`;
-  cats.forEach(c => { const n = _allProducts.filter(p => p.category === c).length; sel.innerHTML += `<option value="${c}">${c} (${n})</option>`; });
+  cats.forEach(c => { const n = _allProducts.filter(p => p.category === c).length; const o = document.createElement('option'); o.value = c; o.textContent = `${c} (${n})`; sel.appendChild(o); });
   document.getElementById('ivm_alicuota').value = '21';
   document.getElementById('ivm_error').style.display = 'none';
   ivmSetAlcance('sinIva');
   document.getElementById('modalIvaMasivo').classList.add('open');
 }
-function cerrarIvaMasivo() { document.getElementById('modalIvaMasivo').classList.remove('open'); }
+function cerrarIvaMasivo() { if (_ivmBusy) return; document.getElementById('modalIvaMasivo').classList.remove('open'); }
 function ivmSetAlcance(alcance) {
   _ivmAlcance = alcance;
   ['sinIva', 'todos'].forEach(a => {
@@ -1052,7 +1075,7 @@ async function _copiaPreviaCambio(motivo) {
   } catch (_) {}
 }
 async function ivmAplicar() {
-  await _copiaPreviaCambio('iva-masivo');
+  if (_ivmBusy) return;                       // evita el doble clic
   const valor = parseFloat(document.getElementById('ivm_alicuota').value);
   const errEl = document.getElementById('ivm_error');
   const btn = document.getElementById('ivm_btn_aplicar');
@@ -1065,32 +1088,136 @@ async function ivmAplicar() {
     errEl.style.display = 'block';
     return;
   }
+  const categoria = document.getElementById('ivm_categoria')?.value || '';
+  // 1) Primero se pregunta (antes tardaba hasta 4 s en responder por la copia de seguridad)
   if (!(await axConfirm(`Se va a asignar IVA ${valor}% a ${productos.length} producto${productos.length !== 1 ? 's' : ''}.`, { title: 'Asignar IVA', okText: 'Asignar' }))) return;
 
-  btn.disabled = true; label.textContent = 'Aplicando…';
-  let ok = 0, err = 0;
-  for (const p of productos) {
+  _ivmBusy = true;
+  btn.disabled = true; btn.style.opacity = '.7';
+  try {
+    // 2) Copia de seguridad, con aviso en pantalla
+    label.textContent = 'Haciendo copia de seguridad…';
+    await _copiaPreviaCambio('iva-masivo');
+    // 3) Un solo pedido al servidor: se aplica a todos juntos o a ninguno
+    label.textContent = `Asignando IVA a ${productos.length} producto${productos.length !== 1 ? 's' : ''}… no cierres esta pantalla`;
+    const r = await fetch('/api/products/bulk-iva', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ iva: valor, alcance: _ivmAlcance, categoria }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'No se pudo asignar el IVA');
+    // 4) Se vuelve a traer la lista real del servidor
+    label.textContent = 'Actualizando la lista…';
     try {
-      const r = await fetch(`/api/products/${encodeURIComponent(p.sku)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ iva: valor }),
-      });
-      if (r.ok) {
-        const updated = await r.json();
-        const idx = _allProducts.findIndex(x => x.sku === p.sku);
-        if (idx !== -1) _allProducts[idx] = updated;
-        ok++;
-      } else { err++; }
-    } catch (e) { err++; }
+      const rv = await fetch('/api/products?limit=9999');
+      if (rv.ok) _allProducts = await rv.json();
+    } catch (_) {}
+    _ivmBusy = false;
+    cerrarIvaMasivo();
+    renderTable(_allProducts);
+    if (typeof actualizarResumen === 'function') actualizarResumen();
+    const n = data.actualizados || 0;
+    const rest = data.sinIvaRestantes || 0;
+    let msg = `✅ Listo: se asignó IVA ${valor}% a ${n} producto${n !== 1 ? 's' : ''}.`;
+    msg += rest > 0
+      ? `\n⚠️ Quedan ${rest} producto${rest !== 1 ? 's' : ''} con IVA en 0% (por ejemplo, los que no entraron en el criterio o la categoría elegida).`
+      : `\n✔ Ya no queda ningún producto sin IVA en el sistema.`;
+    axAlert(msg);
+  } catch (e) {
+    errEl.textContent = '❌ ' + (e.message || 'No se pudo asignar el IVA') + '. No se hizo ningún cambio parcial: podés volver a intentarlo.';
+    errEl.style.display = 'block';
+  } finally {
+    _ivmBusy = false;
+    btn.disabled = false; btn.style.opacity = '';
+    label.textContent = 'Aplicar cambios';
   }
-  btn.disabled = false; label.textContent = 'Aplicar cambios';
-  cerrarIvaMasivo();
-  renderTable(_allProducts);
-  if (err > 0) axAlert(`✅ ${ok} productos actualizados\n❌ ${err} errores`);
-  else if (typeof showToast === 'function') showToast(`✅ IVA ${valor}% asignado a ${ok} producto${ok !== 1 ? 's' : ''}`, 'success');
 }
 
+// ── Modo de precio masivo: IVA incluido (A) / se suma el IVA (B), en todos los productos ──
+let _mpmModo = 'mas_iva', _mpmBusy = false;
+function _mpmEnScope() {
+  const cat = document.getElementById('mpm_categoria')?.value || '';
+  return _allProducts.filter(p => !cat || p.category === cat);
+}
+function abrirModoPrecio() {
+  const sel = document.getElementById('mpm_categoria');
+  sel.innerHTML = '';
+  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = 'Todos los productos del sistema'; sel.appendChild(o0);
+  [...new Set(_allProducts.map(p => p.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }))
+    .forEach(c => { const n = _allProducts.filter(p => p.category === c).length; const o = document.createElement('option'); o.value = c; o.textContent = `${c} (${n})`; sel.appendChild(o); });
+  document.getElementById('mpm_error').style.display = 'none';
+  mpmSetModo('mas_iva');
+  document.getElementById('modalModoPrecio').classList.add('open');
+}
+function cerrarModoPrecio() { if (_mpmBusy) return; document.getElementById('modalModoPrecio').classList.remove('open'); }
+function mpmSetModo(m) {
+  _mpmModo = m;
+  const on  = 'border:2px solid var(--color-primary);background:rgba(27,79,216,.1);color:var(--color-primary);';
+  const off = 'border:1.5px solid var(--border-color);background:transparent;color:var(--text-secondary);';
+  const base = 'text-align:left;padding:11px 13px;border-radius:10px;cursor:pointer;font-family:var(--font-body);';
+  document.getElementById('mpm_modo_mas_iva').style.cssText  = base + (m === 'mas_iva' ? on : off);
+  document.getElementById('mpm_modo_incluido').style.cssText = base + (m === 'incluido' ? on : off);
+  mpmActualizarPreview();
+}
+function mpmActualizarPreview() {
+  const box = document.getElementById('mpm_preview');
+  const sc = _mpmEnScope();
+  const fm = n => '$' + Number(n).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (_mpmModo === 'mas_iva') {
+    const aConv = sc.filter(p => Number(p.precio_mas_iva) !== 1 && Number(p.iva) > 0);
+    const sinIva = sc.filter(p => Number(p.precio_mas_iva) !== 1 && !(Number(p.iva) > 0)).length;
+    const ya = sc.filter(p => Number(p.precio_mas_iva) === 1).length;
+    const ej = aConv[0];
+    box.style.cssText += 'background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);color:var(--text-primary);';
+    box.innerHTML = `Se van a convertir <strong>${aConv.length} producto${aConv.length !== 1 ? 's' : ''}</strong>. ` +
+      `<strong>Sus precios van a SUBIR:</strong> cada precio (minorista, promo, mayorista, tarjeta y escalones) se multiplica por 1 + su IVA.` +
+      (ej ? `<br>Ejemplo: ${ej.name} → ${fm(ej.price)} pasa a <strong>${fm(Math.round(ej.price * (1 + ej.iva / 100) * 100) / 100)}</strong>.` : '') +
+      (ya ? `<br><span style="color:var(--text-secondary);">${ya} ya estaban en este modo (no se tocan).</span>` : '') +
+      (sinIva ? `<br><span style="color:#b45309;font-weight:700;">${sinIva} no tienen IVA cargado y se omiten. Asignales IVA primero con “Asignar IVA masivo”.</span>` : '');
+  } else {
+    const n = sc.filter(p => Number(p.precio_mas_iva) === 1).length;
+    box.style.cssText += 'background:rgba(27,79,216,.06);border:1px solid rgba(27,79,216,.18);color:var(--text-secondary);';
+    box.innerHTML = `Se van a pasar <strong style="color:var(--text-primary);">${n} producto${n !== 1 ? 's' : ''}</strong> a “IVA incluido”. Los precios finales <strong>no cambian</strong>.`;
+  }
+}
+async function mpmAplicar() {
+  if (_mpmBusy) return;
+  const errEl = document.getElementById('mpm_error'), btn = document.getElementById('mpm_btn_aplicar'), label = document.getElementById('mpm_btn_label');
+  errEl.style.display = 'none';
+  const sc = _mpmEnScope();
+  const cant = _mpmModo === 'mas_iva' ? sc.filter(p => Number(p.precio_mas_iva) !== 1 && Number(p.iva) > 0).length : sc.filter(p => Number(p.precio_mas_iva) === 1).length;
+  if (!cant) { errEl.textContent = 'No hay productos para cambiar con ese criterio.'; errEl.style.display = 'block'; return; }
+  const cat = document.getElementById('mpm_categoria').value;
+  const msg = _mpmModo === 'mas_iva'
+    ? `Se van a convertir ${cant} productos a “se suma el IVA”. Sus precios van a SUBIR (cada uno + su IVA). ¿Confirmás?`
+    : `Se van a pasar ${cant} productos a “IVA incluido”. Los precios no cambian. ¿Confirmás?`;
+  if (!(await axConfirm(msg, { title: 'Modo de precio', okText: 'Confirmar' }))) return;
+  _mpmBusy = true; btn.disabled = true; btn.style.opacity = '.7';
+  try {
+    label.textContent = 'Haciendo copia de seguridad…';
+    await _copiaPreviaCambio('modo-precio-iva');
+    label.textContent = `Convirtiendo ${cant} productos… no cierres esta pantalla`;
+    const r = await fetch('/api/products/bulk-modo-precio', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ modo: _mpmModo, categoria: cat, usarPorDefecto: document.getElementById('mpm_defecto').checked }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'No se pudo cambiar el modo de precio');
+    if (document.getElementById('mpm_defecto').checked) PRECIO_MODO_DEFECTO_SET(_mpmModo);
+    label.textContent = 'Actualizando la lista…';
+    try { const rv = await fetch('/api/products?limit=9999'); if (rv.ok) _allProducts = await rv.json(); } catch (_) {}
+    _mpmBusy = false; cerrarModoPrecio();
+    renderTable(_allProducts);
+    if (typeof actualizarResumen === 'function') actualizarResumen();
+    let m = _mpmModo === 'mas_iva'
+      ? `✅ Listo: ${data.convertidos} producto${data.convertidos !== 1 ? 's' : ''} ahora se cargan “sin IVA + IVA”. Los precios de venta se actualizaron.`
+      : `✅ Listo: ${data.convertidos} producto${data.convertidos !== 1 ? 's' : ''} volvieron a “IVA incluido”.`;
+    if (data.sinIvaOmitidos) m += `\n⚠️ ${data.sinIvaOmitidos} producto${data.sinIvaOmitidos !== 1 ? 's' : ''} sin IVA no se convirtieron. Asignales IVA y repetí este paso.`;
+    axAlert(m);
+  } catch (e) {
+    errEl.textContent = '❌ ' + (e.message || 'Error') + '. No se hizo ningún cambio parcial.'; errEl.style.display = 'block';
+  } finally { _mpmBusy = false; btn.disabled = false; btn.style.opacity = ''; label.textContent = 'Aplicar cambios'; }
+}
+function PRECIO_MODO_DEFECTO_SET(m) { window.__precioModoDefecto = m; }
 function toggleIva(cb) {
   const input = document.getElementById('m_iva');
   if (typeof ES_RI !== 'undefined' && ES_RI) { actualizarBadge('m_iva', 'm_iva_badge', 'm_iva_check'); return; }
@@ -1163,20 +1290,70 @@ function mostrarAhorroMayorista() {
   if (precio > 0 && mayorista > 0 && qty >= 2) { const ahorro = precio - mayorista; const pct = ((ahorro / precio) * 100).toFixed(0); el.style.display='block'; el.innerHTML=`🏪 A partir de <strong>${qty} unidades</strong> → $${mayorista.toLocaleString('es-AR',{minimumFractionDigits:2})} c/u${ahorro > 0 ? ` · Descuento <strong>${pct}%</strong>` : ''}`; }
   else { el.style.display='none'; }
 }
+// ── Modo de precio: A = el precio YA incluye el IVA · B = al precio cargado se le SUMA el IVA ──
+let _modoMasIva = 0;
+const _r2 = n => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+function _esRI() { return (typeof ES_RI !== 'undefined' && ES_RI); }
+function _ivaPctActual() {
+  const chk = document.getElementById('m_iva_check');
+  return (chk && chk.checked) ? (parseFloat(document.getElementById('m_iva').value) || 0) : 0;
+}
+function setModoPrecio(v) {
+  _modoMasIva = v ? 1 : 0;
+  _aplicarModoUI();
+  actualizarPreview();
+}
+function _aplicarModoUI() {
+  const row = document.getElementById('m_modo_row');
+  if (!row) return;
+  row.style.display = _esRI() ? 'block' : 'none';
+  if (!_esRI()) _modoMasIva = 0;
+  const on  = 'border:2px solid var(--color-primary);background:rgba(27,79,216,.1);color:var(--color-primary);font-weight:700;';
+  const off = 'border:1.5px solid var(--border-color);background:transparent;color:var(--text-secondary);font-weight:600;';
+  const base = 'flex:1;padding:8px 6px;border-radius:10px;font-size:13.5px;cursor:pointer;font-family:var(--font-body);';
+  document.getElementById('btnModoInc').style.cssText = base + (_modoMasIva ? off : on);
+  document.getElementById('btnModoMas').style.cssText = base + (_modoMasIva ? on : off);
+  document.getElementById('m_modo_hint').textContent = _modoMasIva
+    ? 'Cargás el precio SIN IVA y el sistema le suma el IVA. Esto aplica a todos los precios del producto (tarjeta, mayorista, escalones y promo).'
+    : 'El precio que cargás es el que paga el cliente: el IVA ya está adentro.';
+  const lbl = document.getElementById('lbl_m_price');
+  if (lbl) lbl.textContent = _modoMasIva ? 'Precio base sin IVA ($) *' : 'Precio Venta Final ($) *';
+}
 function actualizarPreview() {
-  const precioFinal = parseFloat(document.getElementById('m_price').value) || 0;
+  const precioCargado = parseFloat(document.getElementById('m_price').value) || 0;
   const ivaCheck    = document.getElementById('m_iva_check').checked;
   const ivaPct      = ivaCheck ? (parseFloat(document.getElementById('m_iva').value) || 0) : 0;
-  let neto = precioFinal, ivaIncluido = 0;
-  if (precioFinal > 0 && ivaPct > 0) { const divisor = 1 + (ivaPct / 100); neto = precioFinal / divisor; ivaIncluido = precioFinal - neto; }
+  const masIva      = !!(_modoMasIva && _esRI() && ivaPct > 0);
   const fmt = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  document.getElementById('m_preview').style.display = (precioFinal > 0 && ivaCheck) ? 'block' : 'none';
-  document.getElementById('prev_base').textContent  = fmt(precioFinal);
-  document.getElementById('prev_neto').textContent  = fmt(neto);
-  document.getElementById('prev_iva').textContent   = fmt(ivaIncluido);
+  const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  let precioFinal = precioCargado, neto = precioCargado, ivaMonto = 0;
+  if (masIva) { neto = precioCargado; ivaMonto = _r2(precioCargado * ivaPct / 100); precioFinal = _r2(precioCargado + ivaMonto); }
+  else if (precioCargado > 0 && ivaPct > 0) { neto = precioCargado / (1 + ivaPct / 100); ivaMonto = precioCargado - neto; }
+  document.getElementById('m_preview').style.display = (precioCargado > 0 && ivaCheck) ? 'block' : 'none';
+  setTxt('lbl_prev_base',  masIva ? 'Precio base (sin IVA): ' : 'Precio cargado: ');
+  setTxt('lbl_prev_iva',   masIva ? `IVA ${ivaPct}% (se suma): ` : 'IVA incluido: ');
+  setTxt('lbl_prev_total', masIva ? 'Total al cliente: ' : 'Total facturado: ');
+  const cellNeto = document.getElementById('cell_prev_neto');
+  if (cellNeto) cellNeto.style.display = masIva ? 'none' : '';
+  setTxt('prev_base',  fmt(precioCargado));
+  setTxt('prev_neto',  fmt(neto));
+  setTxt('prev_iva',   fmt(ivaMonto));
   const prevIeps = document.getElementById('prev_ieps');
-  if (prevIeps) prevIeps.textContent = fmt(0);
-  document.getElementById('prev_total').textContent = fmt(precioFinal);
+  if (prevIeps) { prevIeps.textContent = fmt(0); if (_esRI() && prevIeps.parentElement) prevIeps.parentElement.style.display = 'none'; }
+  setTxt('prev_total', fmt(precioFinal));
+}
+// Al abrir un producto que está en modo B, el formulario muestra los precios BASE (sin IVA)
+function _convertirCamposABase(p) {
+  const pct = _ivaPctActual();
+  if (!_modoMasIva || pct <= 0) return;
+  const d = 1 + pct / 100;
+  ['m_price', 'm_price_promo', 'm_price_mayorista', 'm_price_tarjeta'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el && el.value !== '' && !isNaN(parseFloat(el.value))) el.value = _r2(parseFloat(el.value) / d);
+  });
+  let arr = p.price_tiers;
+  if (typeof arr === 'string') { try { arr = JSON.parse(arr); } catch (_) { arr = null; } }
+  if (Array.isArray(arr)) renderTiers(arr.map(t => ({ ...t, price: _r2(Number(t.price ?? t.precio) / d) })));
 }
 function calcPrecioVenta() {
   const costo  = parseFloat(document.getElementById('m_price_cost')?.value) || 0;
@@ -1246,7 +1423,7 @@ function abrirModal(prefillSku = '') {
   if (!prefillSku) generarSkuAuto(); // auto-generar SKU solo en producto nuevo
   document.getElementById('m_name').value     = '';
   document.getElementById('m_price').value    = '';
-  document.getElementById('m_category').value = '';
+  setCategoriaModal('');
   document.getElementById('m_stock').value    = '0';
   document.getElementById('m_stock_min').value = '';
   if (document.getElementById('m_price_cost'))  document.getElementById('m_price_cost').value  = '';
@@ -1255,11 +1432,13 @@ function abrirModal(prefillSku = '') {
   if (document.getElementById('m_price_promo')) document.getElementById('m_price_promo').value = '';
   if (document.getElementById('m_descripcion')) document.getElementById('m_descripcion').value = '';
   document.getElementById('margenIndicador').style.display = 'none';
-  document.getElementById('m_iva_check').checked  = false;
+  _modoMasIva = (_esRI() && (window.__precioModoDefecto || (typeof PRECIO_MODO_DEFECTO !== 'undefined' ? PRECIO_MODO_DEFECTO : 'incluido')) === 'mas_iva') ? 1 : 0;
+  document.getElementById('m_iva_check').checked  = (typeof ES_RI !== 'undefined' && ES_RI);   // RI: el IVA siempre aplica (antes se guardaba en 0 aunque dijera 21%)
   document.getElementById('m_iva').value = '21';
   document.getElementById('m_ieps_check').checked = false;
   document.getElementById('m_pesable').checked    = false;
   toggleIva(document.getElementById('m_iva_check'));
+  _aplicarModoUI();
   toggleIeps(document.getElementById('m_ieps_check'));
   togglePesable(document.getElementById('m_pesable'));
   document.getElementById('m_venta_sin_stock').checked = false;
@@ -1289,7 +1468,7 @@ function abrirEditar(p) {
   document.getElementById('m_name').value     = p.name;
   if (document.getElementById('m_descripcion')) document.getElementById('m_descripcion').value = p.descripcion || '';
   document.getElementById('m_price').value    = p.price;
-  document.getElementById('m_category').value = p.category || '';
+  setCategoriaModal(p.category || '');
   document.getElementById('m_stock').value    = p.stock;
   document.getElementById('m_stock_min').value = (p.stock_min !== undefined && p.stock_min !== null) ? p.stock_min : '';
   if (document.getElementById('m_price_cost')) document.getElementById('m_price_cost').value = p.price_cost || '';
@@ -1299,9 +1478,17 @@ function abrirEditar(p) {
   if (enPromo && document.getElementById('m_price_promo')) document.getElementById('m_price_promo').value = p.price_promo || '';
   mostrarAhorroPromo();
   mostrarIndicadorMargen();
-  const ivaCheck = p.iva > 0;
+  const _ri = (typeof ES_RI !== 'undefined' && ES_RI);
+  const ivaCheck = _ri ? true : p.iva > 0;
   document.getElementById('m_iva_check').checked = ivaCheck;
-  document.getElementById('m_iva').value = p.iva || 21;
+  if (_ri) {
+    // Responsable Inscripto: se muestra la alícuota real del producto (incluido 0% exento) y el desglose siempre se ve
+    const _v = Number(p.iva) || 0, _selIva = document.getElementById('m_iva');
+    if (![..._selIva.options].some(o => Number(o.value) === _v)) { const o = document.createElement('option'); o.value = String(_v); o.textContent = _v + '%'; _selIva.appendChild(o); }
+    _selIva.value = String(_v);
+  } else {
+    document.getElementById('m_iva').value = p.iva || 21;
+  }
   toggleIva(document.getElementById('m_iva_check'));
   const iepsCheck = p.ieps > 0;
   document.getElementById('m_ieps_check').checked = iepsCheck;
@@ -1328,6 +1515,10 @@ function abrirEditar(p) {
   if (document.getElementById('m_price_tarjeta')) document.getElementById('m_price_tarjeta').value = p.price_tarjeta || '';
   renderTiers(p.price_tiers || null);
   setImagenPreview(p.imagen || null);
+  _modoMasIva = (_esRI() && Number(p.precio_mas_iva) === 1) ? 1 : 0;
+  _convertirCamposABase(p);
+  mostrarIndicadorMargen();
+  _aplicarModoUI();
   actualizarPreview();
   _ajustarAvanzados(p);
   document.getElementById('modalProducto').classList.add('open');
@@ -1401,8 +1592,13 @@ async function guardarProducto(seguir) {
   const _eraNuevo = !_editSku;
   const sku         = document.getElementById('m_sku').value.trim();
   const name        = document.getElementById('m_name').value.trim();
-  const price       = parseFloat(document.getElementById('m_price').value) || 0;
-  const category    = document.getElementById('m_category').value.trim();
+  let price         = parseFloat(document.getElementById('m_price').value) || 0;
+  let category      = document.getElementById('m_category').value.trim();
+  if (category === '__nueva__') {
+    if (!document.getElementById('m_cat_nueva').value.trim()) { axAlert('Escribí el nombre de la nueva categoría y tocá ✓, o elegí una de la lista.'); return; }
+    agregarCategoriaNueva();
+    category = document.getElementById('m_category').value.trim();
+  }
   const stock       = parseInt(document.getElementById('m_stock').value) || 0;
   const stockMinRaw = document.getElementById('m_stock_min').value.trim();
   const stock_min   = stockMinRaw !== '' ? (parseInt(stockMinRaw) || 0) : null;
@@ -1416,26 +1612,34 @@ async function guardarProducto(seguir) {
   const price_cost  = document.getElementById('m_price_cost')?.value.trim() ? (parseFloat(document.getElementById('m_price_cost').value) || null) : null;
   const margen      = document.getElementById('m_margen')?.value.trim() ? (parseFloat(document.getElementById('m_margen').value) || null) : null;
   const en_promo    = document.getElementById('m_en_promo')?.checked ? 1 : 0;
-  const price_promo = en_promo ? (parseFloat(document.getElementById('m_price_promo')?.value) || null) : null;
+  let price_promo   = en_promo ? (parseFloat(document.getElementById('m_price_promo')?.value) || null) : null;
   const imagen      = document.getElementById('m_imagen')?.value || null;
   const tieneMayorista  = document.getElementById('m_mayorista_check')?.checked;
-  const price_mayorista = tieneMayorista ? (parseFloat(document.getElementById('m_price_mayorista')?.value) || null) : null;
+  let price_mayorista = tieneMayorista ? (parseFloat(document.getElementById('m_price_mayorista')?.value) || null) : null;
   const qty_mayorista   = tieneMayorista ? (parseInt(document.getElementById('m_qty_mayorista')?.value)    || null) : null;
   const _tarjetaVal = document.getElementById('m_price_tarjeta')?.value.trim();
-  const price_tarjeta = _tarjetaVal ? (parseFloat(_tarjetaVal) || null) : null;
-  const price_tiers = leerTiers();
+  let price_tarjeta = _tarjetaVal ? (parseFloat(_tarjetaVal) || null) : null;
+  let price_tiers = leerTiers();
   const publicar_vidriera = document.getElementById('m_publicar_vidriera')?.checked ? 1 : 0;
   if (!sku || !name) { axAlert('SKU y Nombre son obligatorios.'); return; }
+  // Modo B: lo cargado es el precio BASE; se guarda el precio final (base + IVA) para que ventas, tickets y facturas no cambien
+  const precio_mas_iva = (_modoMasIva && _esRI() && iva > 0) ? 1 : 0;
+  if (precio_mas_iva) {
+    const d = 1 + iva / 100;
+    const cv = v => (v === null || v === undefined) ? v : _r2(v * d);
+    price = cv(price); price_promo = cv(price_promo); price_mayorista = cv(price_mayorista); price_tarjeta = cv(price_tarjeta);
+    if (price_tiers) price_tiers = price_tiers.map(t => ({ ...t, price: _r2(t.price * d) }));
+  }
   try {
     let saved;
     if (_editSku) {
-      const r = await fetch(`/api/products/${encodeURIComponent(_editSku)}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ sku, name, price, category, stock, iva, ieps, pesable, venta_sin_stock, sucursal_id: (typeof SUCURSAL_ID !== 'undefined' ? SUCURSAL_ID : 1), hay: (()=>{ const v = document.getElementById('m_hay_val'); return v && v.value !== '' ? Number(v.value) : (window._hayModalVal != null ? window._hayModalVal : 1); })(), descripcion, price_cost, margen, en_promo, price_promo, imagen, price_mayorista, qty_mayorista, price_tarjeta, price_tiers, publicar_vidriera, stock_min }) });
+      const r = await fetch(`/api/products/${encodeURIComponent(_editSku)}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ precio_mas_iva, sku, name, price, category, stock, iva, ieps, pesable, venta_sin_stock, sucursal_id: (typeof SUCURSAL_ID !== 'undefined' ? SUCURSAL_ID : 1), hay: (()=>{ const v = document.getElementById('m_hay_val'); return v && v.value !== '' ? Number(v.value) : (window._hayModalVal != null ? window._hayModalVal : 1); })(), descripcion, price_cost, margen, en_promo, price_promo, imagen, price_mayorista, qty_mayorista, price_tarjeta, price_tiers, publicar_vidriera, stock_min }) });
       if (!r.ok) { const e = await r.json().catch(()=>({error:`HTTP ${r.status}`})); axAlert('Error editando: ' + (e.error || r.status)); return; }
       saved = await r.json();
       const idx = _allProducts.findIndex(p => p.sku === _editSku);
       if (idx !== -1) _allProducts[idx] = saved; else _allProducts.push(saved);
     } else {
-      const r = await fetch('/api/products', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ sku, name, price, category, stock, iva, ieps, pesable, venta_sin_stock, sucursal_id: (typeof SUCURSAL_ID !== 'undefined' ? SUCURSAL_ID : 1), hay: (()=>{ const v = document.getElementById('m_hay_val'); return v && v.value !== '' ? Number(v.value) : (window._hayModalVal != null ? window._hayModalVal : 1); })(), descripcion, imagen, price_cost, margen, price_mayorista, qty_mayorista, price_tarjeta, price_tiers, publicar_vidriera, stock_min }) });
+      const r = await fetch('/api/products', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ precio_mas_iva, sku, name, price, category, stock, iva, ieps, pesable, venta_sin_stock, sucursal_id: (typeof SUCURSAL_ID !== 'undefined' ? SUCURSAL_ID : 1), hay: (()=>{ const v = document.getElementById('m_hay_val'); return v && v.value !== '' ? Number(v.value) : (window._hayModalVal != null ? window._hayModalVal : 1); })(), descripcion, imagen, price_cost, margen, price_mayorista, qty_mayorista, price_tarjeta, price_tiers, publicar_vidriera, stock_min }) });
       if (!r.ok) { const e = await r.json().catch(()=>({error:`HTTP ${r.status}`})); axAlert('Error creando: ' + (e.error || r.status)); return; }
       saved = await r.json();
       _allProducts.unshift(saved);
@@ -1444,7 +1648,7 @@ async function guardarProducto(seguir) {
     if (seguir && _eraNuevo) {
       const _catKeep = category;
       abrirModal();
-      document.getElementById('m_category').value = _catKeep;
+      setCategoriaModal(_catKeep);
       _toast('✅ Guardado: ' + name);
     } else {
       cerrarModal();
@@ -1554,6 +1758,8 @@ async function cargarCategorias() {
     if (!r.ok) return;
     const cats = await r.json();
     _categoriasCache = cats;
+    const _selC = document.getElementById('m_category');
+    if (_selC && _selC.options.length && _selC.value !== '__nueva__') { const v = _selC.value; poblarCategorias(v); _selC.value = v; }
     const dl = document.getElementById('categoriasList');
     if (dl) {
       dl.innerHTML = cats.map(cat =>
@@ -1561,6 +1767,57 @@ async function cargarCategorias() {
       ).join('');
     }
   } catch(e) {}
+}
+// ── Categoría: solo se elige de la lista del sistema (o se crea una nueva a propósito) ──
+const _normCat = t => String(t || '').trim().replace(/\s+/g, ' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function categoriasSistema(extra) {
+  const set = new Set();
+  const add = c => { const t = String(c || '').trim().replace(/\s+/g, ' '); if (t) set.add(t); };
+  (_categoriasCache || []).forEach(add);
+  (typeof _allProducts !== 'undefined' ? _allProducts : []).forEach(p => add(p.category));
+  add(extra);
+  return [...set].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+}
+function poblarCategorias(extra) {
+  const sel = document.getElementById('m_category');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  add('', '— Sin categoría —');
+  categoriasSistema(extra).forEach(c => add(c, c));
+  add('__nueva__', '➕ Nueva categoría…');
+}
+function setCategoriaModal(v) {
+  const sel = document.getElementById('m_category');
+  if (!sel) return;
+  poblarCategorias(v || '');
+  sel.value = v || '';
+  const row = document.getElementById('m_cat_nueva_row');
+  if (row) row.style.display = 'none';
+  sel.dataset.prev = sel.value;
+}
+function onCategoriaChange(sel) {
+  const row = document.getElementById('m_cat_nueva_row');
+  if (sel.value === '__nueva__') {
+    row.style.display = 'flex';
+    const inp = document.getElementById('m_cat_nueva'); inp.value = ''; inp.focus();
+  } else {
+    row.style.display = 'none';
+    sel.dataset.prev = sel.value;
+  }
+}
+function agregarCategoriaNueva() {
+  const inp = document.getElementById('m_cat_nueva');
+  const t = inp.value.trim().replace(/\s+/g, ' ');
+  if (!t) { inp.focus(); return; }
+  const existente = categoriasSistema().find(c => _normCat(c) === _normCat(t));   // evita duplicados ("bebidas" = "Bebidas")
+  const final = existente || t;
+  setCategoriaModal(final);
+  if (existente && typeof _toast === 'function') _toast('Esa categoría ya existía: se eligió «' + existente + '»');
+}
+function cancelarCategoriaNueva() {
+  const sel = document.getElementById('m_category');
+  setCategoriaModal(sel.dataset.prev || '');
 }
 // Pre-cargar categorías al cargar la página
 cargarCategorias();
@@ -2068,6 +2325,35 @@ function filterRows(){ _visible = PAGE; renderTable(_allProducts); }
   </div>
 </div>
 
+<div class="sale-overlay" id="modalModoPrecio" onclick="if(event.target===this)cerrarModoPrecio()">
+  <div style="width:100%;max-width:500px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-lg);box-shadow:0 20px 60px rgba(0,0,0,.3);animation:modalPop .16s ease;display:flex;flex-direction:column;overflow:hidden;max-height:92vh;">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border-color);flex-shrink:0;">
+      <div style="display:flex;align-items:center;gap:10px;"><div style="width:34px;height:34px;border-radius:10px;background:rgba(5,150,105,.12);display:flex;align-items:center;justify-content:center;color:#059669;font-size:18px;"><i class="bi bi-plus-slash-minus"></i></div><div><div style="font-size:17px;font-weight:700;color:var(--text-primary);">Modo de precio (IVA)</div><div style="font-size:12.5px;color:var(--text-secondary);">Elegí cómo se cargan los precios en todo el sistema</div></div></div>
+      <button onclick="cerrarModoPrecio()" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:20.5px;padding:4px;line-height:1;"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div style="padding:20px 22px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;">
+      <div>
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:8px;">1 — Modo</div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" id="mpm_modo_mas_iva" onclick="mpmSetModo('mas_iva')" style="text-align:left;padding:11px 13px;border-radius:10px;cursor:pointer;font-family:var(--font-body);"><div style="font-size:14.5px;font-weight:700;">B · Se suma el IVA</div><div style="font-size:12.5px;font-weight:600;margin-top:2px;">El precio cargado pasa a ser el precio base y se le suma el IVA. El cliente paga más.</div></button>
+          <button type="button" id="mpm_modo_incluido" onclick="mpmSetModo('incluido')" style="text-align:left;padding:11px 13px;border-radius:10px;cursor:pointer;font-family:var(--font-body);"><div style="font-size:14.5px;font-weight:700;">A · IVA incluido</div><div style="font-size:12.5px;font-weight:600;margin-top:2px;">El precio cargado ya tiene el IVA adentro. Los precios finales no cambian.</div></button>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);margin-bottom:8px;">2 — Aplicar a (opcional: una sola categoría)</div>
+        <select id="mpm_categoria" onchange="mpmActualizarPreview()" style="width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size:15px;outline:none;font-family:var(--font-body);"><option value="">Todos los productos del sistema</option></select>
+      </div>
+      <div id="mpm_preview" style="border-radius:10px;padding:13px 15px;font-size:14px;line-height:1.45;"></div>
+      <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--text-primary);cursor:pointer;"><input type="checkbox" id="mpm_defecto" checked> Usar esta opción también para los productos nuevos</label>
+      <div id="mpm_error" style="display:none;padding:10px 14px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:var(--radius-sm);font-size:15px;color:#dc2626;"></div>
+    </div>
+    <div style="padding:14px 22px;border-top:1px solid var(--border-color);display:flex;gap:10px;flex-shrink:0;">
+      <button onclick="cerrarModoPrecio()" style="padding:11px 18px;border-radius:10px;border:1.5px solid var(--border-color);background:transparent;color:var(--text-secondary);font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font-body);">Cancelar</button>
+      <button id="mpm_btn_aplicar" onclick="mpmAplicar()" style="flex:1;padding:11px;border-radius:10px;border:none;background:var(--color-primary);color:#fff;font-size:15.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--font-body);transition:opacity .15s;"><i class="bi bi-check-circle-fill"></i><span id="mpm_btn_label">Aplicar cambios</span></button>
+    </div>
+  </div>
+</div>
+
 <div class="sale-overlay" id="modalIvaMasivo" onclick="if(event.target===this)cerrarIvaMasivo()">
   <div style="width:100%;max-width:460px;background:var(--bg-surface);border:1px solid var(--border-color);border-radius:var(--radius-lg);box-shadow:0 20px 60px rgba(0,0,0,.3);animation:modalPop .16s ease;display:flex;flex-direction:column;overflow:hidden;">
     <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--border-color);flex-shrink:0;">
@@ -2317,6 +2603,7 @@ s
   </div>
 </div>
 <script>
+const PRECIO_MODO_DEFECTO = <%- JSON.stringify(typeof precioModoDefecto !== 'undefined' ? String(precioModoDefecto) : 'incluido') %>;
 const ES_RI = <%- JSON.stringify(String(condIvaEmpresa || '').toLowerCase().includes('inscripto')) %>;
 (function(){
   var SUCS = <%- JSON.stringify(sucursales || []) %>;

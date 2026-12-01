@@ -1,0 +1,264 @@
+<%- include('../partials/head', { title: 'Merma / Consumo propio' }) %>
+
+<style>
+.mm-cards   { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:14px; margin-bottom:20px; }
+.mm-card    { background:var(--bg-surface); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:14px 16px; }
+.mm-card-l  { font-size:12.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); }
+.mm-card-v  { font-size:26px; font-weight:800; margin:2px 0; }
+.mm-card-s  { font-size:13px; color:var(--text-secondary); }
+.mm-rojo { color:#dc2626; } .mm-azul { color:#2563eb; } .mm-gris { color:var(--text-primary); }
+.mm-badge   { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12.5px; font-weight:700; }
+.mm-b-merma { background:rgba(220,38,38,.12); color:#dc2626; }
+.mm-b-consumo_propio { background:rgba(37,99,235,.12); color:#2563eb; }
+.mm-b-anulado { background:rgba(100,116,139,.15); color:#64748b; }
+.mm-barra   { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:14px; }
+.mm-inp     { padding:9px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-surface-2); color:var(--text-primary); font-size:15px; width:100%; outline:none; }
+.mm-lbl     { font-size:12.5px; font-weight:700; color:var(--text-secondary); text-transform:uppercase; letter-spacing:.04em; display:block; margin-bottom:5px; }
+.mm-btn     { padding:9px 16px; border-radius:var(--radius-sm); border:none; font-weight:700; font-size:14.5px; cursor:pointer; display:inline-flex; align-items:center; gap:7px; }
+.mm-btn-p   { background:linear-gradient(135deg,var(--color-primary),#4f46e5); color:#fff; }
+.mm-btn-o   { background:transparent; border:1px solid var(--border-color); color:var(--text-primary); }
+.mm-btn-r   { background:rgba(220,38,38,.1); border:1px solid rgba(220,38,38,.35); color:#dc2626; }
+.mm-modal   { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:2000; padding:16px; }
+.mm-modal.open { display:flex; }
+.mm-modal-box { background:var(--bg-surface); border-radius:var(--radius-md); padding:22px; width:100%; max-width:460px; max-height:92vh; overflow:auto; }
+.mm-sug     { border:1px solid var(--border-color); border-radius:var(--radius-sm); margin-top:4px; max-height:200px; overflow:auto; background:var(--bg-surface); }
+.mm-sug div { padding:8px 12px; cursor:pointer; font-size:14.5px; border-bottom:1px solid var(--border-color); }
+.mm-sug div:hover { background:var(--bg-surface-2); }
+.mm-tipos   { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
+.mm-tipo    { border:2px solid var(--border-color); border-radius:var(--radius-sm); padding:10px 12px; cursor:pointer; font-size:13.5px; color:var(--text-secondary); }
+.mm-tipo b  { display:block; font-size:15px; color:var(--text-primary); margin-bottom:2px; }
+.mm-tipo.sel { border-color:var(--color-primary); background:rgba(27,79,216,.07); }
+.mm-vacio   { text-align:center; padding:40px 10px; color:var(--text-muted); }
+.mm-chips   { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+.mm-chip    { font-size:13px; padding:5px 12px; border-radius:20px; border:1px solid var(--border-color); background:var(--bg-surface-2); color:var(--text-secondary); }
+.mm-chip b  { color:var(--text-primary); }
+tr.mm-anulada td { opacity:.5; text-decoration:line-through; }
+tr.mm-anulada td:last-child, tr.mm-anulada td:nth-child(3) { text-decoration:none; }
+</style>
+
+<div class="app-layout">
+  <%- include('../partials/sidebar', { active: 'mermas', user }) %>
+  <div class="main-content">
+    <%- include('../partials/header', { module: 'Merma / Consumo', user }) %>
+
+    <div class="page-body">
+      <%- include('../partials/inv_tabs', { active: 'mermas' }) %>
+
+      <div class="mm-cards">
+        <div class="mm-card"><div class="mm-card-l">Mermas</div><div class="mm-card-v mm-rojo" id="cMerma">-</div><div class="mm-card-s" id="sMerma"></div></div>
+        <div class="mm-card"><div class="mm-card-l">Consumo propio</div><div class="mm-card-v mm-azul" id="cConsumo">-</div><div class="mm-card-s" id="sConsumo"></div></div>
+        <div class="mm-card"><div class="mm-card-l">Total que salió sin vender</div><div class="mm-card-v mm-gris" id="cTotal">-</div><div class="mm-card-s" id="sTotal"></div></div>
+      </div>
+
+      <div class="mm-chips" id="chips"></div>
+
+      <div class="card-panel">
+        <div class="card-panel-body">
+          <div class="mm-barra">
+            <select id="selPeriodo" class="mm-inp" style="width:auto;" onchange="cargar()">
+              <option value="hoy">Hoy</option>
+              <option value="7">Últimos 7 días</option>
+              <option value="30" selected>Últimos 30 días</option>
+              <option value="mes">Este mes</option>
+              <option value="todo">Todo</option>
+            </select>
+            <select id="selTipo" class="mm-inp" style="width:auto;" onchange="cargar()">
+              <option value="">Merma y consumo propio</option>
+              <option value="merma">Solo mermas</option>
+              <option value="consumo_propio">Solo consumo propio</option>
+            </select>
+            <input type="text" id="buscar" class="mm-inp" style="width:220px;" placeholder="Buscar producto…" oninput="render()">
+            <div style="margin-left:auto;">
+              <button class="mm-btn mm-btn-p" onclick="abrirNuevo()"><i class="bi bi-plus-circle"></i> Registrar salida</button>
+            </div>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="sales-table">
+              <thead>
+                <tr><th>Fecha</th><th>Producto</th><th>Tipo</th><th>Motivo</th><th>Cantidad</th><th>Valor (a precio)</th><th>Quién</th><th style="width:110px;"></th></tr>
+              </thead>
+              <tbody id="tbody"><tr><td colspan="8" class="mm-vacio">Cargando…</td></tr></tbody>
+            </table>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-muted);margin-top:10px;">
+            Cada registro descuenta el stock y queda en Auditoría. Si el producto tiene lotes con vencimiento, se gasta primero lo que vence antes.
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<!-- Modal: registrar -->
+<div class="mm-modal" id="mNuevo" onclick="if(event.target.id==='mNuevo')cerrar('mNuevo')">
+  <div class="mm-modal-box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+      <div style="font-size:18px;font-weight:800;">Registrar salida de stock</div>
+      <button onclick="cerrar('mNuevo')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--text-secondary);"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div class="mm-tipos">
+      <div class="mm-tipo sel" data-t="merma" onclick="elegirTipo('merma')"><b><i class="bi bi-trash3"></i> Merma</b>Se perdió, venció o se rompió</div>
+      <div class="mm-tipo" data-t="consumo_propio" onclick="elegirTipo('consumo_propio')"><b><i class="bi bi-cup-hot"></i> Consumo propio</b>Lo usamos nosotros</div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label class="mm-lbl">Producto</label>
+      <input type="text" id="nProd" class="mm-inp" placeholder="Escribí el nombre o escaneá el código…" oninput="buscarProd()" autocomplete="off">
+      <div class="mm-sug" id="nSug" style="display:none;"></div>
+      <div id="nSel" style="font-size:13.5px;margin-top:6px;font-weight:700;color:var(--color-primary);"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:12px;">
+      <div><label class="mm-lbl">Cantidad</label><input type="number" id="nCant" class="mm-inp" min="0" step="any" placeholder="Ej: 2"></div>
+      <div><label class="mm-lbl">Motivo</label><select id="nMotivo" class="mm-inp"></select></div>
+    </div>
+    <div style="margin-bottom:12px;">
+      <label class="mm-lbl">Nota (opcional)</label>
+      <input type="text" id="nNota" class="mm-inp" maxlength="300" placeholder="Ej: se cayó la caja en depósito">
+    </div>
+    <div id="nErr" style="color:#dc2626;font-size:13.5px;font-weight:600;margin:8px 0;display:none;"></div>
+    <div style="display:flex;gap:10px;margin-top:14px;">
+      <button class="mm-btn mm-btn-p" style="flex:1;justify-content:center;" onclick="guardar()"><i class="bi bi-check-circle"></i> Descontar del stock</button>
+      <button class="mm-btn mm-btn-o" onclick="cerrar('mNuevo')">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/scripts') %>
+<script>
+'use strict';
+const MOTIVOS = <%- JSON.stringify(motivos) %>;
+const ES_ADMIN = <%- JSON.stringify(String((user && user.role) || '').toLowerCase() === 'admin') %>;
+const TIPO_LABEL = { merma: 'Merma', consumo_propio: 'Consumo propio' };
+let _datos = { items: [], resumen: {}, porMotivo: [] };
+let _prodSel = null;
+let _tipo = 'merma';
+
+const $ = id => document.getElementById(id);
+const peso = n => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+const esc  = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num  = n => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 3 });
+function fechaHora(s) { // 'YYYY-MM-DD HH:MM:SS' → 'dd/mm HH:MM'
+  const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m ? `${m[3]}/${m[2]} ${m[4]}:${m[5]}` : esc(s);
+}
+function iso(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+function rango() {
+  const p = $('selPeriodo').value, hoy = new Date(), h = iso(hoy);
+  if (p === 'hoy')  return { desde: h, hasta: h };
+  if (p === '7')    { const d = new Date(hoy); d.setDate(d.getDate() - 6);  return { desde: iso(d), hasta: h }; }
+  if (p === '30')   { const d = new Date(hoy); d.setDate(d.getDate() - 29); return { desde: iso(d), hasta: h }; }
+  if (p === 'mes')  return { desde: h.slice(0, 8) + '01', hasta: h };
+  return {};
+}
+
+async function cargar() {
+  const q = new URLSearchParams(rango());
+  if ($('selTipo').value) q.set('tipo', $('selTipo').value);
+  try {
+    const r = await fetch('/mermas/api/lista?' + q.toString());
+    if (!r.ok) throw new Error();
+    _datos = await r.json();
+  } catch (e) { $('tbody').innerHTML = '<tr><td colspan="8" class="mm-vacio">No se pudo cargar</td></tr>'; return; }
+  const rs = _datos.resumen || {};
+  const p = (id, k) => { const x = rs[k] || { registros: 0, unidades: 0, venta: 0, costo: null };
+    $('c' + id).textContent = peso(x.venta);
+    const costo = (x.costo != null && x.costo_completo) ? ` · costo ${peso(x.costo)}` : '';
+    $('s' + id).textContent = x.registros ? `${num(x.unidades)} u. · ${x.registros} registro${x.registros === 1 ? '' : 's'}${costo}` : 'Sin movimientos 👌'; };
+  p('Merma', 'merma'); p('Consumo', 'consumo_propio'); p('Total', 'total');
+  $('chips').innerHTML = (_datos.porMotivo || []).map(m =>
+    `<span class="mm-chip">${esc(TIPO_LABEL[m.tipo] || m.tipo)} · ${esc(m.motivo)}: <b>${num(m.unidades)} u.</b> · ${peso(m.venta)}</span>`).join('');
+  render();
+}
+
+function render() {
+  const q = $('buscar').value.trim().toLowerCase();
+  const lista = (_datos.items || []).filter(l => !q || String(l.name || '').toLowerCase().includes(q) || String(l.sku).toLowerCase().includes(q));
+  if (!lista.length) {
+    $('tbody').innerHTML = `<tr><td colspan="8" class="mm-vacio">${(_datos.items||[]).length ? 'No hay registros con esa búsqueda.' : 'Todavía no hay mermas ni consumo propio en este período. Tocá “Registrar salida” para cargar el primero.'}</td></tr>`;
+    return;
+  }
+  $('tbody').innerHTML = lista.map(l => `<tr class="${l.anulado_at ? 'mm-anulada' : ''}">
+      <td style="white-space:nowrap;">${fechaHora(l.created_at)}</td>
+      <td><strong>${esc(l.name || l.sku)}</strong><div style="font-size:12.5px;color:var(--text-muted);">${esc(l.sku)}${l.nota ? ' · ' + esc(l.nota) : ''}</div></td>
+      <td><span class="mm-badge mm-b-${esc(l.tipo)}">${esc(TIPO_LABEL[l.tipo] || l.tipo)}</span></td>
+      <td>${esc(l.motivo)}</td>
+      <td>${num(l.cantidad)}</td>
+      <td>${peso(l.valor_venta)}</td>
+      <td>${esc(l.usuario || '—')}</td>
+      <td style="white-space:nowrap;">${l.anulado_at ? '<span class="mm-badge mm-b-anulado">Anulado</span>' :
+        (ES_ADMIN ? `<button class="mm-btn mm-btn-r" style="padding:6px 10px;" title="Anular y devolver al stock" onclick="anular(${l.id})"><i class="bi bi-arrow-counterclockwise"></i> Anular</button>` : '')}</td>
+    </tr>`).join('');
+}
+
+function cerrar(id) { $(id).classList.remove('open'); }
+
+/* ── Registrar ── */
+function elegirTipo(t) {
+  _tipo = t;
+  document.querySelectorAll('.mm-tipo').forEach(e => e.classList.toggle('sel', e.dataset.t === t));
+  $('nMotivo').innerHTML = (MOTIVOS[t] || []).map(m => `<option>${esc(m)}</option>`).join('');
+}
+function abrirNuevo() {
+  _prodSel = null;
+  $('nProd').value = ''; $('nSel').textContent = ''; $('nSug').style.display = 'none';
+  $('nCant').value = ''; $('nNota').value = ''; $('nErr').style.display = 'none';
+  elegirTipo('merma');
+  $('mNuevo').classList.add('open');
+  setTimeout(() => $('nProd').focus(), 80);
+}
+let _t = null;
+function buscarProd() {
+  clearTimeout(_t);
+  const q = $('nProd').value.trim();
+  _prodSel = null; $('nSel').textContent = '';
+  if (q.length < 2) { $('nSug').style.display = 'none'; return; }
+  _t = setTimeout(async () => {
+    try {
+      const r = await fetch('/api/products?q=' + encodeURIComponent(q) + '&limit=8');
+      const lista = await r.json();
+      const box = $('nSug');
+      if (!Array.isArray(lista) || !lista.length) { box.innerHTML = '<div style="color:var(--text-muted);">Sin resultados</div>'; box.style.display = 'block'; return; }
+      box.innerHTML = lista.map((p, i) => `<div data-i="${i}">${esc(p.name)} <span style="color:var(--text-muted);font-size:12.5px;">· ${esc(p.sku)} · stock ${num(p.stock || 0)}</span></div>`).join('');
+      box.style.display = 'block';
+      box.querySelectorAll('div[data-i]').forEach(d => d.onclick = () => elegirProd(lista[Number(d.dataset.i)]));
+      const exacto = lista.find(p => String(p.sku) === q);   // código escaneado
+      if (exacto) elegirProd(exacto);
+    } catch (e) {}
+  }, 220);
+}
+function elegirProd(p) {
+  _prodSel = p;
+  $('nProd').value = p.name; $('nSug').style.display = 'none';
+  $('nSel').textContent = '✔ ' + p.name + ' (' + p.sku + ') · stock actual: ' + num(p.stock || 0);
+  $('nCant').focus();
+}
+async function guardar() {
+  const err = $('nErr'); err.style.display = 'none';
+  const falla = m => { err.textContent = m; err.style.display = 'block'; };
+  if (!_prodSel) return falla('Elegí un producto de la lista.');
+  const cantidad = parseFloat($('nCant').value);
+  if (!(cantidad > 0)) return falla('Ingresá una cantidad mayor a cero.');
+  const r = await fetch('/mermas/api', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ sku: _prodSel.sku, cantidad, tipo: _tipo, motivo: $('nMotivo').value, nota: $('nNota').value })
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return falla(d.error || 'No se pudo guardar.');
+  cerrar('mNuevo'); cargar();
+}
+
+/* ── Anular ── */
+async function anular(id) {
+  const l = (_datos.items || []).find(x => x.id === id); if (!l) return;
+  if (!(await axConfirm(`Se devuelven ${num(l.cantidad)} u. de "${l.name || l.sku}" al stock y el registro queda anulado.`, { title: 'Anular registro', okText: 'Anular', danger: true }))) return;
+  const r = await fetch('/mermas/api/' + id + '/anular', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { axAlert(d.error || 'No se pudo anular'); return; }
+  cargar();
+}
+
+elegirTipo('merma');
+cargar();
+</script>

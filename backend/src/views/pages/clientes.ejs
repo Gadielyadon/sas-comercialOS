@@ -34,8 +34,9 @@
 
       <% const COB = (typeof cobranza !== 'undefined' && cobranza) ? cobranza : { porCliente: {}, kpis: {} }; %>
     <% const K = COB.kpis || {}; %>
-    <% const fm  = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); %>
-    <% const fm0 = n => '$' + Number(n || 0).toLocaleString('es-AR'); %>
+    <% const _nf2 = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), _nf0 = new Intl.NumberFormat('es-AR'); %>
+    <% const fm  = n => '$' + _nf2.format(Number(n || 0)); %>
+    <% const fm0 = n => '$' + _nf0.format(Number(n || 0)); %>
     <% const hace = d => (d === '' || d == null) ? '' : (d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'); %>
     <% const pl = (n, s1, sp) => Number(n) === 1 ? s1 : sp; %>
     <div class="page-header">

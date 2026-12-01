@@ -281,13 +281,17 @@ function inventario(sucursal_id) {
   // Estancados: con stock y sin ventas hace 45+ días
   const limite = fechaArg(-45);
   const wP = sucursal_id ? `AND p.sucursal_id = ${Number(sucursal_id)}` : '';
+  // Un producto está estancado si NO tuvo ninguna venta (no anulada) desde `limite`.
+  // Antes se buscaba la última venta de cada producto, uno por uno (miles de búsquedas);
+  // ahora se busca una sola vez qué se vendió en el período y se descartan esos. Mismo resultado.
+  const vendidosRecientes = new Set(all(`
+    SELECT DISTINCT si.sku AS sku FROM sales s CROSS JOIN sale_items si ON si.sale_id = s.id
+    WHERE s.created_at >= ? AND COALESCE(s.status,'completada') != 'anulada'`, [limite]).map(r => r.sku));
   const estRows = all(`
-    SELECT p.name, p.stock, p.price,
-      (SELECT MAX(s.created_at) FROM sale_items si JOIN sales s ON s.id = si.sale_id
-        WHERE si.sku = p.sku AND COALESCE(s.status,'completada') != 'anulada') AS ultima
+    SELECT p.sku, p.name, p.stock, p.price
     FROM products p WHERE p.stock > 0 ${wP}`);
   const estancados = estRows
-    .filter(p => !p.ultima || String(p.ultima).slice(0, 10) < limite)
+    .filter(p => !vendidosRecientes.has(p.sku))
     .map(p => ({ name: p.name, stock: num(p.stock), valor: redondeo(num(p.stock) * num(p.price)) }))
     .sort((a, b) => b.valor - a.valor);
 

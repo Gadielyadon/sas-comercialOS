@@ -10,6 +10,7 @@ const RUTA_PERMISO = {
   '/presupuestos':    'presupuestos',
   '/inventario':      'inventario',
   '/stock':           'stock',
+  '/mermas':          'stock',
   '/proveedores':     'proveedores',
   '/gastos':          'gastos',
   '/importar':        'importar',

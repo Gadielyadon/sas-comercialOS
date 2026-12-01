@@ -6,7 +6,7 @@
      y las envía solo cuando vuelve la conexión.
    Para forzar que todos los equipos bajen una versión nueva: subir VERSION.
    ============================================================ */
-const VERSION   = 'v2';
+const VERSION   = 'v3';
 const C_STATIC  = `axsoft-static-${VERSION}`;
 const C_PAGES   = `axsoft-pages-${VERSION}`;
 const C_API     = `axsoft-api-${VERSION}`;

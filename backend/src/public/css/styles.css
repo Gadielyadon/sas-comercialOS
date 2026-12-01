@@ -14,7 +14,7 @@
   --color-info:         #3b82f6;
 
   /* ── Surface system ── */
-  --bg-body:            #c3d4f3;      /* fondo general — celeste muy suave, aireado */
+  --bg-body:            #E9EEF5;      /* fondo general — celeste muy suave, aireado */
   --bg-surface:         #ffffff;      /* cards, paneles, modales */
   --bg-surface-2:       #F5F8FC;      /* surface secundaria dentro de cards */
   --bg-card:            #ffffff;      /* alias bg-surface para compatibilidad */
@@ -28,8 +28,8 @@
   --gradient-hero:      linear-gradient(135deg, #0F1F3D 0%, #16305C 55%, #1B4FD8 100%);
 
   --text-primary:       #111827;
-  --text-secondary:     #4b5563;
-  --text-muted:         #9ca3af;
+  --text-secondary:     #374151;
+  --text-muted:         #586274;
   --text-sidebar:       rgba(255,255,255,0.75);
   --text-sidebar-active:#ffffff;
 
@@ -90,8 +90,8 @@
   --bg-sidebar-dark:#0a1730;
 
   --text-primary:   #F1F3F7;
-  --text-secondary: #9AA5B8;
-  --text-muted:     #5A6478;
+  --text-secondary: #BAC4D6;
+  --text-muted:     #8F9BB2;
   --text-sidebar:   rgba(255,255,255,0.68);
   --text-sidebar-active: #ffffff;
 

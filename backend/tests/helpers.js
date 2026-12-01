@@ -65,6 +65,12 @@ async function iniciarServidor() {
       let data = null; try { data = await r.json(); } catch (_) {}
       return { status: r.status, data, location: r.headers.get('location') };
     },
+    // Para pantallas que devuelven HTML (no JSON): devuelve { status, text, location }
+    async texto(metodo, url, body) {
+      const r = await fetch(base + url, { method: metodo, redirect: 'manual',
+        headers: headers(body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined });
+      return { status: r.status, text: await r.text(), location: r.headers.get('location') };
+    },
     post(url, body)  { return this.enviar('POST', url, body); },
     put(url, body)   { return this.enviar('PUT', url, body); },
     patch(url, body) { return this.enviar('PATCH', url, body); },

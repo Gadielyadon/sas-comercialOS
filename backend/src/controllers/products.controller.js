@@ -58,6 +58,7 @@ exports.create = (req, res) => {
       price_tiers,
       publicar_vidriera,
       stock_min,
+      precio_mas_iva,
     } = req.body || {};
 
     if (!sku || !name || price === undefined) {
@@ -88,6 +89,7 @@ exports.create = (req, res) => {
       price_tiers: price_tiers !== undefined ? price_tiers : null, // ← escalones (precios por cantidad)
       publicar_vidriera: publicar_vidriera !== undefined ? (publicar_vidriera ? 1 : 0) : 1,
       stock_min: stock_min !== undefined && stock_min !== null && stock_min !== '' ? Number(stock_min) : null,
+      precio_mas_iva: precio_mas_iva ? 1 : 0,
     });
 
     res.status(201).json(created);
@@ -143,6 +145,7 @@ exports.update = (req, res) => {
       price_tiers,
       publicar_vidriera,
       stock_min,
+      precio_mas_iva,
     } = req.body || {};
 
     const updated = productsService.updateBySku(sku, {
@@ -187,6 +190,7 @@ exports.update = (req, res) => {
       price_tiers: price_tiers !== undefined ? price_tiers : undefined, // ← escalones (precios por cantidad)
       publicar_vidriera: publicar_vidriera !== undefined ? (publicar_vidriera ? 1 : 0) : undefined,
       stock_min: stock_min !== undefined ? (stock_min === null || stock_min === '' ? null : Number(stock_min)) : undefined,
+      precio_mas_iva: precio_mas_iva !== undefined ? (precio_mas_iva ? 1 : 0) : undefined,
     });
 
     if (!updated) return res.status(404).json({ error: 'Producto no encontrado' });
@@ -194,6 +198,31 @@ exports.update = (req, res) => {
   } catch (err) {
     console.error('products.controller.update =>', err);
     res.status(500).json({ error: err.message || 'Error al editar producto' });
+  }
+};
+
+exports.bulkModoPrecio = (req, res) => {
+  try {
+    const { modo, categoria, usarPorDefecto } = req.body || {};
+    const r = productsService.bulkSetModoPrecio({ modo, categoria });
+    if (usarPorDefecto) {
+      try { require('../services/config.service').setValue('precio_modo_defecto', modo); } catch (_) {}
+    }
+    res.json({ ok: true, ...r });
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ error: err.message || 'No se pudo cambiar el modo de precio' });
+  }
+};
+
+exports.bulkIva = (req, res) => {
+  try {
+    const { iva, alcance, categoria } = req.body || {};
+    const r = productsService.bulkSetIva({ iva, alcance, categoria });
+    res.json({ ok: true, ...r });
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ error: err.message || 'No se pudo asignar el IVA' });
   }
 };
 

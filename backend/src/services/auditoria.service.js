@@ -24,6 +24,7 @@ function initSchema() {
   )`);
   run(`CREATE INDEX IF NOT EXISTS idx_audit_tipo ON auditoria_eventos(tipo)`);
   run(`CREATE INDEX IF NOT EXISTS idx_audit_suc ON auditoria_eventos(sucursal_id)`);
+  run(`CREATE INDEX IF NOT EXISTS idx_audit_fecha ON auditoria_eventos(DATE(created_at))`);
 }
 initSchema();
 
@@ -61,7 +62,7 @@ function listar({ sucursal_id = null, tipo = null, usuario = null, desde = null,
         const signo = r.delta > 0 ? '+' : '';
         eventos.push({
           tipo: 'stock',
-          tipo_label: r.tipo === 'alta' ? 'Alta de stock' : r.tipo === 'ajuste' ? 'Ajuste de stock' : r.tipo.startsWith('transfer') ? 'Transferencia' : r.tipo,
+          tipo_label: r.tipo === 'alta' ? 'Alta de stock' : r.tipo === 'ajuste' ? 'Ajuste de stock' : r.tipo === 'merma' ? 'Merma' : r.tipo === 'consumo_propio' ? 'Consumo propio' : r.tipo.startsWith('transfer') ? 'Transferencia' : r.tipo,
           usuario: r.usuario || '—',
           sucursal_id: r.sucursal_id,
           detalle: `${r.sku} · ${signo}${r.delta} (quedó en ${r.stock_result ?? '?'})${r.motivo ? ' · ' + r.motivo : ''}`,

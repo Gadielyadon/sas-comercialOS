@@ -446,6 +446,7 @@ router.get('/inventario', requirePermiso('inventario'), (req, res) => {
     sucursal:     res.locals.sucursal        || { id: 1, nombre: 'Casa Central' },
     sucursales:   res.locals.sucursales_lista || [],
     condIvaEmpresa: getConfigValue('empresa_cond_iva', ''),
+    precioModoDefecto: getConfigValue('precio_modo_defecto', 'incluido'),
   });
 });
 
@@ -473,15 +474,15 @@ router.get('/inventario/etiquetas', requirePermiso('inventario'), (req, res) => 
   const impresas = {};
   try { all(`SELECT sku, precio, impreso_at FROM etiquetas_impresas`).forEach(r => { impresas[r.sku] = r; }); } catch (e) {}
   const r2 = n => Math.round(Number(n || 0) * 100) / 100;
+  // (cada producto viene recién armado de la base: se le agregan los campos directamente, sin copiarlo)
   products = products.map(p => {
     const precio = r2(p.precio_efectivo ?? p.price);
     const imp = impresas[p.sku];
     let estado = 'nuevo';
     if (imp) estado = (imp.precio != null && Math.abs(r2(imp.precio) - precio) > 0.004) ? 'cambio' : 'ok';
-    return Object.assign({}, p, {
-      etq_precio: precio, etq_estado: estado,
-      etq_fecha: imp ? imp.impreso_at : null, etq_precio_impreso: imp ? imp.precio : null,
-    });
+    p.etq_precio = precio; p.etq_estado = estado;
+    p.etq_fecha = imp ? imp.impreso_at : null; p.etq_precio_impreso = imp ? imp.precio : null;
+    return p;
   });
 
   const categorias = [...new Set(
@@ -496,8 +497,9 @@ router.get('/inventario/etiquetas', requirePermiso('inventario'), (req, res) => 
   });
 });
 
-// POST con los productos elegidos (+ cantidad de etiquetas c/u) → hoja de impresión
-router.post('/inventario/etiquetas/imprimir', requirePermiso('inventario'), (req, res) => {
+// Arma los datos de la hoja de etiquetas. Lo usan la impresión real y la vista previa:
+// la previa muestra EXACTAMENTE lo mismo que se va a imprimir, pero no anota nada como impreso.
+function etqArmar(req, previa) {
   let itemsRaw = [];
   try { itemsRaw = JSON.parse(req.body.items_json || '[]'); } catch (e) { itemsRaw = []; }
   // ADH = etiquetas adhesivas sueltas (una por etiqueta, con tamaño a elección)
@@ -508,38 +510,66 @@ router.post('/inventario/etiquetas/imprimir', requirePermiso('inventario'), (req
   const escala = [0.85, 1, 1.2].includes(parseFloat(req.body.escala)) ? parseFloat(req.body.escala) : 1;
   const codigoTipo = req.body.codigo_tipo === 'code128' ? 'code128' : 'auto';
   const mostrarCodigo = req.body.mostrar_codigo !== '0';
+  if (!Array.isArray(itemsRaw) || !itemsRaw.length) return null;
 
-  if (!Array.isArray(itemsRaw) || !itemsRaw.length) {
-    return res.redirect('/inventario/etiquetas');
-  }
+  // La vista previa nunca arma más de 150 etiquetas (con eso alcanza para mostrar una hoja)
+  if (previa) itemsRaw = itemsRaw.slice(0, 150);
+  let restante = 150;
 
   // Traer nombre/precio/categoría frescos desde la base (no confiar en lo que
   // quedó guardado en el navegador, por si el precio cambió mientras tanto).
-  const items = itemsRaw.map(it => {
+  const items = [];
+  for (const it of itemsRaw) {
+    let cantidad = Math.max(1, parseInt(it.cantidad, 10) || 1);
+    if (previa) { cantidad = Math.min(cantidad, restante); if (cantidad <= 0) break; restante -= cantidad; }
     const prod = productsService.findBySku(it.sku);
-    const cantidad = Math.max(1, parseInt(it.cantidad, 10) || 1);
-    if (!prod) return { sku: it.sku, nombre: it.nombre || it.sku, price: null, category: '', cantidad };
-    return { sku: prod.sku, nombre: prod.name, price: prod.precio_efectivo ?? prod.price, category: prod.category || '', cantidad };
-  });
+    if (!prod) { items.push({ sku: it.sku, nombre: it.nombre || it.sku, price: null, category: '', cantidad }); continue; }
+    items.push({
+      sku: prod.sku, nombre: prod.name, price: prod.precio_efectivo ?? prod.price, category: prod.category || '', cantidad,
+      price_may: prod.price_mayorista > 0 ? Number(prod.price_mayorista) : null,
+      qty_may:   prod.qty_mayorista   > 0 ? Number(prod.qty_mayorista)   : null,
+    });
+  }
+
+  return {
+    items,
+    vista: {
+      title: previa ? 'Vista previa de etiquetas' : 'Imprimir etiquetas',
+      mostrarPrecio: req.body.mostrar_precio !== '0',
+      mostrarMarca:  req.body.mostrar_marca  !== '0',
+      soloCodigo:        req.body.solo_codigo === '1',        // etiqueta con SOLO el código de barras
+      mostrarMayorista:  req.body.mostrar_mayorista === '1',  // agrega el precio por mayor si el producto lo tiene
+      mostrarDecimales:  req.body.mostrar_decimales !== '0',  // apagado: los precios enteros salen sin ",00"
+      ancho, alto, escala, codigoTipo, mostrarCodigo,
+      items, formato, vistaPrevia: !!previa,
+      empresaNombre: getConfigValue('empresa_nombre', ''),
+      empresaLogo:   getConfigValue('empresa_logo', ''),
+    },
+  };
+}
+
+// POST con los productos elegidos (+ cantidad de etiquetas c/u) → hoja de impresión
+router.post('/inventario/etiquetas/imprimir', requirePermiso('inventario'), (req, res) => {
+  const d = etqArmar(req, false);
+  if (!d) return res.redirect('/inventario/etiquetas');
 
   // Dejar anotado qué se imprimió (y a qué precio) para avisar después si el precio cambia
   try {
     const up = db.prepare(`INSERT INTO etiquetas_impresas (sku, precio, impreso_at) VALUES (?, ?, datetime('now','localtime'))
                            ON CONFLICT(sku) DO UPDATE SET precio = excluded.precio, impreso_at = excluded.impreso_at`);
     db.transaction(() => {
-      items.forEach(it => { if (it.price !== null && it.price !== undefined) up.run(String(it.sku), Number(it.price)); });
+      d.items.forEach(it => { if (it.price !== null && it.price !== undefined) up.run(String(it.sku), Number(it.price)); });
     })();
   } catch (e) { console.log('⚠️  no se pudo registrar el etiquetado:', e.message); }
 
-  res.render('pages/etiquetas_imprimir', {
-    title: 'Imprimir etiquetas',
-    mostrarPrecio: req.body.mostrar_precio !== '0',
-    mostrarMarca:  req.body.mostrar_marca  !== '0',
-    ancho, alto, escala, codigoTipo, mostrarCodigo,
-    items, formato,
-    empresaNombre: getConfigValue('empresa_nombre', ''),
-    empresaLogo:   getConfigValue('empresa_logo', ''),
-  });
+  res.render('pages/etiquetas_imprimir', d.vista);
+});
+
+// POST → vista previa (se muestra dentro de la pantalla de Etiquetado). NO anota nada como impreso.
+router.post('/inventario/etiquetas/previa', requirePermiso('inventario'), (req, res) => {
+  const d = etqArmar(req, true);
+  if (!d) return res.type('html').send('<!DOCTYPE html><html><body style="margin:0"></body></html>');
+  res.render('pages/etiquetas_imprimir', d.vista);
 });
 
 // ── Ventas ────────────────────────────────────────────────────

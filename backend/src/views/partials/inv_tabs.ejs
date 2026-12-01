@@ -7,6 +7,7 @@
     { id: 'stock',        href: '/stock',                icon: 'bi-clipboard2-check', label: 'Control de stock', sub: 'Contar y reponer',    perm: 'stock' },
     { id: 'etiquetas',    href: '/inventario/etiquetas', icon: 'bi-upc-scan',         label: 'Etiquetado',       sub: 'Imprimir códigos',    perm: 'inventario' },
     { id: 'vencimientos', href: '/vencimientos',         icon: 'bi-hourglass-split',  label: 'Vencimientos',     sub: 'Lotes y mermas',      perm: 'stock' },
+    { id: 'mermas',       href: '/mermas',               icon: 'bi-trash3',           label: 'Merma / Consumo',  sub: 'Salidas sin venta',   perm: 'stock' },
   ].filter(t => _can(t.perm));
 %>
 <script src="/js/axui.js"></script>

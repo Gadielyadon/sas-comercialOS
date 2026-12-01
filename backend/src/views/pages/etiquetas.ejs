@@ -103,9 +103,50 @@
   .btn-generar { width: 100%; margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); border: none; background: var(--color-primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
   .btn-generar:disabled { opacity: .5; cursor: not-allowed; }
   .etq-nota { font-size: 12px; color: var(--text-muted); margin-top: 8px; text-align: center; line-height: 1.4; }
+
+  /* ── Columna izquierda (elegir + vista previa) ── */
+  .etq-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .etq-modos { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+
+  /* ── Elegir por categoría ── */
+  .etq-cat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .etq-cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; max-height: max(300px, calc(100vh - 480px)); overflow-y: auto; padding: 2px; }
+  .etq-cat-card { border: 1.5px solid var(--border-color); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--bg-surface-2); transition: all .15s; user-select: none; }
+  .etq-cat-card:hover { border-color: var(--color-primary); transform: translateY(-1px); }
+  .etq-cat-card.sel { border-color: var(--color-primary); background: rgba(27,79,216,.08); }
+  .etq-cat-card.parcial { border-color: rgba(27,79,216,.55); }
+  .etq-cat-card.off { opacity: .5; cursor: default; }
+  .etq-cat-card.off:hover { transform: none; border-color: var(--border-color); }
+  .etq-cat-top { display: flex; align-items: center; gap: 9px; }
+  .etq-cat-top b { flex: 1; min-width: 0; font-size: 15px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .etq-cat-check { width: 20px; height: 20px; flex-shrink: 0; border-radius: 6px; border: 2px solid var(--border-color); background: var(--bg-surface); display: flex; align-items: center; justify-content: center; font-size: 13px; color: transparent; }
+  .etq-cat-card.sel .etq-cat-check { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+  .etq-cat-card.parcial .etq-cat-check { border-color: var(--color-primary); color: var(--color-primary); }
+  .etq-cat-sub { font-size: 12.5px; color: var(--text-muted); margin: 6px 0 4px; }
+  .etq-cat-badges { display: flex; gap: 6px; flex-wrap: wrap; min-height: 20px; }
+  .etq-cat-bar { height: 4px; border-radius: 4px; background: var(--border-color); margin-top: 9px; overflow: hidden; }
+  .etq-cat-bar i { display: block; height: 100%; background: var(--color-primary); }
+  .etq-cat-sel { font-size: 12px; color: var(--text-secondary); margin-top: 5px; font-weight: 600; }
+
+  /* ── Vista previa de la hoja completa ── */
+  .etq-pv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 4px; }
+  .etq-pv-sub { font-size: 12.5px; color: var(--text-muted); margin-bottom: 12px; min-height: 16px; }
+  .etq-pv-pager { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--text-secondary); }
+  .etq-pv-pager button { width: 30px; height: 30px; border-radius: 8px; border: 1.5px solid var(--border-color); background: var(--bg-surface-2); color: var(--text-primary); cursor: pointer; font-size: 15px; }
+  .etq-pv-pager button:hover:not([disabled]) { border-color: var(--color-primary); color: var(--color-primary); }
+  .etq-pv-pager button[disabled] { opacity: .4; cursor: default; }
+  .etq-pv-stage { background: var(--bg-surface-2); border-radius: 10px; padding: 16px; display: flex; justify-content: center; overflow: hidden; }
+  .etq-pv-paper { background: #fff; box-shadow: 0 4px 18px rgba(0,0,0,.2); overflow: hidden; position: relative; transition: opacity .15s; }
+  .etq-pv-paper.cargando { opacity: .55; }
+  .etq-pv-paper iframe { border: 0; display: block; background: #fff; transform-origin: 0 0; }
+  .etq-pv-empty { text-align: center; padding: 6px 10px 12px; color: var(--text-muted); font-size: 14px; }
+  .etq-pv-empty .etq-prev-wrap { background: transparent; }
 </style>
 
 <%
+  // Los formateadores se crean una sola vez (no por cada fila). Dan el mismo texto que toLocaleString('es-AR', opciones).
+  const _nfPrecio  = new Intl.NumberFormat('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const _nfImpreso = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
   // Tipo de código de barras que va a salir según el SKU (EAN/UPC reales o Code128)
   const _chk = d => { let t = 0; for (let i = 0; i < d.length - 1; i++) t += (+d[d.length - 2 - i]) * (i % 2 === 0 ? 3 : 1); return (10 - (t % 10)) % 10 === +d[d.length - 1]; };
   const tipoCodigo = sku => {
@@ -131,15 +172,43 @@
       <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(27,79,216,.06);border:1px solid rgba(27,79,216,.2);border-radius:10px;margin-bottom:16px;">
         <i class="bi bi-info-circle" style="color:var(--color-primary);font-size: 20.5px;"></i>
         <div style="font-size: 15px;color:var(--text-secondary);">
-          Elegí los productos, indicá cuántas etiquetas necesitás de cada uno y generá la hoja para imprimir. El código de barras usa el <strong>SKU</strong>.
+          Elegí una <strong>categoría entera</strong> (o productos sueltos), mirá abajo cómo va a quedar la hoja y generá para imprimir. El código de barras usa el <strong>SKU</strong>.
           El sistema se acuerda de lo que ya imprimiste: te marca los productos <strong>sin etiquetar</strong> y los que <strong>cambiaron de precio</strong>.
         </div>
       </div>
 
       <div class="etq-layout">
-        <!-- ═════ Izquierda: qué etiquetar ═════ -->
+        <!-- ═════ Izquierda: qué etiquetar + vista previa ═════ -->
+        <div class="etq-col">
         <div class="ax-card" style="padding:18px;">
 
+          <div class="etq-modos" id="etqModos">
+            <span class="etq-chip active" data-modo="cat"><i class="bi bi-grid"></i> Por categoría</span>
+            <span class="etq-chip" data-modo="prod"><i class="bi bi-list-check"></i> Por producto</span>
+          </div>
+
+          <!-- Modo: por categoría -->
+          <div id="etqModoCat">
+            <div class="etq-cat-tools">
+              <div class="etq-search" style="max-width:280px;flex:1 1 200px;">
+                <i class="bi bi-search"></i>
+                <input type="text" id="etqCatBuscar" placeholder="Buscar categoría..." autocomplete="off">
+              </div>
+              <label class="etq-opt" style="margin-top:0;" title="Al tocar una categoría, elige solo los productos sin etiqueta o con el precio cambiado">
+                <input type="checkbox" id="etqSoloFaltan"> Solo los que faltan
+                <span style="color:var(--text-muted);font-size:12.5px;">(sin etiquetar o con precio cambiado)</span>
+              </label>
+              <button type="button" class="etq-btn etq-btn-faltan" id="etqBtnFaltan2" <%= _faltan ? '' : 'disabled' %>
+                      title="Elige de una vez todo lo que nunca se etiquetó o cambió de precio">
+                <i class="bi bi-magic"></i> Elegir todo lo que falta (<%= _faltan %>)
+              </button>
+            </div>
+            <div class="etq-hint">Tocá una categoría para elegir todos sus productos (podés elegir varias). Si querés sacar alguno puntual, quitalo de la lista de la derecha o pasá a "Por producto".</div>
+            <div class="etq-cat-grid" id="etqCatGrid"></div>
+          </div>
+
+          <!-- Modo: por producto (el de siempre) -->
+          <div id="etqModoProd" style="display:none;">
           <div class="etq-toolbar">
             <div class="etq-search">
               <i class="bi bi-search"></i>
@@ -193,12 +262,12 @@
                   <td><input type="checkbox" tabindex="-1"></td>
                   <td><%= nom %><% if (cat) { %><span class="etq-cat"><%= cat %></span><% } %></td>
                   <% const _tc = tipoCodigo(p.sku); %><td class="etq-sku"><%= p.sku %><span class="etq-tipo etq-t-<%= _tc.t %>" title="<%= _tc.tip %>"><%= _tc.l %></span></td>
-                  <td class="etq-precio" style="text-align:right;">$<%= Number(p.etq_precio).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) %></td>
+                  <td class="etq-precio" style="text-align:right;">$<%= _nfPrecio.format(Number(p.etq_precio)) %></td>
                   <td>
                     <% if (p.etq_estado === 'nuevo') { %>
                       <span class="etq-badge etq-b-nuevo">Sin etiquetar</span>
                     <% } else if (p.etq_estado === 'cambio') { %>
-                      <span class="etq-badge etq-b-cambio">Cambió el precio<small>impresa a $<%= Number(p.etq_precio_impreso).toLocaleString('es-AR', { maximumFractionDigits: 2 }) %></small></span>
+                      <span class="etq-badge etq-b-cambio">Cambió el precio<small>impresa a $<%= _nfImpreso.format(Number(p.etq_precio_impreso)) %></small></span>
                     <% } else { %>
                       <span class="etq-badge etq-b-ok">Al día ✓<small><%= String(p.etq_fecha || '').slice(8, 10) %>/<%= String(p.etq_fecha || '').slice(5, 7) %></small></span>
                     <% } %>
@@ -209,7 +278,35 @@
             </table>
             <div class="etq-vacio" id="etqVacio">No hay productos con ese filtro.</div>
           </div>
+          </div><!-- /etqModoProd -->
         </div>
+
+        <!-- Vista previa de la hoja completa (misma plantilla que imprime) -->
+        <div class="ax-card" style="padding:18px;" id="etqPvCard">
+          <div class="etq-pv-head">
+            <span><i class="bi bi-eye" style="margin-right:6px;color:var(--color-primary);"></i>Vista previa — así se va a imprimir</span>
+            <span class="etq-pv-pager" id="etqPager" style="display:none;">
+              <button type="button" id="etqPvPrev" title="Hoja anterior"><i class="bi bi-chevron-left"></i></button>
+              <span id="etqPvTxt"></span>
+              <button type="button" id="etqPvNext" title="Hoja siguiente"><i class="bi bi-chevron-right"></i></button>
+            </span>
+          </div>
+          <div class="etq-pv-sub" id="etqPvSub"></div>
+          <div class="etq-pv-stage" id="etqPvStage">
+            <div class="etq-pv-empty" id="etqPvVacio">
+              <div class="etq-prev-wrap">
+                <span class="etq-prev-tit">Así se ve una etiqueta</span>
+                <div class="etq-prev" id="etqPrev"></div>
+              </div>
+              Elegí una categoría o unos productos y acá vas a ver la hoja completa con tus precios y códigos reales.
+            </div>
+            <div class="etq-pv-paper" id="etqPvPaper" style="display:none;">
+              <iframe id="etqFrame" name="etqFrame" title="Vista previa de las etiquetas"></iframe>
+            </div>
+          </div>
+          <form id="etqPrevForm" method="POST" action="/inventario/etiquetas/previa" target="etqFrame" style="display:none;"></form>
+        </div>
+        </div><!-- /etq-col -->
 
         <!-- ═════ Derecha: seleccionados + opciones + generar ═════ -->
         <div class="etq-panel">
@@ -262,15 +359,14 @@
               </select>
             </div>
 
-            <div class="etq-prev-wrap">
-              <span class="etq-prev-tit">Así va a quedar</span>
-              <div class="etq-prev" id="etqPrev"></div>
-            </div>
-
             <div class="etq-label">Qué lleva la etiqueta</div>
             <label class="etq-opt"><input type="checkbox" id="etqOptPrecio" checked> Precio</label>
             <label class="etq-opt"><input type="checkbox" id="etqOptMarca" <%= empresaNombre ? 'checked' : '' %>> Nombre / logo del negocio</label>
             <label class="etq-opt"><input type="checkbox" id="etqOptNumero" checked> Número del código debajo de las barras</label>
+            <label class="etq-opt"><input type="checkbox" id="etqOptDec" checked> Mostrar decimales en el precio</label>
+            <label class="etq-opt" title="Agrega una línea con el precio por mayor, solo a los productos que lo tienen cargado"><input type="checkbox" id="etqOptMay"> Mostrar precio por mayor</label>
+            <label class="etq-opt" title="Sin nombre ni precio: solo el código de barras y su número. Ideal para re-etiquetar rápido"><input type="checkbox" id="etqOptSolo"> Etiqueta con SOLO el código</label>
+            <div class="etq-sub" id="etqSoloNota" style="display:none;">Sin nombre, precio ni logo: solo el código de barras y su número, bien grande. Ideal para re-etiquetar rápido.</div>
 
             <div class="etq-label">Código de barras</div>
             <select id="etqCodigoTipo" class="etq-sel">
@@ -291,6 +387,9 @@
               <input type="hidden" name="ancho_mm" id="etqAnchoInput" value="60">
               <input type="hidden" name="alto_mm" id="etqAltoInput" value="32">
               <input type="hidden" name="escala" id="etqEscalaInput" value="1">
+              <input type="hidden" name="solo_codigo" value="0">
+              <input type="hidden" name="mostrar_mayorista" value="0">
+              <input type="hidden" name="mostrar_decimales" value="1">
               <button type="submit" class="btn-generar" id="etqBtnGenerar" disabled>
                 <i class="bi bi-printer"></i> Generar e imprimir
               </button>
@@ -307,7 +406,7 @@
 
 <%- include('../partials/scripts') %>
 <script>
-const ETQ_PRODUCTOS = <%- JSON.stringify(products.map(p => ({ sku: p.sku, name: p.name, estado: p.etq_estado }))).replace(/</g, '\\u003c') %>;
+const ETQ_PRODUCTOS = <%- JSON.stringify(products.map(p => ({ sku: p.sku, name: p.name, estado: p.etq_estado, cat: String(p.category || '').trim() }))).replace(/</g, '\\u003c') %>;
 const ticketFormatoDefault = <%- JSON.stringify(ticketFormato || '58mm') %>;
 const etqSeleccion = new Map(); // sku -> { nombre, cantidad }
 const etqInfo = new Map(ETQ_PRODUCTOS.map(p => [p.sku, p]));
@@ -370,10 +469,12 @@ function etqActualizarBotonTodos() {
 }
 
 // Un toque: elige todo lo que nunca se etiquetó o cambió de precio (sin importar el filtro)
-$('etqBtnFaltan').addEventListener('click', () => {
+function etqElegirFaltan() {
   filas().forEach(tr => { if (tr.dataset.estado !== 'ok') etqMarcar(tr, true); });
   etqRenderSeleccion(); etqActualizarBotonTodos();
-});
+}
+$('etqBtnFaltan').addEventListener('click', etqElegirFaltan);
+$('etqBtnFaltan2').addEventListener('click', etqElegirFaltan);
 
 $('etqLimpiar').addEventListener('click', () => {
   filas().forEach(tr => etqMarcar(tr, false));
@@ -388,7 +489,7 @@ function etqQuitar(sku) {
 function etqCantidad(sku, val) {
   const it = etqSeleccion.get(sku); if (!it) return;
   it.cantidad = Math.min(999, Math.max(1, parseInt(val, 10) || 1));
-  etqResumen();
+  etqResumen(); etqPreviaProgramar();
 }
 $('etqAplicarQty').addEventListener('click', () => {
   const n = Math.min(999, Math.max(1, parseInt($('etqQtyTodos').value, 10) || 1));
@@ -409,6 +510,7 @@ function etqRenderSeleccion() {
   $('etqLimpiar').style.display = n ? '' : 'none';
   $('etqTodosQty').style.display = n > 1 ? 'flex' : 'none';
   etqResumen();
+  etqRenderCategorias(); etqPreviaProgramar();
   if (!n) { cont.innerHTML = '<div class="etq-empty-sel">Todavía no elegiste productos.<br>Tocá las filas de la lista de la izquierda.</div>'; return; }
   cont.innerHTML = [...etqSeleccion.entries()].map(([sku, it]) =>
     '<div class="etq-sel-item" data-sku="' + escH(sku) + '">' +
@@ -478,18 +580,23 @@ function etqVistaPrevia() {
   box.style.height = h ? Math.round(h * px) + 'px' : 'auto';
   box.style.gap = h ? '0' : '3px';
   const k = px / 3.78 * s;                                   // 1 mm ≈ 3.78 px reales
-  const marca = $('etqOptMarca').checked && ETQ_EMPRESA, precio = $('etqOptPrecio').checked, num = $('etqOptNumero').checked;
+  const solo = $('etqOptSolo').checked, may = $('etqOptMay').checked, dec = $('etqOptDec').checked;
+  const marca = !solo && $('etqOptMarca').checked && ETQ_EMPRESA, precio = !solo && $('etqOptPrecio').checked, num = $('etqOptNumero').checked;
+  box.style.justifyContent = solo ? 'center' : '';
   box.innerHTML =
     (marca ? '<div class="pm" style="font-size:' + (8.5 * k).toFixed(1) + 'px">' + escH(ETQ_EMPRESA) + '</div>' : '') +
-    '<div class="pn" style="font-size:' + (11 * k).toFixed(1) + 'px">Nombre del producto</div>' +
-    '<div style="width:100%"><div class="pb" style="height:' + ((grid ? 24 : 32) * k).toFixed(1) + 'px"></div>' + (num ? '<div class="pc" style="font-size:' + (8 * k).toFixed(1) + 'px">7790001234567</div>' : '') + '</div>' +
-    (precio ? '<div class="pp" style="font-size:' + (17 * k).toFixed(1) + 'px">$1.250,00</div>' : '');
+    (solo ? '' : '<div class="pn" style="font-size:' + (11 * k).toFixed(1) + 'px">Nombre del producto</div>') +
+    '<div style="width:100%"><div class="pb" style="height:' + ((solo ? 40 : (grid ? 24 : 32)) * k).toFixed(1) + 'px"></div>' + (num ? '<div class="pc" style="font-size:' + (8 * k).toFixed(1) + 'px">7790001234567</div>' : '') + '</div>' +
+    (precio ? '<div class="pp" style="font-size:' + (17 * k).toFixed(1) + 'px">' + (dec ? '$1.250,00' : '$1.250') + '</div>' : '') +
+    (!solo && may ? '<div class="pm" style="text-transform:none;font-size:' + (9 * k).toFixed(1) + 'px">Por mayor (x6): ' + (dec ? '$1.100,00' : '$1.100') + '</div>' : '');
+  etqPreviaProgramar();
 }
 function etqPrefsGuardar() {
   try {
     localStorage.setItem(ETQ_KEY, JSON.stringify({
       fmt: fmtActual(), w: $('etqAncho').value, h: $('etqAlto').value, esc: $('etqEscala').value,
       precio: $('etqOptPrecio').checked, marca: $('etqOptMarca').checked, num: $('etqOptNumero').checked, cod: $('etqCodigoTipo').value,
+      dec: $('etqOptDec').checked, may: $('etqOptMay').checked, solo: $('etqOptSolo').checked, modo: etqModo,
     }));
   } catch (e) {}
 }
@@ -502,7 +609,10 @@ function etqPrefsCargar() {
     if (pr.esc) $('etqEscala').value = pr.esc;
     $('etqOptPrecio').checked = pr.precio !== false; $('etqOptMarca').checked = pr.marca !== false && !!ETQ_EMPRESA;
     $('etqOptNumero').checked = pr.num !== false; if (pr.cod) $('etqCodigoTipo').value = pr.cod;
+    $('etqOptDec').checked = pr.dec !== false; $('etqOptMay').checked = pr.may === true; $('etqOptSolo').checked = pr.solo === true;
+    etqModo = pr.modo === 'prod' ? 'prod' : 'cat';
   }
+  etqSoloAplicar(); etqSetModo(etqModo, true);
   etqFormatoCambio(true);
 }
 document.querySelectorAll('input[name="etqFormato"]').forEach(r => r.addEventListener('change', () => etqFormatoCambio(false)));
@@ -513,19 +623,168 @@ $('etqPreset').addEventListener('change', () => {
 ['etqAncho', 'etqAlto'].forEach(id => $(id).addEventListener('input', () => {
   const fmt = fmtActual(); etqPoblarPresets(fmt, parseFloat($('etqAncho').value), parseFloat($('etqAlto').value)); etqVistaPrevia(); etqPrefsGuardar();
 }));
-['etqEscala', 'etqOptPrecio', 'etqOptMarca', 'etqOptNumero', 'etqCodigoTipo'].forEach(id => $(id).addEventListener('change', () => { etqVistaPrevia(); etqPrefsGuardar(); }));
+['etqEscala', 'etqOptPrecio', 'etqOptMarca', 'etqOptNumero', 'etqCodigoTipo', 'etqOptDec', 'etqOptMay', 'etqOptSolo'].forEach(id => $(id).addEventListener('change', () => { etqSoloAplicar(); etqVistaPrevia(); etqPrefsGuardar(); }));
+
+/* ── Campos que se mandan a imprimir y a la vista previa (los mismos) ── */
+function etqCampos() {
+  return {
+    formato: fmtActual(),
+    mostrar_precio: $('etqOptPrecio').checked ? '1' : '0',
+    mostrar_marca: $('etqOptMarca').checked ? '1' : '0',
+    mostrar_codigo: $('etqOptNumero').checked ? '1' : '0',
+    codigo_tipo: $('etqCodigoTipo').value,
+    ancho_mm: numOr($('etqAncho').value, 60, 25, 190),
+    alto_mm: numOr($('etqAlto').value, 32, 15, 120),
+    escala: $('etqEscala').value,
+    solo_codigo: $('etqOptSolo').checked ? '1' : '0',
+    mostrar_mayorista: $('etqOptMay').checked ? '1' : '0',
+    mostrar_decimales: $('etqOptDec').checked ? '1' : '0',
+  };
+}
+// Las etiquetas salen ordenadas por categoría y nombre (sin categoría, al final)
+function etqItemsOrdenados() {
+  const lista = [...etqSeleccion.entries()].map(([sku, it]) => ({ sku, nombre: it.nombre, cantidad: it.cantidad, cat: (etqInfo.get(sku) || {}).cat || '' }));
+  lista.sort((a, b) => (a.cat ? 0 : 1) - (b.cat ? 0 : 1) || a.cat.localeCompare(b.cat, 'es') || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  return lista;
+}
+
+/* ── Modos: por categoría / por producto ── */
+let etqModo = 'cat', etqSoloFaltan = false;
+function etqSetModo(m, sinGuardar) {
+  etqModo = m === 'prod' ? 'prod' : 'cat';
+  $('etqModoCat').style.display = etqModo === 'cat' ? '' : 'none';
+  $('etqModoProd').style.display = etqModo === 'prod' ? '' : 'none';
+  document.querySelectorAll('#etqModos .etq-chip').forEach(c => c.classList.toggle('active', c.dataset.modo === etqModo));
+  if (etqModo === 'cat') etqRenderCategorias(); else etqActualizarBotonTodos();
+  if (!sinGuardar) etqPrefsGuardar();
+}
+$('etqModos').addEventListener('click', e => { const c = e.target.closest('.etq-chip'); if (c) etqSetModo(c.dataset.modo); });
+
+/* ── Elegir por categoría ── */
+const SIN_CAT = '__sin';
+const ETQ_FILA = new Map(filas().map(tr => [tr.dataset.sku, tr]));
+const ETQ_CATS = (() => {
+  const m = new Map();
+  ETQ_PRODUCTOS.forEach(p => {
+    const k = p.cat ? p.cat.toLowerCase() : SIN_CAT;
+    if (!m.has(k)) m.set(k, { key: k, nombre: p.cat || 'Sin categoría', prods: [] });
+    m.get(k).prods.push(p);
+  });
+  return [...m.values()].sort((a, b) => (a.key === SIN_CAT) - (b.key === SIN_CAT) || a.nombre.localeCompare(b.nombre, 'es'));
+})();
+const etqElegibles = c => etqSoloFaltan ? c.prods.filter(p => p.estado !== 'ok') : c.prods;
+
+function etqRenderCategorias() {
+  const q = ($('etqCatBuscar').value || '').trim().toLowerCase();
+  const cards = ETQ_CATS.filter(c => !q || c.nombre.toLowerCase().includes(q)).map(c => {
+    const el = etqElegibles(c), sel = el.filter(p => etqSeleccion.has(p.sku)).length;
+    const nuevos = c.prods.filter(p => p.estado === 'nuevo').length, cambios = c.prods.filter(p => p.estado === 'cambio').length;
+    const est = !el.length ? 'off' : sel === el.length ? 'sel' : sel > 0 ? 'parcial' : '';
+    const badges = (nuevos ? '<span class="etq-badge etq-b-nuevo">' + nuevos + ' sin etiquetar</span>' : '') +
+                   (cambios ? '<span class="etq-badge etq-b-cambio">' + cambios + ' cambió precio</span>' : '') +
+                   (!nuevos && !cambios ? '<span class="etq-badge etq-b-ok">Al día ✓</span>' : '');
+    const pct = el.length ? Math.round(sel / el.length * 100) : 0;
+    return '<div class="etq-cat-card ' + est + '" data-key="' + escH(c.key) + '">' +
+      '<div class="etq-cat-top"><span class="etq-cat-check"><i class="bi bi-' + (est === 'parcial' ? 'dash-lg' : 'check-lg') + '"></i></span><b title="' + escH(c.nombre) + '">' + escH(c.nombre) + '</b></div>' +
+      '<div class="etq-cat-sub">' + c.prods.length + ' producto' + (c.prods.length !== 1 ? 's' : '') + '</div>' +
+      '<div class="etq-cat-badges">' + badges + '</div>' +
+      '<div class="etq-cat-bar"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="etq-cat-sel">' + (el.length ? sel + ' de ' + el.length + (etqSoloFaltan ? ' a etiquetar' : ' elegidos') : 'Nada para etiquetar') + '</div>' +
+    '</div>';
+  });
+  $('etqCatGrid').innerHTML = cards.join('') || '<div class="etq-empty-sel" style="grid-column:1/-1;">No hay categorías con ese nombre.</div>';
+}
+$('etqCatGrid').addEventListener('click', e => {
+  const card = e.target.closest('.etq-cat-card'); if (!card) return;
+  const c = ETQ_CATS.find(x => x.key === card.dataset.key); if (!c) return;
+  const el = etqElegibles(c); if (!el.length) return;
+  const todos = el.every(p => etqSeleccion.has(p.sku));
+  el.forEach(p => { const tr = ETQ_FILA.get(p.sku); if (tr) etqMarcar(tr, !todos); });
+  etqRenderSeleccion(); etqActualizarBotonTodos();
+});
+$('etqCatBuscar').addEventListener('input', etqRenderCategorias);
+$('etqSoloFaltan').addEventListener('change', () => { etqSoloFaltan = $('etqSoloFaltan').checked; etqRenderCategorias(); });
+
+// "Solo el código": el resto de las opciones de contenido no aplica
+function etqSoloAplicar() {
+  const solo = $('etqOptSolo').checked;
+  ['etqOptPrecio', 'etqOptMarca', 'etqOptDec', 'etqOptMay'].forEach(id => { $(id).disabled = solo; $(id).closest('label').style.opacity = solo ? '.45' : ''; });
+  $('etqSoloNota').style.display = solo ? '' : 'none';
+}
+
+/* ── Vista previa de la hoja completa ── */
+// Usa la MISMA plantilla que imprime (iframe), pero sin anotar nada como impreso.
+let _pvT = null, _pvPag = 1, _pvPags = 1;
+const MM = 3.7795;                                   // píxeles por milímetro (CSS)
+function etqCapacidad() {                            // etiquetas que entran en una "hoja" de la vista previa
+  const f = fmtActual();
+  if (f === 'A4') {
+    const w = numOr($('etqAncho').value, 60, 25, 190), h = numOr($('etqAlto').value, 32, 15, 120);
+    return Math.max(1, Math.floor(200 / (w + 2))) * Math.max(1, Math.floor(287 / (h + 2)));
+  }
+  return f === 'ADH' ? 6 : 8;
+}
+function etqPreviaProgramar() { clearTimeout(_pvT); _pvT = setTimeout(etqPrevia, 350); }
+function etqPrevia() {
+  const items = etqItemsOrdenados(), total = items.reduce((a, i) => a + i.cantidad, 0);
+  const vacio = $('etqPvVacio'), paper = $('etqPvPaper');
+  if (!total) { vacio.style.display = ''; paper.style.display = 'none'; $('etqPager').style.display = 'none'; $('etqPvSub').textContent = ''; return; }
+
+  const cap = etqCapacidad(), fmt = fmtActual(), c = etqCampos();
+  _pvPags = Math.max(1, Math.ceil(total / cap)); _pvPag = Math.min(Math.max(1, _pvPag), _pvPags);
+
+  // Solo se manda a armar lo de la hoja que se está mirando
+  let saltear = (_pvPag - 1) * cap, falta = cap; const trozo = [];
+  for (const it of items) {
+    if (falta <= 0) break;
+    if (saltear >= it.cantidad) { saltear -= it.cantidad; continue; }
+    const n = Math.min(it.cantidad - saltear, falta); saltear = 0; falta -= n;
+    trozo.push({ sku: it.sku, nombre: it.nombre, cantidad: n });
+  }
+
+  const unidad = fmt === 'A4' ? 'Hoja' : 'Tanda';
+  $('etqPager').style.display = _pvPags > 1 ? '' : 'none';
+  $('etqPvTxt').textContent = unidad + ' ' + _pvPag + ' de ' + _pvPags;
+  $('etqPvPrev').disabled = _pvPag <= 1; $('etqPvNext').disabled = _pvPag >= _pvPags;
+  $('etqPvSub').textContent = total + ' etiqueta' + (total !== 1 ? 's' : '') + ' en total' +
+    (fmt === 'A4' ? ' · ' + _pvPags + ' hoja' + (_pvPags !== 1 ? 's' : '') + ' A4' : _pvPags > 1 ? ' · se muestran de a ' + cap : '');
+
+  // Ancho real del papel: así se acomodan igual que al imprimir
+  const fr = $('etqFrame');
+  fr.style.width = Math.ceil(fmt === 'A4' ? 210 * MM : fmt === 'ADH' ? (c.ancho_mm + 6) * MM : (fmt === '80mm' ? 80 : 58) * MM) + 'px';
+  fr.style.height = fmt === 'A4' ? Math.ceil(297 * MM) + 'px' : '120px';
+
+  const form = $('etqPrevForm'); form.innerHTML = '';
+  const add = (k, v) => { const i = document.createElement('input'); i.type = 'hidden'; i.name = k; i.value = v; form.appendChild(i); };
+  Object.entries(c).forEach(([k, v]) => add(k, v));
+  add('items_json', JSON.stringify(trozo));
+  vacio.style.display = 'none'; paper.style.display = ''; paper.classList.add('cargando');
+  form.submit();
+}
+// Cuando la vista previa termina de cargar: ajustar alto y achicarla para que entre en el ancho disponible
+function etqAjustarFrame() {
+  const fr = $('etqFrame'), paper = $('etqPvPaper'); let d;
+  try { d = fr.contentDocument; } catch (e) { return; }
+  if (!d || !d.getElementById('etiquetasWrap')) return;
+  const A4 = fmtActual() === 'A4';
+  const w = parseFloat(fr.style.width) || 794;
+  const h = A4 ? Math.max(Math.ceil(297 * MM), d.documentElement.scrollHeight) : d.documentElement.scrollHeight + 2;
+  fr.style.height = h + 'px';
+  const disp = $('etqPvStage').clientWidth - 32;
+  const esc = Math.min(1, disp > 0 ? disp / w : 1);
+  fr.style.transform = 'scale(' + esc + ')';
+  paper.style.width = Math.round(w * esc) + 'px'; paper.style.height = Math.round(h * esc) + 'px';
+  paper.classList.remove('cargando');
+}
+$('etqFrame').addEventListener('load', etqAjustarFrame);
+window.addEventListener('resize', () => { if ($('etqPvPaper').style.display !== 'none') etqAjustarFrame(); });
+$('etqPvPrev').addEventListener('click', () => { _pvPag--; etqPrevia(); });
+$('etqPvNext').addEventListener('click', () => { _pvPag++; etqPrevia(); });
 
 /* ── Enviar ── */
 $('etqForm').addEventListener('submit', function (e) {
   if (!etqSeleccion.size) { e.preventDefault(); return; }
-  $('etqItemsJson').value = JSON.stringify([...etqSeleccion.entries()].map(([sku, it]) => ({ sku, nombre: it.nombre, cantidad: it.cantidad })));
-  $('etqFormatoInput').value = document.querySelector('input[name="etqFormato"]:checked')?.value || '58mm';
-  $('etqMostrarPrecio').value = $('etqOptPrecio').checked ? '1' : '0';
-  $('etqMostrarMarca').value  = $('etqOptMarca').checked ? '1' : '0';
-  $('etqMostrarCodigo').value = $('etqOptNumero').checked ? '1' : '0';
-  $('etqCodigoTipoInput').value = $('etqCodigoTipo').value;
-  $('etqAnchoInput').value = numOr($('etqAncho').value, 60, 25, 190);
-  $('etqAltoInput').value  = numOr($('etqAlto').value, 32, 15, 120);
-  $('etqEscalaInput').value = $('etqEscala').value;
+  $('etqItemsJson').value = JSON.stringify(etqItemsOrdenados().map(({ sku, nombre, cantidad }) => ({ sku, nombre, cantidad })));
+  Object.entries(etqCampos()).forEach(([k, v]) => { const el = this.elements[k]; if (el) el.value = v; });
 });
 </script>

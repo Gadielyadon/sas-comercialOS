@@ -1,13 +1,9 @@
-// Pruebas de las copias automáticas y la subida cifrada a Google Drive.
-// Usa un "Google" simulado (servidor local): no toca internet ni tu Drive real.
+// Pruebas de las copias automáticas (cada 15 días, guardadas en el servidor).
 const test   = require('node:test');
 const assert = require('node:assert/strict');
 const fs   = require('fs');
 const os   = require('os');
 const path = require('path');
-const http = require('http');
-
-const { derivarClave, descifrarArchivo } = require('../src/services/backup_crypto');
 
 // ── Proceso de pruebas "unitarias": base y carpetas propias (no tocan nada real) ──
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'axbk-'));
@@ -17,192 +13,116 @@ Object.assign(process.env, { AXSOFT_DATA_DIR: U.data, BACKUPS_DIR: U.bk, DB_PATH
 const auto = require('../src/services/backup_auto.service');
 const { iniciarServidor } = require('./helpers');
 
-// ── Google simulado ──
-const CLAVE = derivarClave('maestra-de-prueba', 'cliente-test');
-const fake = { aprobado: false, revocado: false, files: [], subidas: [], sesiones: {}, n: 0, pedidos: [] };
-const nuevoId = () => 'id' + (++fake.n);
-function leer(req) { return new Promise(r => { const c = []; req.on('data', d => c.push(d)); req.on('end', () => r(Buffer.concat(c))); }); }
-const json = (res, code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
-
-const googleSrv = http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://x'); const body = await leer(req);
-  fake.pedidos.push(`${req.method} ${url.pathname}`);
-  const base = `http://127.0.0.1:${googleSrv.address().port}`;
-  if (url.pathname === '/device/code') return json(res, 200, { device_code: 'DEV123', user_code: 'ABCD-EFGH', verification_url: 'https://www.google.com/device', expires_in: 600, interval: 1 });
-  if (url.pathname === '/token') {
-    const p = new URLSearchParams(body.toString());
-    if (p.get('grant_type') === 'refresh_token') {
-      if (fake.revocado || p.get('refresh_token') !== 'RT1') return json(res, 400, { error: 'invalid_grant', error_description: 'Token has been expired or revoked.' });
-      return json(res, 200, { access_token: 'AT-' + (++fake.n), expires_in: 30 });   // vence antes del margen: se renueva en cada uso
-    }
-    if (!fake.aprobado) return json(res, 428, { error: 'authorization_pending' });
-    return json(res, 200, { access_token: 'AT0', refresh_token: 'RT1', expires_in: 3600 });
-  }
-  if (url.pathname.startsWith('/drive/') || url.pathname.startsWith('/upload/')) {
-    // Al revocar el permiso, Google invalida también los accesos temporales que ya estaban entregados
-    if (fake.revocado || !/^Bearer AT/.test(req.headers.authorization || '')) return json(res, 401, { error: { message: 'sin autorización' } });
-    if (url.pathname === '/drive/v3/about') return json(res, 200, { user: { emailAddress: 'axsoft.backups@example.com' } });
-    if (url.pathname === '/drive/v3/files' && req.method === 'GET') {
-      const q = url.searchParams.get('q') || '';
-      const nombre = /name='((?:[^'\\]|\\.)*)'/.exec(q)?.[1];
-      const padre = /'([^']+)' in parents/.exec(q)?.[1];
-      const carpeta = q.includes('application/vnd.google-apps.folder');
-      const out = fake.files.filter(f => (!nombre || f.name === nombre) && (!padre || f.parents.includes(padre)) && (!carpeta || f.mimeType === 'application/vnd.google-apps.folder'));
-      return json(res, 200, { files: out.map(f => ({ id: f.id, name: f.name, size: String(f.data ? f.data.length : 0), createdTime: new Date().toISOString() })) });
-    }
-    if (url.pathname === '/drive/v3/files' && req.method === 'POST') {
-      const m = JSON.parse(body.toString()); const f = { id: nuevoId(), name: m.name, mimeType: m.mimeType, parents: m.parents || [], data: null };
-      fake.files.push(f); return json(res, 200, { id: f.id });
-    }
-    if (url.pathname === '/upload/drive/v3/files' && req.method === 'POST') {
-      const m = JSON.parse(body.toString()); const sid = nuevoId(); fake.sesiones[sid] = m;
-      res.writeHead(200, { Location: `${base}/upload-session/${sid}` }); return res.end();
-    }
-    if (req.method === 'DELETE') {
-      const id = url.pathname.split('/').pop(); const i = fake.files.findIndex(f => f.id === id);
-      if (i < 0) return json(res, 404, {}); fake.files.splice(i, 1); res.writeHead(204); return res.end();
-    }
-  }
-  if (url.pathname.startsWith('/upload-session/') && req.method === 'PUT') {
-    const m = fake.sesiones[url.pathname.split('/').pop()];
-    const f = { id: nuevoId(), name: m.name, mimeType: 'application/octet-stream', parents: m.parents, data: body };
-    fake.files.push(f); fake.subidas.push(f); return json(res, 200, { id: f.id, name: f.name });
-  }
-  json(res, 404, { error: 'no existe ' + url.pathname });
-});
-
 const S = { data: mk('s-data'), bk: mk('s-bk') };
-let srv, api, googleBase;
-const carpetaCliente = () => {
-  const raiz = fake.files.find(f => f.name === 'AxSoft Backups' && !f.parents.length);
-  return raiz && fake.files.find(f => f.name === 'cliente-test' && f.parents.includes(raiz.id));
-};
-const enCarpeta = () => { const c = carpetaCliente(); return c ? fake.files.filter(f => f.parents.includes(c.id)) : []; };
-const esperar = ms => new Promise(r => setTimeout(r, ms));
+let srv, api;
+const haceDias = n => new Date(Date.now() - n * 86400000).toISOString();
+const leerEstadoU = () => JSON.parse(fs.readFileSync(path.join(U.data, 'backup-estado.json'), 'utf8'));
+const escribirEstadoU = obj => fs.writeFileSync(path.join(U.data, 'backup-estado.json'), JSON.stringify(obj));
 
 test.before(async () => {
-  await new Promise(r => googleSrv.listen(0, '127.0.0.1', r));
-  googleBase = `http://127.0.0.1:${googleSrv.address().port}`;
-  Object.assign(process.env, {
-    AXSOFT_DATA_DIR: S.data, BACKUPS_DIR: S.bk, GOOGLE_OAUTH_BASE: googleBase, GOOGLE_DRIVE_BASE: googleBase,
-    GOOGLE_CLIENT_ID: 'cid', GOOGLE_CLIENT_SECRET: 'sec', BACKUP_CLIENT_NAME: 'cliente-test', BACKUP_ENCRYPTION_KEY: CLAVE,
-  });
+  Object.assign(process.env, { AXSOFT_DATA_DIR: S.data, BACKUPS_DIR: S.bk });
   srv = await iniciarServidor(); api = srv.api;
 });
-test.after(async () => { await srv.cerrar(); googleSrv.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
+test.after(async () => { await srv.cerrar(); fs.rmSync(tmp, { recursive: true, force: true }); });
 
-// ───────────────────────── Retención (lógica pura) ─────────────────────────
-const dia = (n) => { const d = new Date(Date.UTC(2026, 9, 24) - n * 86400000); return d.toISOString().slice(0, 10); };
-const items = tipo => Array.from({ length: 200 }, (_, n) => ({ nombre: `${tipo}_${dia(n)}_030000.axbk`, tipo, fecha: dia(n), hora: '030000' }));
-
-test('retención: conserva 14 diarias + 8 semanales + 6 mensuales y siempre la más nueva', () => {
-  const todos = items('auto');
-  const borrar = auto.seleccionarBorrar(todos, 'auto');
-  const quedan = todos.filter(i => !borrar.includes(i));
-  assert.ok(quedan.length <= 14 + 8 + 6, `quedan ${quedan.length}`);
-  assert.ok(quedan.length >= 14);
-  for (let n = 0; n < 14; n++) assert.ok(quedan.some(i => i.fecha === dia(n)), 'falta el día ' + dia(n));   // últimos 14 días completos
-  assert.ok(!quedan.some(i => i.fecha === dia(150)), 'una copia de hace 150 días no debería quedar');
-  assert.ok(quedan.some(i => i.nombre === todos[0].nombre), 'la más nueva siempre queda');
-});
-test('retención: varias copias en un mismo día se reducen a la última de ese día', () => {
-  const l = ['010000', '030000', '150000'].map(h => ({ nombre: `auto_${dia(0)}_${h}.axbk`, tipo: 'auto', fecha: dia(0), hora: h }));
-  const borrar = auto.seleccionarBorrar(l, 'auto').map(i => i.hora);
-  assert.deepEqual(borrar.sort(), ['010000', '030000']);
-});
-test('retención: las copias "previas" quedan en las últimas 10 y nunca se tocan las manuales ni otras', () => {
-  const previas = items('previa').slice(0, 25);
-  assert.equal(auto.seleccionarBorrar(previas, 'previa').length, 15);
+// ───────────────────────── Nombres y retención ─────────────────────────
+test('nombres de copia: se reconocen las automáticas y las previas; las manuales y otros archivos no', () => {
+  assert.deepEqual(auto.parsearNombre('auto_2026-10-01_030000.sqlite'), { nombre: 'auto_2026-10-01_030000.sqlite', tipo: 'auto', fecha: '2026-10-01', hora: '030000' });
+  assert.equal(auto.parsearNombre('previa_2026-10-01_101010.sqlite').tipo, 'previa');
   assert.equal(auto.parsearNombre('manual_2026-10-01_101010.sqlite'), null);
   assert.equal(auto.parsearNombre('database.sqlite'), null);
-  assert.equal(auto.seleccionarBorrar([{ nombre: 'x', tipo: 'manual', fecha: dia(0), hora: '0' }], 'auto').length, 0);
+  assert.equal(auto.parsearNombre('auto_2026-10-01_030000.axbk'), null);
+});
+
+test('retención local: quedan las últimas 7 automáticas (una por día) y las últimas 5 previas; las manuales no se tocan', async () => {
+  const nombre = (tipo, n) => `${tipo}_${new Date(Date.UTC(2026, 0, 1) + n * 86400000).toISOString().slice(0, 10)}_030000.sqlite`;
+  for (let n = 0; n < 12; n++) fs.writeFileSync(path.join(U.bk, nombre('auto', n)), 'x');
+  for (let n = 0; n < 8; n++)  fs.writeFileSync(path.join(U.bk, nombre('previa', n)), 'x');
+  fs.writeFileSync(path.join(U.bk, 'manual_2026-01-01_000000.sqlite'), 'x');
+  const r = await auto.ejecutarAutomatico({ origen: 'manual' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const archivos = fs.readdirSync(U.bk);
+  assert.equal(archivos.filter(f => /^auto_.*\.sqlite$/.test(f)).length, 7, 'quedan 7 automáticas');
+  assert.ok(archivos.includes(r.archivo), 'la recién creada queda');
+  assert.equal(archivos.filter(f => /^previa_/.test(f)).length, 5, 'quedan 5 previas');
+  assert.ok(archivos.includes('manual_2026-01-01_000000.sqlite'), 'la manual no se toca');
+  for (const f of archivos) if (f !== 'manual_2026-01-01_000000.sqlite') fs.unlinkSync(path.join(U.bk, f));
+  fs.rmSync(path.join(U.data, 'backup-estado.json'), { force: true });
 });
 
 // ───────────────────────── Planificador ─────────────────────────
-test('el planificador hace UNA copia por día y no repite si ya salió bien', async () => {
+test('el planificador hace UNA copia y no repite hasta que pasen los 15 días si ya salió bien', async () => {
   await auto.tick();
   const e1 = auto.estado().ultimoAuto;
   assert.ok(e1 && e1.ok && e1.localOk, JSON.stringify(e1));
   assert.equal(e1.integridad, 'ok');
   assert.ok(fs.readdirSync(U.bk).some(f => /^auto_\d{4}-\d{2}-\d{2}_\d{6}\.sqlite$/.test(f)));
   await auto.tick();
-  assert.equal(auto.estado().ultimoAuto.at, e1.at, 'no debe correr dos veces el mismo día');
+  assert.equal(auto.estado().ultimoAuto.at, e1.at, 'no debe correr dos veces antes de que pasen los 15 días');
 });
 
-// ───────────────────────── Servidor real + Google simulado ─────────────────────────
-test('sin Drive conectado: la copia automática se hace igual (solo en el servidor)', async () => {
+test('el planificador espera 15 días: a los 14 no copia, a los 15 sí', async () => {
+  const previo = leerEstadoU();
+  const at14 = haceDias(14);
+  escribirEstadoU({ ...previo, ultimoExitoLocal: at14, ultimoAuto: { ...previo.ultimoAuto, ok: true, at: at14 } });
+  await auto.tick();
+  assert.equal(leerEstadoU().ultimoAuto.at, at14, 'a los 14 días no corre');
+
+  const at15 = haceDias(15);
+  escribirEstadoU({ ...previo, ultimoExitoLocal: at15, ultimoAuto: { ...previo.ultimoAuto, ok: true, at: at15 } });
+  await auto.tick();
+  const e = leerEstadoU();
+  assert.notEqual(e.ultimoAuto.at, at15, 'a los 15 días corre');
+  assert.ok(Date.now() - Date.parse(e.ultimoExitoLocal) < 60 * 1000, 'queda registrada la copia nueva');
+});
+
+test('si una copia falla se reintenta cada hora (no se espera otros 15 días)', async () => {
+  const previo = leerEstadoU();
+  const reciente = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  escribirEstadoU({ ...previo, ultimoExitoLocal: haceDias(20), ultimoAuto: { ok: false, at: reciente, error: 'x' } });
+  await auto.tick();
+  assert.equal(leerEstadoU().ultimoAuto.at, reciente, 'hace 10 minutos falló: todavía espera');
+
+  const vieja = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
+  escribirEstadoU({ ...previo, ultimoExitoLocal: haceDias(20), ultimoAuto: { ok: false, at: vieja, error: 'x' } });
+  await auto.tick();
+  assert.equal(leerEstadoU().ultimoAuto.ok, true, 'hace 2 horas falló: reintenta y sale bien');
+});
+
+test('el aviso de "sin copia reciente" salta recién pasados los 15 días', () => {
+  const previo = leerEstadoU();
+  escribirEstadoU({ ...previo, ultimoExitoLocal: haceDias(10) });
+  assert.equal(auto.alerta(), null);
+  escribirEstadoU({ ...previo, ultimoExitoLocal: haceDias(20) });
+  assert.equal(auto.alerta().nivel, 'error');
+  assert.match(auto.alerta().detalle, /15 días/);
+});
+
+// ───────────────────────── Servidor real ─────────────────────────
+test('la copia automática se hace en el servidor, verificada, y el estado muestra el intervalo de 15 días', async () => {
   const est = await (await api.get('/api/backups/estado')).json();
-  assert.equal(est.drive.conectado, false);
-  assert.equal(est.drive.credencial, true);
-  assert.equal(est.drive.clave, true);
+  assert.equal(est.cadaDias, 15);
+  assert.equal(est.drive, undefined, 'ya no hay nada de Drive en el estado');
   const r = await api.post('/api/backups/auto/ejecutar', {});
   assert.equal(r.status, 200);
   assert.equal(r.data.ok, true);
-  assert.equal(r.data.drive.estado, 'omitido');
   assert.equal(r.data.integridad, 'ok');
   assert.ok(fs.existsSync(path.join(S.bk, r.data.archivo)));
+  const est2 = await (await api.get('/api/backups/estado')).json();
+  assert.match(est2.proxima, /^\d{2}\/\d{2}\/\d{4} \d{2}:00$/, 'la próxima copia se muestra con fecha');
 });
 
-test('conectar Google Drive: código → pendiente → aprobado → conectado (token guardado con permisos 600)', async () => {
-  const c = await api.post('/api/backups/drive/conectar', {});
-  assert.equal(c.status, 200);
-  assert.equal(c.data.user_code, 'ABCD-EFGH');
-  assert.match(c.data.verification_url, /google\.com\/device/);
-  let s = await (await api.get('/api/backups/drive/sondear')).json();
-  assert.equal(s.estado, 'pendiente');
-  fake.aprobado = true;
-  await esperar(1100);
-  s = await (await api.get('/api/backups/drive/sondear')).json();
-  assert.equal(s.estado, 'conectado', JSON.stringify(s));
-  assert.equal(s.email, 'axsoft.backups@example.com');
-  const tokenFile = path.join(S.data, 'backup-drive.json');
-  assert.ok(fs.existsSync(tokenFile));
-  if (process.platform !== 'win32') assert.equal(fs.statSync(tokenFile).mode & 0o777, 0o600);
-  const est = await (await api.get('/api/backups/estado')).json();
-  assert.equal(est.drive.conectado, true);
+test('ya no existen las rutas de conexión con Google Drive', async () => {
+  assert.equal((await api.get('/api/backups/drive/sondear')).status, 404);
+  assert.equal((await api.post('/api/backups/drive/conectar', {})).status, 404);
+  assert.equal((await api.post('/api/backups/drive/desconectar', {})).status, 404);
 });
 
-test('la copia se sube CIFRADA a AxSoft Backups / <cliente> y se puede restaurar con la clave', async () => {
-  const r = await api.post('/api/backups/auto/ejecutar', {});
-  assert.equal(r.data.ok, true, JSON.stringify(r.data));
-  assert.equal(r.data.drive.estado, 'subido');
-  const sub = fake.subidas.at(-1);
-  assert.match(sub.name, /^auto_\d{4}-\d{2}-\d{2}_\d{6}\.axbk$/);
-  assert.ok(carpetaCliente(), 'debe existir la carpeta del cliente');
-  assert.ok(!sub.data.includes(Buffer.from('SQLite format')), 'lo subido NO debe contener la base en texto plano');
-  assert.ok(!sub.data.includes(Buffer.from('admin')), 'ni nombres de usuario legibles');
-
-  const cif = path.join(tmp, 'bajada.axbk'), plano = path.join(tmp, 'restaurada.sqlite');
-  fs.writeFileSync(cif, sub.data);
-  await descifrarArchivo(cif, plano, CLAVE);
-  assert.equal(fs.readFileSync(plano).subarray(0, 15).toString('latin1'), 'SQLite format 3');
-  assert.equal(auto.verificarIntegridad(plano).ok, true);
-  await assert.rejects(() => descifrarArchivo(cif, path.join(tmp, 'x.sqlite'), derivarClave('maestra-de-prueba', 'OTRO-cliente')), /clave no es correcta/);
-});
-
-test('limpieza en Drive: borra las copias viejas, respeta las recientes y NO toca archivos ajenos', async () => {
-  const carpeta = carpetaCliente();
-  for (let n = 30; n < 200; n++) fake.files.push({ id: nuevoId(), name: `auto_${dia(n)}_030000.axbk`, parents: [carpeta.id], data: Buffer.from('x') });
-  fake.files.push({ id: nuevoId(), name: 'manual_importante.axbk', parents: [carpeta.id], data: Buffer.from('x') });
-  fake.files.push({ id: nuevoId(), name: 'notas.txt', parents: [carpeta.id], data: Buffer.from('x') });
-  const antes = enCarpeta().length;
-  const r = await api.post('/api/backups/auto/ejecutar', {});
-  assert.equal(r.data.drive.estado, 'subido');
-  const nombres = enCarpeta().map(f => f.name);
-  assert.ok(nombres.includes('manual_importante.axbk') && nombres.includes('notas.txt'), 'no se toca lo que no es una copia automática');
-  assert.ok(!nombres.includes(`auto_${dia(190)}_030000.axbk`), 'una copia de hace 190 días se borra');
-  assert.ok(enCarpeta().length < antes, 'se borró historia vieja');
-  assert.ok(enCarpeta().filter(f => /^auto_/.test(f.name)).length <= 14 + 8 + 6 + 2);
-});
-
-test('copia "previa" antes de una operación riesgosa: se hace, se sube, y no se repite en 10 minutos', async () => {
-  const n0 = fake.subidas.length;
+test('copia "previa" antes de una operación riesgosa: se hace y no se repite en 10 minutos', async () => {
   const r1 = await api.post('/api/backups/pre-cambio', { motivo: 'iva-masivo' });
   assert.equal(r1.data.ok, true);
   assert.equal(r1.data.omitida, false);
   assert.ok(fs.readdirSync(S.bk).some(f => f.startsWith('previa_')));
-  for (let i = 0; i < 30 && fake.subidas.length === n0; i++) await esperar(100);
-  assert.match(fake.subidas.at(-1).name, /^previa_/);
   const r2 = await api.post('/api/backups/pre-cambio', { motivo: 'iva-masivo' });
   assert.equal(r2.data.omitida, true);
 });
@@ -214,21 +134,17 @@ test('un usuario que NO es admin: puede disparar la copia previa pero no ver ni 
   const cookie = lr.headers.get('set-cookie').split(';')[0];
   const conCookie = (url, m = 'GET') => fetch(api.base + url, { method: m, headers: { Cookie: cookie, 'Content-Type': 'application/json' }, body: m === 'POST' ? '{}' : undefined, redirect: 'manual' });
   assert.equal((await conCookie('/api/backups/pre-cambio', 'POST')).status, 200);
-  for (const [url, m] of [['/api/backups/estado', 'GET'], ['/api/backups/auto/ejecutar', 'POST'], ['/api/backups/drive/conectar', 'POST'], ['/api/backups/drive/desconectar', 'POST'], ['/api/backups', 'GET']]) {
+  for (const [url, m] of [['/api/backups/estado', 'GET'], ['/api/backups/auto/ejecutar', 'POST'], ['/api/backups', 'GET']]) {
     const r = await conCookie(url, m);
     assert.ok(r.status === 403 || r.status === 302 || r.status === 401, `${m} ${url} → ${r.status}`);
   }
 });
 
-test('si Google revoca el permiso: la copia local sigue, se avisa a los admin (no a los demás) y se puede reconectar', async () => {
-  fake.revocado = true;
-  const r = await api.post('/api/backups/auto/ejecutar', {});
-  assert.equal(r.data.localOk, true, 'la copia local no depende de Drive');
-  assert.equal(r.data.drive.estado, 'error');
-  assert.match(r.data.drive.error, /Volvé a conectar/);
+test('si pasan más de 15 días sin copia: se avisa a los admin en la campana (y a los demás no)', async () => {
+  const f = path.join(S.data, 'backup-estado.json');
+  const previo = JSON.parse(fs.readFileSync(f, 'utf8'));
+  fs.writeFileSync(f, JSON.stringify({ ...previo, ultimoExitoLocal: haceDias(30) }));
   const est = await (await api.get('/api/backups/estado')).json();
-  assert.equal(est.drive.revocado, true);
-  assert.equal(est.drive.conectado, false);
   assert.equal(est.alerta.nivel, 'error');
 
   const admin = await (await api.get('/api/notificaciones')).json();
@@ -238,42 +154,7 @@ test('si Google revoca el permiso: la copia local sigue, se avisa a los admin (n
   const luis = await (await fetch(api.base + '/api/notificaciones', { headers: { Cookie: cookie } })).json();
   assert.ok(!luis.notifs.some(n => n.tipo === 'backup'), 'un empleado NO ve avisos de copias');
 
-  // Reconectar con un permiso nuevo
-  fake.revocado = false;
-  const c = await api.post('/api/backups/drive/conectar', {}); assert.equal(c.status, 200);
-  await esperar(1100);
-  const s = await (await api.get('/api/backups/drive/sondear')).json();
-  assert.equal(s.estado, 'conectado');
-  assert.equal((await api.post('/api/backups/auto/ejecutar', {})).data.drive.estado, 'subido');
-});
-
-test('desconectar Drive borra la conexión y las copias vuelven a ser solo locales', async () => {
-  assert.equal((await api.post('/api/backups/drive/desconectar', {})).status, 200);
-  assert.equal(fs.existsSync(path.join(S.data, 'backup-drive.json')), false);
-  const est = await (await api.get('/api/backups/estado')).json();
-  assert.equal(est.drive.conectado, false);
-  const n0 = fake.subidas.length;
-  const r = await api.post('/api/backups/auto/ejecutar', {});
-  assert.equal(r.data.ok, true);
-  assert.equal(fake.subidas.length, n0, 'no se sube nada si no está conectado');
-});
-
-test('SIN clave de cifrado configurada: NUNCA se sube nada a Drive', async () => {
-  // Segundo servidor igual al anterior pero sin BACKUP_ENCRYPTION_KEY y ya "conectado"
-  const dir2 = mk('s2-data'); const bk2 = mk('s2-bk');
-  fs.writeFileSync(path.join(dir2, 'backup-drive.json'), JSON.stringify({ refresh_token: 'RT1', email: 'x@y.z', conectado: new Date().toISOString() }));
-  const salvar = { ...process.env };
-  Object.assign(process.env, { AXSOFT_DATA_DIR: dir2, BACKUPS_DIR: bk2 }); delete process.env.BACKUP_ENCRYPTION_KEY;
-  const srv2 = await iniciarServidor();
-  try {
-    const n0 = fake.subidas.length, antes = fake.files.length;
-    const r = await srv2.api.post('/api/backups/auto/ejecutar', {});
-    assert.equal(r.data.localOk, true);
-    assert.equal(r.data.drive.estado, 'error');
-    assert.match(r.data.drive.error, /BACKUP_ENCRYPTION_KEY/);
-    assert.equal(fake.subidas.length, n0, 'no se subió nada');
-    assert.equal(fake.files.length, antes);
-  } finally { await srv2.cerrar(); Object.assign(process.env, salvar); }
+  fs.writeFileSync(f, JSON.stringify(previo));   // se deja el estado como estaba
 });
 
 test('la copia manual de siempre sigue funcionando y las copias aparecen en la lista con su nombre', async () => {
@@ -283,14 +164,6 @@ test('la copia manual de siempre sigue funcionando y las copias aparecen en la l
   const lista = await (await api.get('/api/backups')).json();
   assert.ok(lista.some(b => b.filename.startsWith('manual_')));
   assert.ok(lista.some(b => b.filename.startsWith('auto_')));
-});
-
-test('las herramientas de restauración y de clave existen y no dependen del sistema', () => {
-  const r = path.join(__dirname, '..', 'tools');
-  const rest = fs.readFileSync(path.join(r, 'restaurar-backup.js'), 'utf8');
-  assert.match(rest, /backup_crypto/);
-  assert.doesNotMatch(rest, /services\/(backup_auto|backup\.service)|require\('\.\.\/src\/db/);
-  assert.match(fs.readFileSync(path.join(r, 'clave-backup.js'), 'utf8'), /derivarClave/);
 });
 
 test('dos copias pedidas en el mismo segundo (doble clic) NO fallan: cada una queda con su nombre', async () => {

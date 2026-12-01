@@ -48,6 +48,9 @@ router.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOS
 // ── Products ──────────────────────────────────────────────────
 router.get('/products',              productsCtrl.list);
 router.post('/products',             productsCtrl.create);
+// Asignar IVA masivo (una sola operación en el servidor; todo o nada)
+router.post('/products/bulk-iva',    productsCtrl.bulkIva);
+router.post('/products/bulk-modo-precio', productsCtrl.bulkModoPrecio);
 // GET /api/products/next-sku — devuelve el próximo SKU corto automático
 router.get('/products/next-sku', (req, res) => {
   try {

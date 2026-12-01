@@ -33,6 +33,10 @@ try {
 // ── Views ─────────────────────────────────────────────────────
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+// Las plantillas (.ejs) se compilan una vez y se reutilizan, en vez de recompilarse en cada visita.
+// Express solo lo hace solo con NODE_ENV=production; acá se activa siempre. Para desarrollar editando
+// .ejs sin reiniciar, arrancar con VIEW_CACHE=off (nodemon ya reinicia solo al guardar un .ejs).
+if (process.env.VIEW_CACHE !== 'off') app.set('view cache', true);
 
 // ── Service Worker (modo sin internet) ────────────────────────
 // Va ANTES del static para que el navegador siempre revise si hay versión nueva.
@@ -60,10 +64,16 @@ const session = require('express-session');
 // ── Milisegundos hasta medianoche hora Argentina ──────────────
 // La sesión vence a las 00:00, así cubre cualquier horario de negocio
 // y el "día" siempre reinicia junto con el cambio de fecha.
+// (El formateador se crea una sola vez: crearlo en cada pedido era lo más caro de esta función.
+//  Da exactamente el mismo texto que toLocaleString('en-US', { timeZone }).)
+const _fmtArg = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
 function msHastaMedianoche() {
   const ahora = new Date();
   // Fecha actual en Buenos Aires
-  const ahoraArg = new Date(ahora.toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires' }));
+  const ahoraArg = new Date(_fmtArg.format(ahora));
   // Medianoche de mañana en Buenos Aires
   const maniana = new Date(ahoraArg);
   maniana.setDate(maniana.getDate() + 1);
@@ -82,31 +92,63 @@ function makeSqliteStore(session) {
     sess TEXT NOT NULL,
     expired INTEGER NOT NULL
   )`);
+  // Sentencias preparadas una sola vez (antes se preparaban en cada pedido)
+  const stGet = db.prepare('SELECT sess, expired FROM sessions WHERE sid=?');
+  const stSet = db.prepare('INSERT OR REPLACE INTO sessions (sid, sess, expired) VALUES (?,?,?)');
+  const stDel = db.prepare('DELETE FROM sessions WHERE sid=?');
+  const stLimpiar = db.prepare('DELETE FROM sessions WHERE expired<?');
+
+  // Lo último que quedó guardado de cada sesión (contenido sin la cookie + vencimiento).
+  // express-session "toca" la sesión en CADA pedido para renovar su vencimiento. Acá el
+  // vencimiento siempre es la próxima medianoche, así que casi siempre no cambia nada y
+  // escribir en el disco era trabajo (y espera) para nada. Si el contenido o el vencimiento
+  // cambian, se guarda igual que siempre.
+  const _guardadas = new Map();
+  const contenido = (sess) => { const { cookie, ...resto } = sess; return JSON.stringify(resto); };
+  const VENCIMIENTO_TOLERANCIA = 5 * 60 * 1000;
+
   class SqliteStore extends Store {
     get(sid, cb) {
       try {
-        const row = db.prepare('SELECT sess, expired FROM sessions WHERE sid=?').get(sid);
+        const row = stGet.get(sid);
         if (!row) return cb(null, null);
         if (Date.now() > row.expired) { this.destroy(sid, ()=>{}); return cb(null, null); }
-        cb(null, JSON.parse(row.sess));
+        const sess = JSON.parse(row.sess);
+        _guardadas.set(sid, { c: contenido(sess), exp: row.expired });
+        cb(null, sess);
       } catch(e) { cb(e); }
     }
     set(sid, sess, cb) {
       try {
         const maxAge = (sess.cookie && sess.cookie.maxAge) ? sess.cookie.maxAge : msHastaMedianoche();
         const expired = Date.now() + maxAge;
-        db.prepare('INSERT OR REPLACE INTO sessions (sid, sess, expired) VALUES (?,?,?)').run(sid, JSON.stringify(sess), expired);
+        stSet.run(sid, JSON.stringify(sess), expired);
+        _guardadas.set(sid, { c: contenido(sess), exp: expired });
         cb && cb(null);
       } catch(e) { cb && cb(e); }
     }
     destroy(sid, cb) {
-      try { db.prepare('DELETE FROM sessions WHERE sid=?').run(sid); cb && cb(null); }
+      try { _guardadas.delete(sid); stDel.run(sid); cb && cb(null); }
       catch(e) { cb && cb(e); }
     }
-    touch(sid, sess, cb) { this.set(sid, sess, cb); }
+    touch(sid, sess, cb) {
+      try {
+        const g = _guardadas.get(sid);
+        if (g) {
+          const maxAge = (sess.cookie && sess.cookie.maxAge) ? sess.cookie.maxAge : msHastaMedianoche();
+          const expired = Date.now() + maxAge;
+          if (g.c === contenido(sess) && g.exp > Date.now() + 60000 && Math.abs(g.exp - expired) < VENCIMIENTO_TOLERANCIA) {
+            return cb && cb(null);               // nada cambió: no se escribe
+          }
+        }
+      } catch(e) { /* ante cualquier duda, se guarda como siempre */ }
+      this.set(sid, sess, cb);
+    }
   }
   setInterval(() => {
-    try { db.prepare('DELETE FROM sessions WHERE expired<?').run(Date.now()); } catch(e) {}
+    try { stLimpiar.run(Date.now()); } catch(e) {}
+    const ahora = Date.now();
+    for (const [sid, g] of _guardadas) if (g.exp < ahora) _guardadas.delete(sid);
   }, 1000 * 60 * 15);
   return new SqliteStore();
 }
@@ -341,6 +383,13 @@ try {
   console.log('✅  Vencimientos routes OK');
 } catch(e) { console.log('⚠️   vencimientos no disponible:', e.message); }
 
+// Merma / Consumo propio (salidas de stock que no son ventas)
+try {
+  require('./services/mermas.service').ensureSchema();
+  app.use('/mermas', require('./routes/mermas.routes'));
+  console.log('✅  Mermas routes OK');
+} catch(e) { console.log('⚠️   mermas no disponible:', e.message); }
+
 // Gastos
 try {
   const gastosRoutes = require('./routes/gastos.routes');
@@ -451,6 +500,13 @@ process.on('uncaughtException', (err) => {
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
   console.log(`\n🚀  ComercialOS en http://localhost:${PORT}\n`);
+  // Estadísticas de la base de datos para que las consultas elijan bien su camino:
+  // una vez poco después de arrancar (con todas las tablas ya creadas) y luego cada 6 horas.
+  try {
+    const { optimizar } = require('./db');
+    setTimeout(optimizar, 3000).unref();
+    setInterval(optimizar, 6 * 60 * 60 * 1000).unref();
+  } catch (e) { /* si falla, el sistema anda igual */ }
   // Copias de seguridad automáticas (las pruebas automáticas usan DB_PATH y no las activan)
   if (!process.env.DB_PATH || process.env.AXSOFT_SCHEDULER === '1') {
     try { require('./services/backup_auto.service').iniciarPlanificador(); }
