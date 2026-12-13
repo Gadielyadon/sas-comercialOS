@@ -64,6 +64,21 @@
   .btn-logo-remove { font-size: 13.5px; font-weight: 600; color: #ef4444; background: rgba(239,68,68,.08); border: none; border-radius: 6px; padding: 5px 12px; cursor: pointer; transition: background .15s; }
   .btn-logo-remove:hover { background: rgba(239,68,68,.16); }
   #logoFileInput { display: none; }
+  .lf-wrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .lf-prev { position: relative; width: 340px; max-width: 100%; aspect-ratio: 16/10; border-radius: 14px; overflow: hidden; cursor: pointer; border: 2px dashed var(--border-color); background: var(--bg-surface-2); }
+  .lf-prev.drag-over { border-color: var(--color-primary); }
+  .lf-prev.con-foto { border-style: solid; border-color: rgba(27,79,216,.3); }
+  .lf-prev img { position: absolute; inset: 0; width: 58%; height: 100%; object-fit: cover; display: none; }
+  .lf-prev.con-foto img { display: block; }
+  .lf-vacio { position: absolute; inset: 0 42% 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 4px; padding: 10px; font-size: 13.5px; font-weight: 700; color: var(--text-secondary); }
+  .lf-vacio i { font-size: 26px; opacity: .6; }
+  .lf-vacio span { font-size: 11.5px; font-weight: 500; opacity: .75; }
+  .lf-prev.con-foto .lf-vacio { display: none; }
+  .lf-fake { position: absolute; top: 0; right: 0; bottom: 0; width: 42%; background: linear-gradient(160deg,#1B4FD8,#0F6E56); display: flex; align-items: center; justify-content: center; }
+  .lf-fake-card { width: 70%; height: 58%; background: #fff; border-radius: 8px; box-shadow: 0 6px 16px rgba(0,0,0,.2); }
+  .lf-lado { flex: 1; min-width: 240px; }
+  .lf-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .lf-ayuda { font-size: 13px; color: var(--text-secondary); margin-top: 10px; line-height: 1.45; }
 
   .formato-options { display: flex; gap: 10px; }
   .formato-card { flex: 1; border: 2px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 12px; cursor: pointer; transition: all .18s; text-align: center; background: var(--bg-surface-2); position: relative; }
@@ -203,6 +218,7 @@
       <div class="aj-quicknav">
         <a href="#sec-empresa"><i class="bi bi-building"></i> Empresa</a>
         <a href="#sec-logo"><i class="bi bi-image"></i> Logo</a>
+        <a href="#sec-ingreso"><i class="bi bi-door-open"></i> Pantalla de ingreso</a>
         <a href="#sec-ticket"><i class="bi bi-receipt"></i> Ticket</a>
         <a href="#sec-usuarios"><i class="bi bi-people"></i> Usuarios</a>
         <a href="#sec-pagos"><i class="bi bi-credit-card"></i> Pagos</a>
@@ -319,6 +335,50 @@
             </div>
           </div>
           <input type="file" id="logoFileInput" accept="image/png,image/jpeg,image/svg+xml,image/webp" onchange="handleLogoFile(this.files[0])">
+        </div>
+      </div>
+
+      <!-- ══ PANTALLA DE INGRESO ══ -->
+      <div class="aj-section" id="sec-ingreso">
+        <div class="aj-section-header">
+          <div class="aj-section-icon blue"><i class="bi bi-door-open"></i></div>
+          <div>
+            <div class="aj-section-title">Pantalla de ingreso</div>
+            <div class="aj-section-desc">Una foto de tu local se ve grande al lado del ingreso. Mejor horizontal y con buena luz.</div>
+          </div>
+        </div>
+        <div class="aj-section-body">
+          <div class="lf-wrap">
+            <div class="lf-prev" id="lfPrev" onclick="document.getElementById('lfFile').click()"
+              ondragover="event.preventDefault();this.classList.add('drag-over')"
+              ondragleave="this.classList.remove('drag-over')"
+              ondrop="event.preventDefault();this.classList.remove('drag-over');lfArchivo(event.dataTransfer.files[0])">
+              <img id="lfImg" alt="Foto del local">
+              <div class="lf-vacio" id="lfVacio"><i class="bi bi-camera"></i><div>Subí una foto del local</div><span>JPG o PNG · se achica sola para que cargue rápido</span></div>
+              <div class="lf-fake"><div class="lf-fake-card"></div></div>
+            </div>
+            <div class="lf-lado">
+              <div class="lf-btns">
+                <button type="button" class="btn-logo-change" onclick="document.getElementById('lfFile').click()"><i class="bi bi-upload"></i> <span id="lfBtnTxt">Elegir foto</span></button>
+                <button type="button" class="btn-logo-remove" id="lfQuitar" style="display:none" onclick="lfQuitar()"><i class="bi bi-trash3"></i> Quitar</button>
+              </div>
+              <div class="aj-field" style="margin-top:14px;">
+                <label for="aj_login_modo">Cómo mostrar la foto</label>
+                <select id="aj_login_modo">
+                  <option value="auto">Automático (recomendado)</option>
+                  <option value="llenar">Llenar todo el espacio (ideal para fotos del local)</option>
+                  <option value="entera">Mostrarla entera (ideal para logos o imágenes cuadradas)</option>
+                </select>
+              </div>
+              <div class="aj-field" style="margin-top:14px;">
+                <label for="aj_login_sub">Frase debajo del nombre <span style="font-weight:400;opacity:.6;">(opcional)</span></label>
+                <input type="text" id="aj_login_sub" maxlength="70" placeholder="Ej: Pinturería · Herramientas · Sanitarios">
+              </div>
+              <div class="lf-ayuda">Si no ponés foto, se ve el nombre y el logo sobre los colores del sistema.</div>
+              <div class="lf-ayuda">Acordate de tocar <b>Guardar</b> abajo.</div>
+            </div>
+          </div>
+          <input type="file" id="lfFile" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="lfArchivo(this.files[0]);this.value=''">
         </div>
       </div>
 
@@ -1168,6 +1228,7 @@ async function cargarConfig() {
   document.getElementById('balanza-panel-directa').style.display = conexionGuardada === 'directa' ? '' : 'none';
 
   if (_config.empresa_logo) mostrarLogoPreview(_config.empresa_logo);
+  lfCargar();
   actualizarPreview();
   syncFacturacionUI();
   document.getElementById('pv-fecha').textContent = new Date().toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'});
@@ -1245,6 +1306,43 @@ async function probarConexionBalanza() {
     resultado.textContent = '❌ No se pudo leer la balanza — revisá el puerto, el cable y que el agente esté corriendo.';
     resultado.style.color = '#ef4444';
   }
+}
+
+
+// ── Foto de la pantalla de ingreso ─────────────────────────────
+let _loginFoto = null;   // null = sin cambios · '' = quitar · data:image… = nueva
+function lfMostrar(src) {
+  const prev = document.getElementById('lfPrev'), img = document.getElementById('lfImg');
+  if (!prev) return;
+  if (src) { img.src = src; prev.classList.add('con-foto'); } else { img.removeAttribute('src'); prev.classList.remove('con-foto'); }
+  document.getElementById('lfQuitar').style.display = src ? '' : 'none';
+  document.getElementById('lfBtnTxt').textContent = src ? 'Cambiar foto' : 'Elegir foto';
+}
+function lfCargar() {
+  const sub = document.getElementById('aj_login_sub');
+  if (sub) sub.value = _config.login_subtitulo || '';
+  const md = document.getElementById('aj_login_modo'); if (md) md.value = _config.login_foto_modo || 'auto';
+  lfMostrar(_config.login_foto_tiene ? '/img/login-foto?t=' + Date.now() : '');
+}
+function lfQuitar() { _loginFoto = ''; lfMostrar(''); }
+function lfArchivo(file) {
+  if (!file || !/^image\//.test(file.type)) return;
+  if (file.size > 25 * 1024 * 1024) { showToast('La foto es demasiado grande', false); return; }
+  const url = URL.createObjectURL(file);
+  const im = new Image();
+  im.onload = () => {
+    // Se achica a 1920 px de ancho como máximo y se guarda en JPG: se ve nítida y carga rápido
+    const MAX = 1920, k = Math.min(1, MAX / Math.max(im.width, im.height * 1.6));
+    const c = document.createElement('canvas');
+    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    let q = 0.86, data = c.toDataURL('image/jpeg', q);
+    while (data.length > 1400000 && q > 0.5) { q -= 0.08; data = c.toDataURL('image/jpeg', q); }
+    URL.revokeObjectURL(url);
+    _loginFoto = data; lfMostrar(data);
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); showToast('No se pudo leer esa imagen', false); };
+  im.src = url;
 }
 
 function handleLogoFile(file) {
@@ -1335,6 +1433,9 @@ async function guardarAjustes() {
   };
 
   if (_logoBase64 !== null) body.empresa_logo = _logoBase64;
+  if (_loginFoto !== null) body.login_foto = _loginFoto;
+  const _lsub = document.getElementById('aj_login_sub'); if (_lsub) body.login_subtitulo = _lsub.value.trim();
+  const _lmodo = document.getElementById('aj_login_modo'); if (_lmodo) body.login_foto_modo = _lmodo.value;
 
   const r = await fetch('/api/config', {
     method: 'PUT',
@@ -1346,6 +1447,7 @@ async function guardarAjustes() {
 
   _config = await r.json();
   _logoBase64 = null;
+  _loginFoto = null;
   syncFacturacionUI();
   showToast('¡Configuración guardada correctamente!', true);
 }

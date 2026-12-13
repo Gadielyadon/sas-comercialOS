@@ -8,14 +8,23 @@ const limite = require('../middlewares/limite');
 
 function datosLogin() {
   const { get: dbGet } = require('../db');
-  let empresa_logo = '', empresa_nombre = 'ComercialOS';
+  let empresa_logo = '', empresa_nombre = 'ComercialOS', login_foto_url = '', login_subtitulo = '', version = '', login_foto_modo = 'auto';
   try {
-    const cfgLogo   = dbGet('SELECT value FROM config WHERE key=?', ['empresa_logo']);
-    const cfgNombre = dbGet('SELECT value FROM config WHERE key=?', ['empresa_nombre']);
-    if (cfgLogo   && cfgLogo.value)   empresa_logo   = cfgLogo.value;
-    if (cfgNombre && cfgNombre.value) empresa_nombre = cfgNombre.value;
+    const val = k => { const r = dbGet('SELECT value FROM config WHERE key=?', [k]); return r && r.value ? String(r.value) : ''; };
+    empresa_logo   = val('empresa_logo');
+    empresa_nombre = val('empresa_nombre') || 'ComercialOS';
+    login_subtitulo = val('login_subtitulo');
+    login_foto_modo = ['llenar', 'entera'].includes(val('login_foto_modo')) ? val('login_foto_modo') : 'auto';
+    const foto = val('login_foto');
+    if (foto.startsWith('data:image/')) {
+      login_foto_url = '/img/login-foto?v=' + require('crypto').createHash('sha1').update(foto).digest('hex').slice(0, 12);
+    }
   } catch (e) {}
-  return { empresa_logo, empresa_nombre };
+  try {
+    const cl = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../../changelog.json'), 'utf8'));
+    version = (cl.novedades && cl.novedades[0] && cl.novedades[0].version) || '';
+  } catch (e) {}
+  return { empresa_logo, empresa_nombre, login_foto_url, login_subtitulo, version, login_foto_modo };
 }
 function auditar(tipo, usuario, detalle, extra = {}) {
   try { require('../services/auditoria.service').registrar({ tipo, usuario, detalle, entidad: 'sesion', ...extra }); } catch (_) {}
@@ -26,23 +35,7 @@ function auditar(tipo, usuario, detalle, extra = {}) {
 ──────────────────────────────────────── */
 router.get('/login', (req, res) => {
   if (req.session?.user) return res.redirect('/dashboard');
-  // Leer logo y nombre de empresa desde la config
-  const { get: dbGet } = require('../db');
-  let empresa_logo   = '';
-  let empresa_nombre = 'ComercialOS';
-  try {
-    const cfgLogo   = dbGet('SELECT value FROM config WHERE key=?', ['empresa_logo']);
-    const cfgNombre = dbGet('SELECT value FROM config WHERE key=?', ['empresa_nombre']);
-    if (cfgLogo   && cfgLogo.value)   empresa_logo   = cfgLogo.value;
-    if (cfgNombre && cfgNombre.value) empresa_nombre = cfgNombre.value;
-  } catch(e) {}
-  res.render('pages/login', {
-    title: 'Iniciar sesión',
-    error: null,
-    username: '',
-    empresa_logo,
-    empresa_nombre
-  });
+  res.render('pages/login', { title: 'Iniciar sesión', error: null, username: '', ...datosLogin() });
 });
 
 router.post('/login', (req, res) => {

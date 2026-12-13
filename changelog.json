@@ -1,6 +1,13 @@
 {
   "novedades": [
     {
+      "id": "v3-9-1-ingreso",
+      "version": "3.9.1",
+      "fecha": "2026-12-13",
+      "titulo": "Nueva pantalla de ingreso con la foto de tu local",
+      "detalle": "La pantalla para entrar al sistema ahora muestra, a la izquierda y en grande, una foto de tu comercio con tu logo y tu nombre, y a la derecha el ingreso con los colores de AxSoft. La foto se sube en Configuración → Pantalla de ingreso (se achica sola para que cargue rápido) y podés poner una frase debajo del nombre. También suma saludo según la hora, recordar tu usuario en el equipo y aviso de mayúsculas activadas al escribir la contraseña. En el celular la foto queda arriba como portada. Si subís un logo o una imagen cuadrada, se muestra entera y centrada sobre un fondo desenfocado; las fotos apaisadas llenan todo el espacio (también se puede elegir a mano en Configuración)."
+    },
+    {
       "id": "v3-9-pos-menu",
       "version": "3.9",
       "fecha": "2026-12-12",

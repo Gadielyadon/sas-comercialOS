@@ -195,7 +195,7 @@ app.use((req, res, next) => {
   const openPaths = ['/login', '/logout'];
   // La vidriera digital (catálogo público) y su panel oculto de activación
   // no requieren sesión — son para clientes finales y para vos por URL secreta.
-  if (openPaths.includes(req.path) || req.path === '/vidriera' || req.path.startsWith('/admin/vidriera') || req.path.startsWith('/admin/sistema') || req.path.startsWith('/img/p/')) {
+  if (openPaths.includes(req.path) || req.path === '/vidriera' || req.path.startsWith('/admin/vidriera') || req.path.startsWith('/admin/sistema') || req.path.startsWith('/img/p/') || req.path === '/img/login-foto') {
     return next();
   }
 
@@ -401,6 +401,19 @@ app.get('/img/logo', (req, res) => {
     const m = r && typeof r.value === 'string' && /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(r.value);
     if (!m) return res.status(404).end();
     res.set('Cache-Control', req.query.v ? 'private, max-age=31536000, immutable' : 'private, max-age=300');
+    res.type(m[1]).send(Buffer.from(m[2], 'base64'));
+  } catch (e) { res.status(500).end(); }
+});
+
+// Foto del local para la pantalla de ingreso (Ajustes → Pantalla de ingreso). Es pública:
+// se ve antes de iniciar sesión.
+app.get('/img/login-foto', (req, res) => {
+  try {
+    const { get } = require('./db');
+    const r = get(`SELECT value FROM config WHERE key=?`, ['login_foto']);
+    const m = r && typeof r.value === 'string' && /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i.exec(r.value);
+    if (!m) return res.status(404).end();
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
     res.type(m[1]).send(Buffer.from(m[2], 'base64'));
   } catch (e) { res.status(500).end(); }
 });
