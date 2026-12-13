@@ -323,7 +323,94 @@ function getEstadisticasCliente(clienteId) {
   return { ...row, top_producto: topProducto || null };
 }
 
+// ─────────────────────────────────────────────────────────────
+// ESTADO DE CUENTA para mandarle al cliente: todas sus compras
+// (pagadas y fiadas) con el estado de cada una, y los pagos.
+// Lo que se debe se imputa a los cargos MÁS NUEVOS hasta completar
+// el saldo (= los pagos cancelan primero las deudas más viejas),
+// igual que en el resumen de cobranzas.
+// ─────────────────────────────────────────────────────────────
+function estadoDeCuenta(clienteId, { desde = null, hasta = null } = {}) {
+  const cliente = findById(clienteId);
+  if (!cliente) throw new Error('Cliente no encontrado');
+  const id = Number(clienteId);
+  const okFecha = f => /^\d{4}-\d{2}-\d{2}$/.test(String(f || ''));
+  desde = okFecha(desde) ? desde : null;
+  hasta = okFecha(hasta) ? hasta : null;
+  const enRango = s => { const d = String(s || '').slice(0, 10); return (!desde || d >= desde) && (!hasta || d <= hasta); };
+  const r2 = n => Math.round(Number(n || 0) * 100) / 100;
+
+  // Libro de la deuda: cuenta_corriente (ventas fiadas, cargos manuales y pagos).
+  // Bases viejas sin ese libro: se usa clientes_movimientos, sin los "cargos" informativos
+  // que dejan las ventas pagadas.
+  let libro = [];
+  try { libro = all(`SELECT id, tipo, monto, descripcion, sale_id, created_at, metodo FROM cuenta_corriente WHERE cliente_id = ? ORDER BY id ASC`, [id]); } catch (e) {}
+  if (!libro.length) {
+    libro = all(`SELECT id, tipo, monto, descripcion, sale_id, created_at, metodo FROM clientes_movimientos WHERE cliente_id = ? ORDER BY id ASC`, [id])
+      .filter(m => m.tipo === 'pago' || !m.sale_id || /fiado/i.test(m.descripcion || ''));
+  }
+  const cargos = libro.filter(m => m.tipo === 'cargo');
+
+  // Imputación: el saldo actual se reparte entre los cargos más nuevos
+  let resto = Math.max(0, Number(cliente.saldo || 0));
+  const pendientePorCargo = {};
+  for (let i = cargos.length - 1; i >= 0; i--) {
+    const toma = Math.min(Number(cargos[i].monto || 0), resto);
+    pendientePorCargo[cargos[i].id] = toma;
+    resto -= toma;
+  }
+  const fiadoPorVenta = {}, pendientePorVenta = {};
+  cargos.forEach(c => {
+    if (!c.sale_id) return;
+    fiadoPorVenta[c.sale_id] = (fiadoPorVenta[c.sale_id] || 0) + Number(c.monto || 0);
+    pendientePorVenta[c.sale_id] = (pendientePorVenta[c.sale_id] || 0) + (pendientePorCargo[c.id] || 0);
+  });
+
+  const estadoDe = (total, fiado, pendiente) => {
+    if (!fiado || pendiente <= 0.005) return { estado: 'pagada', estado_txt: 'Pagada' };
+    if (pendiente >= total - 0.005) return { estado: 'pendiente', estado_txt: 'Pendiente' };
+    return { estado: 'parcial', estado_txt: 'Pago parcial' };
+  };
+
+  const ventas = all(`SELECT id, total, payment_method, created_at FROM sales
+                       WHERE cliente_id = ? AND COALESCE(status,'') <> 'anulada'
+                       ORDER BY created_at ASC, id ASC`, [id])
+    .filter(v => enRango(v.created_at))
+    .map(v => {
+      const fiado = r2(fiadoPorVenta[v.id] || 0), pendiente = r2(pendientePorVenta[v.id] || 0);
+      const items = all(`SELECT name, qty, price, subtotal FROM sale_items WHERE sale_id = ?`, [v.id]);
+      return { ...v, tipo: 'venta', numero: '#' + v.id, items, fiado, pendiente, ...estadoDe(Number(v.total || 0), fiado, pendiente) };
+    });
+
+  // Cargos manuales (deudas cargadas a mano, sin venta)
+  const manuales = cargos.filter(c => !c.sale_id && enRango(c.created_at)).map(c => {
+    const pendiente = r2(pendientePorCargo[c.id] || 0);
+    return { id: null, tipo: 'cargo', numero: '—', created_at: c.created_at, total: Number(c.monto || 0),
+             payment_method: 'Cuenta corriente', items: [{ name: c.descripcion || 'Cargo', qty: 1 }],
+             fiado: Number(c.monto || 0), pendiente, ...estadoDe(Number(c.monto || 0), Number(c.monto || 0), pendiente) };
+  });
+
+  const filas = [...ventas, ...manuales].sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+
+  const pagos = libro.filter(m => m.tipo === 'pago' && enRango(m.created_at))
+    .map(p => ({ ...p, metodo: String(p.metodo || '').toLowerCase() === 'anulacion' ? 'Anulación de deuda' : (p.metodo || '') }));
+
+  return {
+    cliente, desde, hasta,
+    ventas: filas,
+    pagos,
+    resumen: {
+      cant_ventas: ventas.length,
+      total_comprado: r2(filas.reduce((s, v) => s + Number(v.total || 0), 0)),
+      total_pagos: r2(pagos.reduce((s, p) => s + Number(p.monto || 0), 0)),
+      pendientes: filas.filter(v => v.estado !== 'pagada').length,
+      saldo: r2(cliente.saldo || 0),
+    },
+  };
+}
+
 module.exports = {
+  estadoDeCuenta,
   getResumenCobranza,
   initClientesSchema, list, search, findById,
   create, update, remove,

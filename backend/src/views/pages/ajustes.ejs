@@ -163,20 +163,35 @@
   #modalUsuario .sale-modal::-webkit-scrollbar-track { background: transparent; }
   #modalUsuario .sale-modal::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 4px; }
 
-  /* Permisos grid — 5 columnas para ocupar menos altura */
-  #permisosGrid {
-    display: grid !important;
-    grid-template-columns: repeat(5, 1fr) !important;
-    gap: 6px !important;
-  }
-  #permisosGrid label {
-    padding: 8px 4px !important;
-    font-size: 11.5px !important;
-    gap: 4px !important;
-  }
-  #permisosGrid label i {
-    font-size: 18px !important;
-  }
+  /* ── Formulario de usuario (agrupado por pasos) ── */
+  .uf-step { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:800; color:var(--text-primary); margin:18px 0 10px; }
+  .uf > .uf-step:first-child { margin-top:2px; }
+  .uf-n { width:22px; height:22px; border-radius:50%; background:var(--color-primary); color:#fff; font-size:12px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .uf-grid2 { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+  .uf-l { display:block; font-size:12.5px; font-weight:700; color:var(--text-secondary); margin-bottom:5px; }
+  .uf-opc { font-weight:500; color:var(--text-muted); }
+  .uf-in { width:100%; padding:9px 12px; border-radius:var(--radius-sm); border:1px solid var(--border-color); background:var(--bg-surface-2); color:var(--text-primary); font-size:15px; outline:none; font-family:var(--font-body); }
+  .uf-in:focus { border-color:var(--color-primary); }
+  .uf-mono { font-family:var(--font-mono); }
+  .uf-help { font-size:12.5px; color:var(--text-muted); margin-top:4px; display:block; }
+  .uf-rol { display:flex; align-items:center; gap:10px; padding:11px 13px; border:1.5px solid var(--border-color); border-radius:10px; cursor:pointer; }
+  .uf-rol i { font-size:20px; color:var(--text-secondary); }
+  .uf-rol b { display:block; font-size:14.5px; color:var(--text-primary); }
+  .uf-rol small { display:block; font-size:12.5px; color:var(--text-secondary); }
+  .uf-nota { margin-top:12px; padding:10px 12px; border-radius:10px; background:rgba(27,79,216,.06); color:var(--text-secondary); font-size:13px; }
+  .uf-presets { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; }
+  .uf-presets button { padding:5px 11px; border:1px solid var(--border-color); border-radius:20px; background:transparent; color:var(--text-primary); font-size:12.5px; font-weight:700; cursor:pointer; font-family:var(--font-body); }
+  .uf-presets button:hover { border-color:var(--color-primary); color:var(--color-primary); }
+  .uf-grupos { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px 16px; }
+  .uf-gt { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; color:var(--text-muted); margin-bottom:4px; }
+  .uf-chk { display:flex; align-items:flex-start; gap:9px; padding:6px 8px; border-radius:8px; border:1px solid transparent; cursor:pointer; font-size:14px; color:var(--text-primary); user-select:none; }
+  .uf-chk:hover { background:var(--bg-hover); }
+  .uf-chk input { width:17px; height:17px; margin-top:2px; flex-shrink:0; accent-color:var(--color-primary); cursor:pointer; }
+  .uf-chk small { display:block; font-size:12px; color:var(--text-muted); }
+  .uf-chk.on { background:rgba(27,79,216,.06); border-color:rgba(27,79,216,.2); }
+  .uf-acc input { accent-color:#dc2626; }
+  .uf-acc.on { background:rgba(239,68,68,.06); border-color:rgba(239,68,68,.25); }
+  @media (max-width: 560px) { .uf-grid2, .uf-grupos { grid-template-columns:minmax(0,1fr); } }
 </style>
 
 <div class="app-wrapper">
@@ -832,126 +847,140 @@
       <button onclick="cerrarModalUsuario()" style="background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size: 23px;padding:4px;flex-shrink:0;"><i class="bi bi-x-lg"></i></button>
     </div>
 
-    <div style="display:flex;flex-direction:column;gap:14px;">
-      <div id="u_username_wrap">
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:5px;">Nombre de usuario</label>
-        <input type="text" id="u_username" placeholder="ej: cajero1" autocomplete="off" style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-family:var(--font-mono);font-size: 15px;outline:none;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'">
-      </div>
-      <div>
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:5px;">Nombre visible</label>
-        <input type="text" id="u_nombre" placeholder="ej: Juan Pérez" style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15.5px;outline:none;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'">
-      </div>
-      <div>
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:5px;">Rol</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-          <label id="u_role_admin_lbl" onclick="setRol('admin')" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1.5px solid var(--border-color);border-radius:10px;cursor:pointer;">
-            <input type="radio" name="u_role" value="admin" id="u_role_admin" style="display:none">
-            <div style="width:34px;height:34px;border-radius:8px;background:rgba(27,79,216,.10);display:flex;align-items:center;justify-content:center;color:var(--color-primary);font-size: 18px;flex-shrink:0;"><i class="bi bi-shield-check"></i></div>
-            <div><div style="font-size: 15px;font-weight:700;">Admin</div><div style="font-size: 12.5px;color:var(--text-secondary);">Acceso completo</div></div>
-          </label>
-          <label id="u_role_empleado_lbl" onclick="setRol('empleado')" style="display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border:1.5px solid var(--border-color);border-radius:10px;cursor:pointer;">
-            <input type="radio" name="u_role" value="empleado" id="u_role_empleado" style="display:none">
-            <div style="width:34px;height:34px;border-radius:8px;background:rgba(100,116,139,.08);display:flex;align-items:center;justify-content:center;color:#64748b;font-size: 18px;flex-shrink:0;"><i class="bi bi-person-workspace"></i></div>
-            <div><div style="font-size: 15px;font-weight:700;">Empleado</div><div style="font-size: 12.5px;color:var(--text-secondary);">Ventas y caja</div></div>
-          </label>
+    <div class="uf">
+      <!-- 1 · Datos para entrar -->
+      <div class="uf-step"><span class="uf-n">1</span> Datos para entrar</div>
+      <div class="uf-grid2">
+        <div>
+          <label class="uf-l" for="u_nombre">Nombre y apellido</label>
+          <input type="text" id="u_nombre" class="uf-in" placeholder="Juan Pérez" autocomplete="off" oninput="sugerirUsuario()">
+        </div>
+        <div id="u_username_wrap">
+          <label class="uf-l" for="u_username">Usuario para entrar</label>
+          <input type="text" id="u_username" class="uf-in uf-mono" placeholder="juan" autocomplete="off" autocapitalize="none" spellcheck="false"
+                 oninput="this.dataset.tocado='1'; this.value=this.value.toLowerCase().replace(/\s+/g,'')">
+        </div>
+        <div id="u_pass_wrap">
+          <label class="uf-l" id="u_pass_label" for="u_password">Contraseña</label>
+          <div style="position:relative;">
+            <input type="password" id="u_password" class="uf-in" placeholder="Mínimo 8 caracteres" autocomplete="new-password" style="padding-right:36px;">
+            <button type="button" onclick="toggleUPass()" aria-label="Mostrar contraseña" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size:17px;"><i class="bi bi-eye" id="uPassEye"></i></button>
+          </div>
+          <small id="u_pass_hint" class="uf-help" style="display:none;">Dejala vacía para no cambiarla</small>
+        </div>
+        <div>
+          <label class="uf-l" for="u_pin">PIN rápido <span class="uf-opc">(opcional)</span></label>
+          <input type="text" id="u_pin" class="uf-in uf-mono" inputmode="numeric" maxlength="6" placeholder="4 a 6 números" autocomplete="off">
         </div>
       </div>
+      <div id="u_pass_actual_wrap" style="display:none;margin-top:10px;">
+        <label class="uf-l" for="u_pass_actual">Tu contraseña actual (solo si cambiás la tuya)</label>
+        <input type="password" id="u_pass_actual" class="uf-in" autocomplete="current-password">
+      </div>
+      <div class="uf-help" style="margin-top:6px;">El usuario va sin espacios. El PIN sirve para cambiar de vendedor en el Punto de Venta sin cerrar sesión.</div>
 
-      <!-- ── SUCURSAL ── -->
-      <div id="u_sucursal_wrap">
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:6px;">
-          <i class="bi bi-shop" style="margin-right:4px;"></i>Sucursal
+      <!-- 2 · Tipo de acceso -->
+      <div class="uf-step"><span class="uf-n">2</span> Tipo de acceso</div>
+      <div class="uf-grid2">
+        <label id="u_role_admin_lbl" class="uf-rol" onclick="setRol('admin')">
+          <input type="radio" name="u_role" value="admin" id="u_role_admin" style="display:none">
+          <i class="bi bi-shield-check"></i>
+          <span><b>Administrador</b><small>Ve y configura todo</small></span>
         </label>
-        <select id="u_sucursal_id"
-          style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15px;outline:none;font-family:var(--font-body);"
-          onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'">
-          <option value="">Cargando...</option>
-        </select>
-        <div style="font-size: 12.5px;color:var(--text-muted);margin-top:4px;">El empleado solo verá los productos y ventas de esta sucursal.</div>
+        <label id="u_role_empleado_lbl" class="uf-rol" onclick="setRol('empleado')">
+          <input type="radio" name="u_role" value="empleado" id="u_role_empleado" style="display:none">
+          <i class="bi bi-person-workspace"></i>
+          <span><b>Empleado</b><small>Solo lo que marques abajo</small></span>
+        </label>
       </div>
 
-      <!-- ── PERMISOS — solo visible cuando rol = empleado ── -->
+      <!-- 3 · Sucursal -->
+      <div id="u_sucursal_wrap">
+        <div class="uf-step"><span class="uf-n">3</span> Sucursal</div>
+        <select id="u_sucursal_id" class="uf-in"><option value="">Cargando...</option></select>
+        <div class="uf-help">Ve los productos, el stock y las ventas de esta sucursal.</div>
+      </div>
+
+      <div id="u_admin_note" class="uf-nota" style="display:none;">
+        <i class="bi bi-info-circle"></i> El administrador entra a todas las secciones, incluidas Sucursales, AFIP, Auditoría, Catálogo y Ajustes.
+      </div>
+
+      <!-- 4 · Qué puede usar (solo empleados) -->
       <div id="u_permisos_wrap" style="display:none;">
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:8px;">Secciones visibles para este empleado</label>
+        <div class="uf-step"><span class="uf-n">4</span> Qué puede usar</div>
+        <div class="uf-presets">
+          <span class="uf-help" style="margin:0 4px 0 0;">Plantillas:</span>
+          <button type="button" onclick="aplicarPlantilla('cajero')">Cajero</button>
+          <button type="button" onclick="aplicarPlantilla('encargado')">Encargado</button>
+          <button type="button" onclick="aplicarPlantilla('repositor')">Repositor</button>
+          <% if (typeof esDistribucion !== 'undefined' && esDistribucion) { %>
+          <button type="button" onclick="aplicarPlantilla('preventista')">Vendedor de calle</button>
+          <button type="button" onclick="aplicarPlantilla('repartidor')">Repartidor</button>
+          <% } %>
+        </div>
         <%
-        const _secciones = [
-          {key:'dashboard',    label:'Dashboard',   icon:'bi-speedometer2'},
-          {key:'ventas',       label:'Pto. Venta',  icon:'bi-cart-check'},
-          {key:'historial',    label:'Historial',   icon:'bi-clock-history'},
-          {key:'reportes',     label:'Reportes',    icon:'bi-bar-chart-line'},
-          {key:'caja',         label:'Caja',        icon:'bi-cash-coin'},
-          {key:'clientes',     label:'Clientes',    icon:'bi-people'},
-          {key:'presupuestos', label:'Presupuestos',icon:'bi-file-earmark-text'},
-          {key:'inventario',   label:'Inventario',  icon:'bi-box-seam'},
-          {key:'stock',        label:'Stock',       icon:'bi-clipboard2-check'},
-          {key:'proveedores',  label:'Proveedores', icon:'bi-truck'},
-          {key:'gastos',       label:'Gastos',      icon:'bi-receipt'},
-          {key:'importar',     label:'Importar',    icon:'bi-file-earmark-arrow-up'},
+        const _grupos = [
+          { t: 'Ventas', items: [
+            {key:'ventas',       label:'Punto de venta'},
+            {key:'caja',         label:'Caja',               extra:'abrir, cerrar y retiros'},
+            {key:'historial',    label:'Historial de ventas'},
+            {key:'presupuestos', label:'Presupuestos',       extra:'y remitos'},
+          ]},
+          { t: 'Clientes y reportes', items: [
+            {key:'dashboard',    label:'Inicio (Dashboard)'},
+            {key:'clientes',     label:'Clientes',           extra:'y cuentas corrientes'},
+            {key:'reportes',     label:'Reportes'},
+          ]},
+          { t: 'Mercadería', items: [
+            {key:'inventario',   label:'Inventario',         extra:'productos, precios y etiquetas'},
+            {key:'stock',        label:'Stock',              extra:'vencimientos y mermas'},
+            {key:'pedidos',      label:'Pedidos de reposición'},
+            {key:'importar',     label:'Importar Excel'},
+          ]},
+          { t: 'Compras y gastos', items: [
+            {key:'proveedores',  label:'Proveedores'},
+            {key:'gastos',       label:'Gastos'},
+          ]},
         ];
+        if (typeof esDistribucion !== 'undefined' && esDistribucion) _grupos.push({ t: 'Distribución', items: [
+          {key:'distribucion', label:'Pedidos de clientes', extra:'mapa y hoja de ruta'},
+        ]});
         %>
-        <div id="permisosGrid">
-          <% _secciones.forEach(s => { %>
-          <label id="perm_lbl_<%= s.key %>"
-            onclick="togglePerm('<%= s.key %>')"
-            style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1.5px solid var(--border-color);border-radius:9px;cursor:pointer;transition:all .18s;font-size: 11.5px;font-weight:600;color:var(--text-secondary);text-align:center;user-select:none;">
-            <input type="checkbox" id="perm_<%= s.key %>" value="<%= s.key %>" style="display:none;">
-            <i class="bi <%= s.icon %>" style="font-size: 18px;"></i>
-            <%= s.label %>
-          </label>
+        <div class="uf-grupos" id="permisosGrid">
+          <% _grupos.forEach(g => { %>
+          <div class="uf-grupo">
+            <div class="uf-gt"><%= g.t %></div>
+            <% g.items.forEach(s => { %>
+            <label class="uf-chk" id="perm_lbl_<%= s.key %>">
+              <input type="checkbox" id="perm_<%= s.key %>" value="<%= s.key %>" onchange="aplicarEstiloPerm('<%= s.key %>', this.checked)">
+              <span><%= s.label %><% if (s.extra) { %> <small><%= s.extra %></small><% } %></span>
+            </label>
+            <% }) %>
+          </div>
           <% }) %>
         </div>
-        <div style="margin-top:8px;display:flex;gap:8px;">
-          <button type="button" onclick="setTodosPermisos(true)"
-            style="flex:1;padding:6px;border:1px solid var(--border-color);border-radius:6px;background:transparent;font-size: 12.5px;font-weight:600;color:var(--text-secondary);cursor:pointer;font-family:var(--font-body);">
-            ✓ Seleccionar todos
-          </button>
-          <button type="button" onclick="setTodosPermisos(false)"
-            style="flex:1;padding:6px;border:1px solid var(--border-color);border-radius:6px;background:transparent;font-size: 12.5px;font-weight:600;color:var(--text-secondary);cursor:pointer;font-family:var(--font-body);">
-            ✕ Quitar todos
-          </button>
+        <div class="uf-presets" style="margin-top:6px;">
+          <button type="button" onclick="setTodosPermisos(true)">Marcar todo</button>
+          <button type="button" onclick="setTodosPermisos(false)">Quitar todo</button>
         </div>
 
-        <!-- ── ACCIONES — apagadas por defecto, hay que habilitarlas a mano ── -->
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin:16px 0 6px;">Acciones sensibles</label>
-        <div style="font-size: 12px;color:var(--text-muted);margin-bottom:8px;">Estas empiezan APAGADAS para todo empleado nuevo — se habilitan una por una, a propósito.</div>
+        <div class="uf-gt" style="margin-top:14px;">Permisos especiales <span class="uf-opc">— empiezan apagados</span></div>
         <%
         const _acciones = [
-          {key:'anular_ventas',  label:'Anular ventas',        icon:'bi-x-octagon',      desc:'Puede anular ventas propias y ajenas (emite Nota de Crédito si ya estaban facturadas).'},
-          {key:'ver_costos',     label:'Ver costos y márgenes',icon:'bi-graph-up-arrow', desc:'Ve el costo y la ganancia de cada producto en Inventario.'},
-          {key:'dar_descuentos', label:'Dar descuentos',       icon:'bi-percent',        desc:'Puede aplicar descuentos manuales al cobrar una venta.'},
+          {key:'anular_ventas',  label:'Anular ventas',         desc:'Propias y ajenas (si estaban facturadas, emite Nota de Crédito).'},
+          {key:'ver_costos',     label:'Ver costos y ganancia', desc:'En Inventario y reportes.'},
+          {key:'dar_descuentos', label:'Dar descuentos',        desc:'Descuentos manuales al cobrar.'},
         ];
         %>
-        <div style="display:flex;flex-direction:column;gap:8px;">
+        <div style="display:flex;flex-direction:column;gap:6px;">
           <% _acciones.forEach(a => { %>
-          <label id="accion_lbl_<%= a.key %>"
-            onclick="toggleAccion('<%= a.key %>')"
-            style="display:flex;align-items:center;gap:10px;border:1.5px solid var(--border-color);border-radius:9px;padding:10px 12px;cursor:pointer;transition:all .18s;user-select:none;">
-            <input type="checkbox" id="accion_<%= a.key %>" value="<%= a.key %>" style="display:none;">
-            <i class="bi <%= a.icon %>" style="font-size: 19px;color:var(--text-secondary);flex-shrink:0;"></i>
-            <div style="min-width:0;">
-              <div style="font-size: 14px;font-weight:700;color:var(--text-primary);"><%= a.label %></div>
-              <div style="font-size: 12px;color:var(--text-muted);"><%= a.desc %></div>
-            </div>
+          <label id="accion_lbl_<%= a.key %>" class="uf-chk uf-acc" onclick="event.preventDefault(); toggleAccion('<%= a.key %>')">
+            <input type="checkbox" id="accion_<%= a.key %>" value="<%= a.key %>" tabindex="-1">
+            <span><%= a.label %> <small><%= a.desc %></small></span>
           </label>
           <% }) %>
         </div>
-      </div>
-
-      <div id="u_pass_wrap">
-        <label id="u_pass_label" style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:5px;">Contraseña</label>
-        <div style="position:relative;">
-          <input type="password" id="u_password" placeholder="Mínimo 4 caracteres" style="width:100%;padding:9px 36px 9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-size: 15.5px;outline:none;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'">
-          <button type="button" onclick="toggleUPass()" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-secondary);font-size: 17px;"><i class="bi bi-eye" id="uPassEye"></i></button>
-        </div>
-        <small id="u_pass_hint" style="font-size: 12.5px;color:var(--text-secondary);margin-top:4px;display:none;">Dejá vacío para no cambiar la contraseña</small>
-      </div>
-
-      <div>
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);display:block;margin-bottom:5px;">
-          <i class="bi bi-grid-3x3-gap" style="margin-right:4px;"></i>PIN para cambio rápido de vendedor (opcional)
-        </label>
-        <input type="text" id="u_pin" inputmode="numeric" maxlength="6" placeholder="4 a 6 números" autocomplete="off" style="width:100%;padding:9px 12px;border-radius:var(--radius-sm);border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-primary);font-family:var(--font-mono);font-size: 15.5px;outline:none;" onfocus="this.style.borderColor='var(--color-primary)'" onblur="this.style.borderColor='var(--border-color)'">
-        <small style="font-size: 12.5px;color:var(--text-secondary);margin-top:4px;display:block;">Con este PIN, este usuario aparece en el selector rápido "¿Quién está atendiendo?" del Punto de Venta, sin tener que iniciar sesión de nuevo. Dejalo vacío si no vas a usar esa función con este usuario.</small>
+        <div class="uf-help" style="margin-top:10px;">Sucursales, AFIP, Auditoría, Catálogo y Ajustes son solo para administradores.</div>
       </div>
     </div>
 
@@ -1784,6 +1813,7 @@ async function cargarUsuarios() {
   const res = await fetch('/api/users');
   if (!res.ok) return;
   const users = await res.json();
+  _usuariosExistentes = users.map(u => u.username);
   const tbody = document.getElementById('usersTbody');
   if (!users.length) { tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:20px;color:var(--text-secondary);">Sin usuarios</td></tr>'; return; }
   tbody.innerHTML = users.map(u => `
@@ -1801,7 +1831,30 @@ async function cargarUsuarios() {
     </tr>`).join('');
 }
 
-const SECCIONES_KEYS = ['dashboard','ventas','historial','reportes','caja','clientes','presupuestos','inventario','stock','proveedores','gastos'];
+const SECCIONES_KEYS = ['dashboard','ventas','historial','reportes','caja','clientes','presupuestos','inventario','stock','pedidos','proveedores','gastos','importar','distribucion'];
+// Lo que ve un empleado nuevo (igual que el servidor: PERMISOS_DEFAULT_EMPLEADO)
+const PERMISOS_DEFAULT = ['dashboard','ventas','historial','caja','pedidos'];
+const PLANTILLAS = {
+  cajero:      ['ventas','caja','historial','clientes','pedidos'],
+  encargado:   ['dashboard','ventas','caja','historial','presupuestos','clientes','reportes','inventario','stock','pedidos','proveedores','gastos'],
+  repositor:   ['inventario','stock','pedidos'],
+  preventista: ['distribucion','clientes'],
+  repartidor:  ['distribucion','clientes','ventas','caja'],
+};
+function aplicarPlantilla(nombre) { setPermisosActivos(PLANTILLAS[nombre] || []); }
+let _usuariosExistentes = [];
+// Sugiere el usuario a partir del nombre ("Juan Pérez" → "juan"), mientras no lo hayan tocado a mano
+function sugerirUsuario() {
+  if (_uEditId) return;
+  const inp = document.getElementById('u_username');
+  if (inp.dataset.tocado === '1') return;
+  const base = (document.getElementById('u_nombre').value.trim().split(/\s+/)[0] || '')
+    .toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
+  if (!base) { inp.value = ''; return; }
+  let sug = base, n = 2;
+  while (_usuariosExistentes.includes(sug)) sug = base + (n++);
+  inp.value = sug;
+}
 
 function togglePerm(key) {
   const chk = document.getElementById('perm_' + key);
@@ -1812,20 +1865,7 @@ function togglePerm(key) {
 
 function aplicarEstiloPerm(key, activo) {
   const lbl = document.getElementById('perm_lbl_' + key);
-  if (!lbl) return;
-  if (activo) {
-    lbl.style.borderColor  = 'var(--color-primary)';
-    lbl.style.background   = 'var(--color-primary)';
-    lbl.style.color        = '#fff';
-    lbl.style.boxShadow    = '0 2px 8px rgba(27,79,216,.35)';
-    lbl.style.transform    = 'translateY(-1px)';
-  } else {
-    lbl.style.borderColor  = 'var(--border-color)';
-    lbl.style.background   = '';
-    lbl.style.color        = 'var(--text-secondary)';
-    lbl.style.boxShadow    = 'none';
-    lbl.style.transform    = 'none';
-  }
+  if (lbl) lbl.classList.toggle('on', !!activo);
 }
 
 function setPermisosActivos(lista) {
@@ -1861,14 +1901,7 @@ function toggleAccion(key) {
 
 function aplicarEstiloAccion(key, activo) {
   const lbl = document.getElementById('accion_lbl_' + key);
-  if (!lbl) return;
-  if (activo) {
-    lbl.style.borderColor = '#dc2626';
-    lbl.style.background  = 'rgba(239,68,68,.06)';
-  } else {
-    lbl.style.borderColor = 'var(--border-color)';
-    lbl.style.background  = '';
-  }
+  if (lbl) lbl.classList.toggle('on', !!activo);
 }
 
 function setAccionesActivas(lista) {
@@ -1893,6 +1926,7 @@ function setRol(rol) {
   document.getElementById('u_role_empleado_lbl').style.borderColor = rol === 'empleado' ? '#64748b' : 'var(--border-color)';
   document.getElementById('u_role_empleado_lbl').style.background  = rol === 'empleado' ? 'rgba(100,116,139,.05)' : '';
   document.getElementById('u_permisos_wrap').style.display = rol === 'empleado' ? '' : 'none';
+  const nota = document.getElementById('u_admin_note'); if (nota) nota.style.display = rol === 'admin' ? '' : 'none';
 }
 
 function toggleUPass() {
@@ -1912,32 +1946,40 @@ async function abrirModalUsuario() {
   if (document.getElementById('u_pin')) document.getElementById('u_pin').value = '';
   document.getElementById('u_username_wrap').style.display = '';
   document.getElementById('u_pass_hint').style.display     = 'none';
+  if (document.getElementById('u_pass_actual_wrap')) document.getElementById('u_pass_actual_wrap').style.display = 'none';
   document.getElementById('u_pass_label').textContent      = 'Contraseña';
+  document.getElementById('u_username').dataset.tocado = '';
   setRol('empleado');
-  setPermisosActivos(['dashboard','ventas','historial','caja']);
+  setPermisosActivos(PERMISOS_DEFAULT);
   setAccionesActivas([]); // arranca sin ninguna acción sensible habilitada
   document.getElementById('modalUsuario').classList.add('open');
   await cargarSucursalesEnSelect(1);
-  setTimeout(() => document.getElementById('u_username').focus(), 80);
+  setTimeout(() => document.getElementById('u_nombre').focus(), 80);
 }
 
+const _MI_USER_ID = <%- JSON.stringify(user && user.id) %>;
 async function abrirEditarUsuario(u) {
   _uEditId = u.id;
   document.getElementById('uModalTitulo').textContent = 'Editar usuario';
   document.getElementById('uModalSub').textContent    = '@' + u.username;
   document.getElementById('uBtnLabel').textContent    = 'Guardar cambios';
   document.getElementById('u_username').value = u.username;
+  document.getElementById('u_username').dataset.tocado = '1';
   document.getElementById('u_nombre').value   = u.nombre || '';
   document.getElementById('u_password').value = '';
   if (document.getElementById('u_pin')) document.getElementById('u_pin').value = '';
-  document.getElementById('u_username_wrap').style.display = 'none';
+  document.getElementById('u_username_wrap').style.display = '';
   document.getElementById('u_pass_hint').style.display     = 'block';
+  // Cambiar la contraseña PROPIA pide la actual
+  const _wAct = document.getElementById('u_pass_actual_wrap');
+  if (_wAct) { _wAct.style.display = (u.id === _MI_USER_ID) ? '' : 'none'; document.getElementById('u_pass_actual').value = ''; }
   document.getElementById('u_pass_label').textContent      = 'Nueva contraseña (opcional)';
   setRol(u.role);
   if (u.role === 'empleado') {
-    let perms = ['ventas','historial','caja'];
+    let perms = PERMISOS_DEFAULT;
     try { if (u.permisos) perms = JSON.parse(u.permisos); } catch(e) {}
-    setPermisosActivos(perms);
+    // Lista vacía = el sistema le da acceso a todo: se muestra todo marcado
+    setPermisosActivos(Array.isArray(perms) && perms.length ? perms : SECCIONES_KEYS);
 
     let acciones = [];
     try { if (u.acciones) acciones = JSON.parse(u.acciones); } catch(e) {}
@@ -1958,24 +2000,30 @@ async function guardarUsuario() {
   const permisos = role === 'empleado' ? getPermisosSeleccionados() : null;
   const acciones = role === 'empleado' ? getAccionesSeleccionadas() : null;
 
+  if (role === 'empleado' && !permisos.length) {
+    showToast('Marcá al menos una sección para este empleado', false);
+    return;
+  }
   if (pin && (pin.length < 4 || pin.length > 6 || !/^\d+$/.test(pin))) {
     showToast('El PIN debe tener entre 4 y 6 números', false);
     return;
   }
 
   if (_uEditId) {
-    const body = {nombre, role, permisos, acciones, sucursal_id: Number(document.getElementById('u_sucursal_id')?.value||1)};
+    const body = {username: document.getElementById('u_username').value.trim(), nombre, role, permisos, acciones, sucursal_id: Number(document.getElementById('u_sucursal_id')?.value||1)};
     if (pin) body.pin = pin;
+    if (password && password.length < 8) { showToast('La contraseña debe tener al menos 8 caracteres', false); return; }
     const r = await fetch(`/api/users/${_uEditId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
     if (!r.ok) { const e = await r.json(); showToast(e.error||'Error', false); return; }
     if (password) {
-      const rp = await fetch(`/api/users/${_uEditId}/password`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password}) });
+      const actual = document.getElementById('u_pass_actual')?.value || '';
+      const rp = await fetch(`/api/users/${_uEditId}/password`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({password, actual}) });
       if (!rp.ok) { const e = await rp.json(); showToast(e.error||'Error', false); return; }
     }
   } else {
     const username = document.getElementById('u_username').value.trim();
     if (!username) { showToast('El nombre de usuario es obligatorio', false); return; }
-    if (!password || password.length < 4) { showToast('La contraseña debe tener al menos 4 caracteres', false); return; }
+    if (!password || password.length < 8) { showToast('La contraseña debe tener al menos 8 caracteres', false); return; }
     const r = await fetch('/api/users', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username, nombre:nombre||username, role, password, permisos, acciones, pin: pin || undefined, sucursal_id: Number(document.getElementById('u_sucursal_id')?.value||1)}) });
     if (!r.ok) { const e = await r.json(); showToast(e.error||'Error', false); return; }
   }

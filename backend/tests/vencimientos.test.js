@@ -170,6 +170,7 @@ test('la pantalla de Vencimientos y el tablero cargan', async () => {
     const r = await api.get(u);
     assert.equal(r.status, 200, u);
   }
-  const html = await (await api.get('/dashboard')).text();
-  assert.ok(html.includes('Por vencer'), 'el tablero muestra la tarjeta "Por vencer" cuando hay lotes');
+  // El tablero nuevo arma la tarjeta "Vencimientos" en el navegador con estos datos
+  const d = (await api.json('/api/dashboard/resumen')).dx;
+  assert.ok(d.vencimientos && d.vencimientos.hayLotes, 'el tablero recibe los vencimientos cuando hay lotes');
 });

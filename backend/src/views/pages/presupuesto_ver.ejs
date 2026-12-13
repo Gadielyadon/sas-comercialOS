@@ -15,6 +15,9 @@
   .badge-Enviado   { background: rgba(59,130,246,.1);  color: #3b82f6; }
   .badge-Aprobado  { background: rgba(16,185,129,.1);  color: #10b981; }
   .badge-Rechazado { background: rgba(239,68,68,.1);   color: #ef4444; }
+  .badge-Pendiente { background: rgba(59,130,246,.1);  color: #2563eb; }
+  .badge-Vendido   { background: rgba(16,185,129,.12); color: #059669; }
+  .badge-Vencido   { background: rgba(107,114,128,.12); color: #6b7280; }
 
   .btn-act {
     display: inline-flex; align-items: center; gap: 6px;
@@ -116,8 +119,30 @@
   .footer-box-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: #111; margin-bottom: 3px; }
   .footer-box-content { white-space: pre-line; }
 
+  /* Convertir en venta */
+  .cv-op { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1.5px solid var(--border-color); border-radius: 12px; cursor: pointer; margin-bottom: 8px; background: var(--bg-surface); }
+  .cv-op:has(input:checked) { border-color: var(--color-primary); background: rgba(27,79,216,.05); }
+  .cv-op input[type=radio] { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; accent-color: var(--color-primary); }
+  .cv-op b { display: block; font-size: 15.5px; color: var(--text-primary); }
+  .cv-op small { display: block; font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .cv-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 10px 32px; }
+  .cv-campos label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+  .cv-campos input, .cv-campos select, #cvBuscar { padding: 9px 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 15px; background: var(--bg-body); color: var(--text-primary); width: 100%; }
+  .cv-campos .ancho { grid-column: 1 / -1; }
+  .cv-res { margin: 6px 0 10px 32px; display: flex; flex-direction: column; gap: 4px; }
+  .cv-res button { text-align: left; padding: 9px 12px; border: 1.5px solid var(--border-color); border-radius: 8px; background: var(--bg-surface); color: var(--text-primary); font-size: 14.5px; cursor: pointer; }
+  .cv-res button.on { border-color: var(--color-primary); background: rgba(27,79,216,.07); font-weight: 700; }
+  .aviso-vendido { display: flex; align-items: center; gap: 10px; background: rgba(16,185,129,.08); border: 1.5px solid rgba(16,185,129,.25); border-radius: var(--radius-md); padding: 10px 14px; margin-bottom: 16px; font-size: 14px; color: #0d9488; }
+
   @media (max-width: 750px) {
     .page-body { padding: 10px 6px; }
+    .top-bar { margin-bottom: 12px; }
+    .top-bar-actions { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 6px; }
+    .top-bar-actions .btn-act { justify-content: center; padding: 11px 8px; min-height: 46px; font-size: 14.5px; white-space: normal; text-align: center; }
+    .top-bar-actions .btn-act.ancho { grid-column: 1 / -1; }
+    .top-bar-actions .solo-pc { display: none; }
+    .cv-campos { grid-template-columns: 1fr; margin-left: 0; }
+    .cv-res { margin-left: 0; }
     .doc-a4 { padding: 18px 12px; }
     .afip-header { flex-direction: column; }
     .afip-cliente-row { flex-direction: column; gap: 10px; }
@@ -132,39 +157,42 @@
     <%- include('../partials/header', { module: presupuesto.numero, user }) %>
     <div class="page-body">
 
+      <%
+        const _cli = (presupuesto.cliente_nombre && presupuesto.cliente_nombre.trim() && presupuesto.cliente_nombre !== 'Sin nombre') ? presupuesto.cliente_nombre.trim() : '';
+        const vendido = presupuesto.venta;
+        const fAR = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+      %>
       <div class="top-bar">
         <div class="top-bar-left">
-          <a href="/presupuestos" class="btn-act"><i class="bi bi-arrow-left"></i> Volver</a>
-          <span class="badge-estado badge-<%= presupuesto.estado %>"><%= presupuesto.estado %></span>
+          <button class="btn-act" onclick="if(window.opener&&!window.opener.closed){window.close()}else{location.href='/presupuestos'}"><i class="bi bi-arrow-left"></i> Volver</button>
+          <span class="badge-estado badge-<%= presupuesto.estado_auto %>" title="<%= presupuesto.estado_auto === 'Vencido' ? 'Venció el ' + fAR(presupuesto.vence_el) : presupuesto.estado_auto === 'Pendiente' && presupuesto.vence_el ? 'Vale hasta el ' + fAR(presupuesto.vence_el) : '' %>">
+            <% if (presupuesto.estado_auto === 'Vendido') { %><i class="bi bi-check-circle-fill"></i><% } else if (presupuesto.estado_auto === 'Vencido') { %><i class="bi bi-hourglass-bottom"></i><% } else { %><i class="bi bi-clock"></i><% } %>
+            <%= presupuesto.estado_auto %>
+          </span>
         </div>
         <div class="top-bar-actions">
-          <button class="btn-act" onclick="if(window.opener&&!window.opener.closed){window.close()}else{location.href='/presupuestos'}"><i class="bi bi-arrow-left"></i> Volver</button>
-          <% if (presupuesto.estado === 'Borrador') { %>
-            <form method="POST" action="/presupuestos/estado/<%= presupuesto.id %>" style="margin:0">
-              <input type="hidden" name="estado" value="Enviado">
-              <button type="submit" class="btn-act"><i class="bi bi-send"></i> Marcar enviado</button>
-            </form>
+          <% if (typeof tienePermiso === 'undefined' || tienePermiso('ventas')) { %>
+          <button class="btn-act success ancho" onclick="abrirConvertir()"><i class="bi bi-cart-check-fill"></i> <%= vendido ? 'Vender de nuevo' : 'Convertir en venta' %></button>
           <% } %>
-          <% if (presupuesto.estado === 'Enviado') { %>
-            <form method="POST" action="/presupuestos/estado/<%= presupuesto.id %>" style="margin:0">
-              <input type="hidden" name="estado" value="Aprobado">
-              <button type="submit" class="btn-act success"><i class="bi bi-check-circle"></i> Aprobar</button>
-            </form>
-          <% } %>
+          <button class="btn-act primary" onclick="AxPdf.descargar('/presupuestos/pdf/<%= presupuesto.id %>', <%= JSON.stringify(nombrePdf) %>, this)"><i class="bi bi-file-earmark-pdf-fill"></i> Descargar PDF</button>
+          <button class="btn-act" data-solo-compartir style="display:none" onclick="AxPdf.compartir('/presupuestos/pdf/<%= presupuesto.id %>', <%= JSON.stringify(nombrePdf) %>, 'Te paso el presupuesto <%= presupuesto.numero %>', this)"><i class="bi bi-share-fill"></i> Compartir</button>
           <a href="/presupuestos/editar/<%= presupuesto.id %>" class="btn-act"><i class="bi bi-pencil"></i> Editar</a>
-          <% if (presupuesto.estado === 'Aprobado') { %>
-            <a href="/remitos/desde-presupuesto/<%= presupuesto.id %>" class="btn-act success"><i class="bi bi-truck"></i> Generar remito</a>
-            <a href="/ventas?desde_presupuesto=<%= presupuesto.id %>" class="btn-act success"><i class="bi bi-cart-check-fill"></i> <%= ventaGenerada ? 'Cargar de nuevo en Ventas' : 'Convertir a venta' %></a>
-          <% } %>
+          <form method="POST" action="/presupuestos/duplicar/<%= presupuesto.id %>" style="display:contents"><button type="submit" class="btn-act" title="Hacer uno nuevo a partir de este"><i class="bi bi-files"></i> Duplicar</button></form>
+          <a href="/remitos/desde-presupuesto/<%= presupuesto.id %>" class="btn-act"><i class="bi bi-truck"></i> Generar remito</a>
           <button class="btn-act" onclick="imprimirTermica()"><i class="bi bi-receipt"></i> Térmica</button>
-          <button class="btn-act primary" onclick="imprimirA4()"><i class="bi bi-printer-fill"></i> Imprimir A4</button>
+          <button class="btn-act solo-pc" onclick="imprimirA4()"><i class="bi bi-printer-fill"></i> Imprimir A4</button>
         </div>
       </div>
 
-      <% if (ventaGenerada) { %>
-        <div style="display:flex;align-items:center;gap:10px;background:rgba(16,185,129,.08);border:1.5px solid rgba(16,185,129,.25);border-radius:var(--radius-md);padding:10px 14px;margin-bottom:16px;font-size: 14px;color:#0d9488;">
+      <% if (vendido) { %>
+        <div class="aviso-vendido">
           <i class="bi bi-check-circle-fill" style="flex-shrink:0;"></i>
-          <span>Ya se generó una venta desde este presupuesto — <strong>Venta #<%= ventaGenerada.id %></strong> (<%= new Date(ventaGenerada.created_at).toLocaleDateString('es-AR') %>). Si convertís de nuevo, se va a cargar el carrito otra vez, no se va a duplicar sola.</span>
+          <span>Este presupuesto ya se vendió — <strong>Venta #<%= vendido.id %></strong> del <%= fAR(vendido.created_at) %>. Si tocás "Vender de nuevo" se carga otra vez en el carrito (no se duplica sola).</span>
+        </div>
+      <% } else if (presupuesto.estado_auto === 'Vencido') { %>
+        <div class="aviso-vendido" style="background:rgba(107,114,128,.08);border-color:rgba(107,114,128,.25);color:#4b5563">
+          <i class="bi bi-hourglass-bottom" style="flex-shrink:0;"></i>
+          <span>Este presupuesto venció el <strong><%= fAR(presupuesto.vence_el) %></strong>. Igual lo podés convertir en venta; revisá que los precios sigan vigentes.</span>
         </div>
       <% } %>
 
@@ -291,8 +319,7 @@
                     <% if (item.descripcion) { %><div class="item-desc"><%= item.descripcion %></div><% } %>
                   </td>
                   <td>
-                    <%= item.cant.toLocaleString('es-AR') %>
-                    <% if (U.nombre(item.unidad, item.cant)) { %><div class="item-desc"><%= U.nombre(item.unidad, item.cant) %></div><% } %>
+                    <span style="white-space:nowrap"><%= U.etiqueta(item.cant, item.unidad) %></span>
                   </td>
                   <td>
                     <% if (item.descPct > 0) { %>
@@ -329,10 +356,14 @@
                 <span>TOTAL</span>
                 <span>$<%= grandTot.toLocaleString('es-AR', {minimumFractionDigits:2}) %></span>
               </div>
-              <% if (ivaUniforme !== null) { %>
-                <div class="tot-iva-nota">Estos productos incluyen el <%= ivaUniforme %>% de IVA</div>
-              <% } else if (pctsIva.length > 1) { %>
-                <div class="tot-iva-nota">Estos productos incluyen IVA (porcentajes variables según ítem)</div>
+              <% const _modoIva = presupuesto.iva_modo_ef || 'sin'; const _pctInc = Number(presupuesto.iva_pct || 21); %>
+              <% if (_modoIva === 'incluido') { %>
+                <div class="tot-row desc-row"><span>IVA incluido (<%= String(_pctInc).replace('.', ',') %>%)</span><span>$<%= (grandTot - grandTot / (1 + _pctInc / 100)).toLocaleString('es-AR', {minimumFractionDigits:2, maximumFractionDigits:2}) %></span></div>
+                <div class="tot-iva-nota">Los precios ya incluyen IVA.</div>
+              <% } else if (ivaUniforme !== null && ivaUniforme > 0) { %>
+                <div class="tot-iva-nota">El total incluye IVA <%= String(ivaUniforme).replace('.', ',') %>%</div>
+              <% } else if (pctsIva.filter(x => x > 0).length > 1) { %>
+                <div class="tot-iva-nota">El total incluye IVA (alícuotas según ítem)</div>
               <% } %>
             </div>
           </div>
@@ -372,11 +403,65 @@
   </div>
 </div>
 
+<!-- ══ Convertir en venta: elegir / crear cliente (todo opcional) ══ -->
+<div id="cvModal" style="display:none;position:fixed;inset:0;z-index:2000;background:rgba(15,23,42,.55);align-items:flex-start;justify-content:center;padding:16px;overflow-y:auto" onclick="if(event.target.id==='cvModal')cerrarConvertir()">
+  <div role="dialog" aria-modal="true" aria-labelledby="cvTit" style="width:100%;max-width:560px;background:var(--bg-surface);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.3);margin:auto 0;overflow:hidden">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--border-color)">
+      <div>
+        <div id="cvTit" style="font-size:18px;font-weight:800;color:var(--text-primary)"><i class="bi bi-cart-check-fill" style="color:#10b981"></i> Convertir en venta</div>
+        <div style="font-size:13.5px;color:var(--text-secondary)">¿A nombre de quién va la venta? Es opcional.</div>
+      </div>
+      <button type="button" onclick="cerrarConvertir()" aria-label="Cerrar" style="background:none;border:none;font-size:22px;color:var(--text-secondary);cursor:pointer;padding:6px"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div style="padding:14px 18px" id="cvCuerpo">
+      <label class="cv-op" id="cvOpExiste" style="display:none">
+        <input type="radio" name="cvModo" value="existe">
+        <span><b id="cvExisteNombre"></b><small id="cvExisteDet">Ya está cargado en Clientes</small></span>
+      </label>
+      <label class="cv-op" id="cvOpCrear">
+        <input type="radio" name="cvModo" value="crear">
+        <span><b>Crear cliente nuevo con estos datos</b><small>Queda guardado en Clientes y le podés llevar cuenta corriente.</small></span>
+      </label>
+      <div class="cv-campos" id="cvCampos" style="display:none">
+        <label class="ancho">Nombre *<input id="cvNombre" maxlength="120"></label>
+        <label>CUIT / DNI<input id="cvDoc" maxlength="20" inputmode="numeric"></label>
+        <label>Teléfono<input id="cvTel" maxlength="30" inputmode="tel"></label>
+        <label class="ancho">Email<input id="cvEmail" maxlength="120" inputmode="email"></label>
+        <label>Dirección<input id="cvDir" maxlength="150"></label>
+        <label>Localidad<input id="cvLoc" maxlength="80"></label>
+        <label class="ancho">Condición IVA
+          <select id="cvIva"><option>Consumidor Final</option><option>Responsable Inscripto</option><option>Monotributista</option><option>Exento</option></select>
+        </label>
+      </div>
+      <label class="cv-op">
+        <input type="radio" name="cvModo" value="buscar">
+        <span><b>Elegir otro cliente</b><small>Buscalo por nombre o documento.</small></span>
+      </label>
+      <div id="cvBuscarBox" style="display:none;margin:0 0 10px 32px">
+        <input id="cvBuscar" placeholder="Escribí el nombre o el DNI…" autocomplete="off">
+        <div class="cv-res" id="cvRes" style="margin-left:0"></div>
+      </div>
+      <label class="cv-op">
+        <input type="radio" name="cvModo" value="ninguno">
+        <span><b>Sin cliente</b><small>Se vende como Consumidor Final.</small></span>
+      </label>
+      <div id="cvError" style="display:none;color:#dc2626;font-weight:700;font-size:14px;margin-top:6px"></div>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--border-color);flex-wrap:wrap">
+      <button type="button" class="btn-act" onclick="cerrarConvertir()">Cancelar</button>
+      <button type="button" class="btn-act success" id="cvIr" onclick="irAVender()"><i class="bi bi-arrow-right-circle-fill"></i> Ir a cobrar</button>
+    </div>
+  </div>
+</div>
+
 <%- include('../partials/scripts') %>
+<script src="/js/compartir-pdf.js"></script>
 <script src="/js/unidades.js"></script>
 <script>
 const presupuesto = <%- JSON.stringify(presupuesto) %>;
-const config      = <%- JSON.stringify(config) %>;
+// Nombre con el que se guarda el PDF: "Presupuesto Municipalidad de Saujil P-0012"
+const TITULO_DOC = <%- JSON.stringify(nombrePdf.replace(/\.pdf$/i, '')) %>;
+const config      = <%- JSON.stringify(typeof configPublica !== 'undefined' ? configPublica : {}) %>;
 
 const fmt  = n => '$' + (Number(n)||0).toLocaleString('es-AR', { minimumFractionDigits: 2 });
 const fmt0 = n => '$' + (Number(n)||0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
@@ -404,7 +489,7 @@ function imprimirA4() {
   const w = window.open('', '_blank', 'width=1000,height=850');
   w.document.write(`<!DOCTYPE html><html><head>
     <meta charset="UTF-8">
-    <title>${presupuesto.numero}</title>
+    <title>${TITULO_DOC}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -501,11 +586,13 @@ function imprimirTermica() {
   const iva       = calcularIva(p);
   const total     = calcularTotal(p);
   const pctsIva   = [...new Set((p.items||[]).map(i => (i.pct_iva !== null && i.pct_iva !== undefined && i.pct_iva !== '') ? Number(i.pct_iva) : null).filter(x => x !== null))];
-  const ivaNota   = pctsIva.length === 1 ? `Estos productos incluyen el ${pctsIva[0]}% de IVA` : (pctsIva.length > 1 ? 'Estos productos incluyen IVA' : '');
+  const _pi = pctsIva.filter(x => x > 0);
+  const ivaNota   = (p.iva_modo_ef === 'incluido') ? `Precios con IVA incluido (${String(Number(p.iva_pct || 21)).replace('.', ',')}%)`
+                  : _pi.length === 1 ? `El total incluye IVA ${String(_pi[0]).replace('.', ',')}%` : (_pi.length > 1 ? 'El total incluye IVA' : '');
 
   const w = window.open('', '_blank', 'width=380,height=800');
   w.document.write(`<!DOCTYPE html><html><head>
-    <meta charset="UTF-8"><title>${p.numero}</title>
+    <meta charset="UTF-8"><title>${TITULO_DOC}</title>
     <style>
       *{box-sizing:border-box;margin:0;padding:0;}
       @page{size:80mm auto;margin:3mm 2mm;}
@@ -546,5 +633,96 @@ function imprimirTermica() {
   </body></html>`);
   w.document.close();
   setTimeout(() => { w.focus(); w.print(); }, 500);
+}
+/* ── CONVERTIR EN VENTA ──────────────────────────────────────
+   Opcional: usar un cliente que ya existe, crearlo con los datos
+   del presupuesto, elegir otro, o vender sin cliente.
+   Después abre el Punto de Venta con el carrito ya cargado. */
+let _cvSugerido = null, _cvElegido = null, _cvTimer = null;
+const $cv = id => document.getElementById(id);
+function _cvModo() { const r = document.querySelector('input[name=cvModo]:checked'); return r ? r.value : 'ninguno'; }
+function _cvRefrescar() {
+  const m = _cvModo();
+  $cv('cvCampos').style.display = m === 'crear' ? 'grid' : 'none';
+  $cv('cvBuscarBox').style.display = m === 'buscar' ? 'block' : 'none';
+  $cv('cvError').style.display = 'none';
+  if (m === 'buscar') setTimeout(() => $cv('cvBuscar').focus(), 50);
+}
+document.querySelectorAll('input[name=cvModo]').forEach(r => r.addEventListener('change', _cvRefrescar));
+
+async function abrirConvertir() {
+  $cv('cvModal').style.display = 'flex';
+  $cv('cvError').style.display = 'none';
+  _cvElegido = null;
+  let info = { sugerido: null, datos: {} };
+  try { const r = await fetch('/presupuestos/api/' + presupuesto.id + '/cliente'); if (r.ok) info = await r.json(); } catch (e) {}
+  _cvSugerido = info.sugerido;
+  const d = info.datos || {};
+  $cv('cvNombre').value = d.nombre || ''; $cv('cvDoc').value = d.documento || ''; $cv('cvTel').value = d.telefono || '';
+  $cv('cvEmail').value = d.email || ''; $cv('cvDir').value = d.direccion || ''; $cv('cvLoc').value = d.localidad || '';
+  $cv('cvIva').value = d.cond_iva || 'Consumidor Final';
+  let modo = 'ninguno';
+  if (_cvSugerido) {
+    $cv('cvOpExiste').style.display = 'flex';
+    $cv('cvExisteNombre').textContent = 'Usar ' + _cvSugerido.nombre;
+    const saldo = Number(_cvSugerido.saldo || 0);
+    $cv('cvExisteDet').textContent = 'Ya está cargado en Clientes' + (_cvSugerido.documento ? ' · ' + _cvSugerido.documento : '') + (saldo > 0.005 ? ' · debe $' + saldo.toLocaleString('es-AR') : '');
+    modo = 'existe';
+  } else {
+    $cv('cvOpExiste').style.display = 'none';
+    if (d.nombre) modo = 'crear';
+  }
+  document.querySelector('input[name=cvModo][value=' + modo + ']').checked = true;
+  _cvRefrescar();
+}
+function cerrarConvertir() { $cv('cvModal').style.display = 'none'; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $cv('cvModal').style.display === 'flex') cerrarConvertir(); });
+
+$cv('cvBuscar').addEventListener('input', () => {
+  clearTimeout(_cvTimer);
+  const q = $cv('cvBuscar').value.trim();
+  _cvTimer = setTimeout(async () => {
+    const box = $cv('cvRes');
+    if (q.length < 2) { box.innerHTML = ''; return; }
+    let lista = [];
+    try { const r = await fetch('/api/clientes/buscar?q=' + encodeURIComponent(q)); if (r.ok) lista = await r.json(); } catch (e) {}
+    lista = lista.filter(c => Number(c.id) !== 1);
+    box.innerHTML = '';
+    if (!lista.length) { box.innerHTML = '<div style="color:var(--text-secondary);font-size:14px;padding:4px 2px">No encontré clientes con eso.</div>'; return; }
+    lista.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.textContent = c.nombre + (c.documento ? ' · ' + c.documento : '');
+      if (_cvElegido && _cvElegido.id === c.id) b.className = 'on';
+      b.onclick = () => { _cvElegido = { id: c.id, nombre: c.nombre }; box.querySelectorAll('button').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+      box.appendChild(b);
+    });
+  }, 250);
+});
+
+function _cvError(msg) { const e = $cv('cvError'); e.textContent = msg; e.style.display = 'block'; }
+
+async function irAVender() {
+  const modo = _cvModo();
+  let clienteId = null;
+  if (modo === 'existe' && _cvSugerido) clienteId = _cvSugerido.id;
+  if (modo === 'buscar') {
+    if (!_cvElegido) return _cvError('Elegí un cliente de la lista, o marcá otra opción.');
+    clienteId = _cvElegido.id;
+  }
+  if (modo === 'crear') {
+    if (!$cv('cvNombre').value.trim()) return _cvError('Poné el nombre del cliente.');
+    const btn = $cv('cvIr'); btn.disabled = true;
+    try {
+      const r = await fetch('/presupuestos/api/' + presupuesto.id + '/crear-cliente', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ nombre: $cv('cvNombre').value, documento: $cv('cvDoc').value, telefono: $cv('cvTel').value,
+          email: $cv('cvEmail').value, direccion: $cv('cvDir').value, localidad: $cv('cvLoc').value, cond_iva: $cv('cvIva').value }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.cliente) { btn.disabled = false; return _cvError(j.error || 'No se pudo crear el cliente.'); }
+      clienteId = j.cliente.id;
+    } catch (e) { btn.disabled = false; return _cvError('Sin conexión. Probá de nuevo.'); }
+  }
+  location.href = '/ventas?desde_presupuesto=' + presupuesto.id + (clienteId ? '&cliente_id=' + clienteId : '');
 }
 </script>

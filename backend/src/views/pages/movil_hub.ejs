@@ -1,0 +1,104 @@
+<%- include('../partials/movil_head', { title }) %>
+<%
+  const tp = (k) => (typeof tienePermiso === 'function') ? tienePermiso(k) : true;
+  const mo = (k) => (typeof moduloOn === 'function') ? moduloOn(k) : false;
+  const nombre = (user && (user.name || user.nombre || user.username)) || '';
+  const hora = new Date().toLocaleString('en-US', { timeZone: 'America/Argentina/Buenos_Aires', hour: 'numeric', hour12: false });
+  const saludo = Number(hora) < 13 ? 'Buen día' : Number(hora) < 20 ? 'Buenas tardes' : 'Buenas noches';
+  const R = resumen || null;
+  const nEstado = (e) => R && R.porEstado && R.porEstado[e] ? R.porEstado[e].n : 0;
+%>
+<header class="mv-top">
+  <img src="/img/axsoft-icon.png" alt="" style="width:38px;height:38px;border-radius:10px">
+  <h1>AxSoft<small><%= sucursal && sucursal.nombre ? sucursal.nombre : '' %></small></h1>
+  <button class="mv-ib" id="btnTema" aria-label="Cambiar tema"><i class="bi bi-moon-stars"></i></button>
+  <a class="mv-ib" href="/logout" aria-label="Cerrar sesión" onclick="try{localStorage.removeItem('ax_vendedor');sessionStorage.removeItem('ax_movil_redir')}catch(e){}"><i class="bi bi-box-arrow-right"></i></a>
+</header>
+
+<div class="mv-wrap" style="padding-bottom:30px">
+  <div class="mv-hero">
+    <div class="hola"><%= saludo %>, <%= nombre %></div>
+    <div class="emp"><%= empresa || 'Tu negocio' %></div>
+    <% if (R) { %>
+    <div class="kp">
+      <div><b><%= R.abiertos %></b>pedidos abiertos</div>
+      <div><b><%= nEstado('entregado') %></b>entregados hoy</div>
+      <% if (R.atrasados) { %><div style="background:rgba(239,68,68,.35)"><b><%= R.atrasados %></b>atrasados</div><% } %>
+    </div>
+    <% } %>
+  </div>
+
+  <div class="mv-sec-t">¿Qué querés hacer?</div>
+  <div class="mv-tiles">
+    <% if (mo('movil_vender') && tp('ventas')) { %>
+    <a class="mv-tile big" href="/movil/vender"><i class="bi bi-cart-check"></i><div><b>Vender</b><small>Cobrar con el celular y escanear códigos</small></div></a>
+    <% } %>
+    <% if (mo('preventa') && tp('distribucion')) { %>
+    <a class="mv-tile big" href="/movil/pedido"><i class="bi bi-clipboard-plus" style="background:#0891b2"></i><div><b>Tomar pedido</b><small>Cargar el pedido de un cliente</small></div></a>
+    <% } %>
+    <% if (mo('hoja_ruta') && tp('distribucion')) { %>
+    <a class="mv-tile" href="/movil/ruta"><i class="bi bi-signpost-split" style="background:#7c3aed"></i><div><b>Hoja de ruta</b><small>Entregas y visitas de hoy</small></div></a>
+    <% } %>
+    <% if (mo('preventa') && tp('distribucion')) { %>
+    <a class="mv-tile" href="/distribucion/pedidos"><i class="bi bi-list-check" style="background:#0d9488"></i><div><b>Pedidos</b><small>Ver y preparar pedidos</small></div></a>
+    <% } %>
+    <% if ((mo('mapa_clientes') || mo('hoja_ruta')) && tp('distribucion')) { %>
+    <a class="mv-tile" href="/distribucion/mapa"><i class="bi bi-geo-alt" style="background:#db2777"></i><div><b>Mapa de clientes</b><small>Zonas y ubicaciones</small></div></a>
+    <% } %>
+    <% if (mo('movil_vender')) { %>
+    <a class="mv-tile" href="/movil/precio"><i class="bi bi-upc-scan" style="background:#ea580c"></i><div><b>Consultar precio</b><small>Escaneá y mirá precio y stock</small></div></a>
+    <% } %>
+    <% if (tp('caja')) { %>
+    <a class="mv-tile" href="/caja/turno"><i class="bi bi-cash-coin" style="background:#16a34a"></i><div><b>Caja</b><small>Abrir, cerrar y retiros</small></div></a>
+    <% } %>
+    <% if (tp('clientes')) { %>
+    <a class="mv-tile" href="/clientes"><i class="bi bi-people" style="background:#2563eb"></i><div><b>Clientes</b><small>Cuentas y cobranzas</small></div></a>
+    <% } %>
+    <% if (tp('historial')) { %>
+    <a class="mv-tile" href="/historial"><i class="bi bi-clock-history" style="background:#475569"></i><div><b>Historial</b><small>Ventas anteriores</small></div></a>
+    <% } %>
+    <% if (tp('stock')) { %>
+    <a class="mv-tile" href="/stock"><i class="bi bi-clipboard2-check" style="background:#9333ea"></i><div><b>Stock</b><small>Faltantes y conteo</small></div></a>
+    <% } %>
+    <a class="mv-tile" href="/dashboard"><i class="bi bi-grid-3x3-gap" style="background:#334155"></i><div><b>Sistema completo</b><small>Todas las secciones</small></div></a>
+  </div>
+
+  <div class="mv-card" style="margin-top:16px;padding:14px 16px;display:flex;align-items:center;gap:12px">
+    <i class="bi bi-phone" style="font-size:22px;color:var(--mv-blue2)"></i>
+    <div style="flex:1;min-width:0"><b style="font-size:15px">Abrir esta pantalla al entrar</b><div class="mv-muted" style="font-size:13px">Solo en este celular, al iniciar sesión</div></div>
+    <label style="position:relative;width:50px;height:28px;flex-shrink:0">
+      <input type="checkbox" id="chkInicio" style="opacity:0;width:0;height:0">
+      <span id="swInicio" style="position:absolute;inset:0;border-radius:20px;background:#cbd5e1;transition:.2s;cursor:pointer"></span>
+    </label>
+  </div>
+
+  <div class="mv-card" id="instalarBox" style="margin-top:10px;padding:14px 16px;display:none;align-items:center;gap:12px">
+    <i class="bi bi-download" style="font-size:22px;color:var(--mv-blue2)"></i>
+    <div style="flex:1"><b style="font-size:15px">Instalar como app</b><div class="mv-muted" style="font-size:13px">Queda el ícono de AxSoft en el celular</div></div>
+    <button class="mv-btn sm pri" id="btnInstalar">Instalar</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Abrir siempre el inicio móvil en este equipo
+  var chk = document.getElementById('chkInicio'), sw = document.getElementById('swInicio');
+  function pintar() { sw.style.background = chk.checked ? '#059669' : '#cbd5e1'; sw.innerHTML = '<span style="position:absolute;top:3px;left:' + (chk.checked ? '25px' : '3px') + ';width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s"></span>'; }
+  try { chk.checked = localStorage.getItem('ax_movil_inicio') === '1'; } catch (e) {}
+  pintar();
+  sw.addEventListener('click', function () { chk.checked = !chk.checked; try { localStorage.setItem('ax_movil_inicio', chk.checked ? '1' : '0'); } catch (e) {} pintar(); });
+
+  // Tema claro / oscuro (el mismo del sistema)
+  document.getElementById('btnTema').addEventListener('click', function () {
+    var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem('theme', t); } catch (e) {}
+  });
+
+  // Instalar como app (Android / Chrome)
+  var evInst = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); evInst = e; document.getElementById('instalarBox').style.display = 'flex'; });
+  document.getElementById('btnInstalar').addEventListener('click', function () { if (evInst) { evInst.prompt(); evInst = null; document.getElementById('instalarBox').style.display = 'none'; } });
+})();
+</script>
+<%- include('../partials/movil_foot') %>

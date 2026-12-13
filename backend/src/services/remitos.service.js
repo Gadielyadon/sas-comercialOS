@@ -42,6 +42,7 @@ function initRemitosSchema() {
     if (!cols.includes('condicion_venta'))   run(`ALTER TABLE remitos ADD COLUMN condicion_venta TEXT`);
     if (!cols.includes('vendedor'))          run(`ALTER TABLE remitos ADD COLUMN vendedor TEXT`);
     if (!cols.includes('validez_dias'))      run(`ALTER TABLE remitos ADD COLUMN validez_dias INTEGER`);
+    if (!cols.includes('cliente_id'))        run(`ALTER TABLE remitos ADD COLUMN cliente_id INTEGER`);
   } catch (e) {}
 }
 
@@ -83,8 +84,17 @@ function getById(id) {
   return remito;
 }
 
-function crear({ presupuesto_id, cliente_nombre, cliente_cuit, cliente_direccion, cliente_barrio, cliente_localidad, cliente_email, cliente_tel, cliente_cond_iva, condicion_venta, vendedor, validez_dias, notas, items, sucursal_id, user_id }) {
+function crear({ presupuesto_id, cliente_nombre, cliente_cuit, cliente_direccion, cliente_barrio, cliente_localidad, cliente_email, cliente_tel, cliente_cond_iva, condicion_venta, vendedor, validez_dias, notas, items, sucursal_id, user_id, cliente_id = null, guardar_cliente = false }) {
   const numero = generarNumero();
+  const U = require('../public/js/unidades');
+  const pres = require('./presupuestos.service');
+  items = (items || []).map(it => ({ ...it, unidad: U.normalizar(it.unidad) }));
+  let idCliente = null;
+  try {
+    const g = guardar_cliente;
+    idCliente = pres.vincularCliente({ cliente_nombre, cliente_cuit, cliente_email, cliente_tel, cliente_direccion, cliente_localidad, cliente_cond_iva },
+      { cliente_id, guardar: g === true || g === '1' || g === 1 || g === 'on' });
+  } catch (e) { /* el remito se guarda igual */ }
   const r = run(`
     INSERT INTO remitos
       (numero, presupuesto_id, cliente_nombre, cliente_cuit, cliente_direccion, cliente_barrio, cliente_localidad, cliente_email, cliente_tel, cliente_cond_iva, condicion_venta, vendedor, validez_dias, notas, sucursal_id, user_id)
@@ -109,12 +119,15 @@ function crear({ presupuesto_id, cliente_nombre, cliente_cuit, cliente_direccion
   ]);
 
   const remitoId = r.lastInsertRowid;
+  if (idCliente) { try { run(`UPDATE remitos SET cliente_id = ? WHERE id = ?`, [idCliente, remitoId]); } catch (e) {} }
   (items || []).forEach((it, i) => {
     run(`
       INSERT INTO remito_items (remito_id, sku, nombre, descripcion, cantidad, unidad, orden)
       VALUES (?,?,?,?,?,?,?)
-    `, [remitoId, it.sku || null, it.nombre || '', it.descripcion || null, Number(it.cantidad) || 1, it.unidad || 'unidad', i]);
+    `, [remitoId, it.sku || null, it.nombre || '', it.descripcion || null, Number(it.cantidad) || 1, it.unidad || '', i]);
   });
+  // Lo escrito a mano queda en la memoria (sin precio: el remito no lleva)
+  try { pres.recordarItems((items || []).filter(it => !it.sku), { conPrecio: false }); } catch (e) {}
 
   return getById(remitoId);
 }
@@ -135,13 +148,14 @@ function desdePresupuesto(presupuesto_id) {
     cliente_email: pres.cliente_email,
     cliente_tel: pres.cliente_tel,
     cliente_cond_iva: pres.cliente_cond_iva,
+    cliente_id: pres.cliente_id || null,
     condicion_venta: pres.condicion_pago,
     items: items.map(it => ({
       sku: it.sku,
       nombre: it.nombre,
       descripcion: it.descripcion,
       cantidad: it.cantidad,
-      unidad: 'unidad',
+      unidad: it.unidad || '',
     })),
   };
 }

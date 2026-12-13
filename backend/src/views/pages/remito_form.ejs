@@ -1,5 +1,6 @@
 <%- include('../partials/head', { title }) %>
 <script src="/js/axui.js"></script>
+<link rel="stylesheet" href="/css/carga-items.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>">
 
 <style>
   .rem-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
@@ -24,6 +25,21 @@
 
   .btn-cancel { padding: 10px 20px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 15.5px; font-weight: 600; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; }
   .btn-save   { padding: 10px 24px; border-radius: var(--radius-sm); border: none; background: var(--color-primary); color: #fff; font-size: 15.5px; font-weight: 700; cursor: pointer; }
+  .rm-tabla { width: 100%; border-collapse: collapse; margin-top: 14px; }
+  .rm-tabla th { font-size: 11.5px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); text-align: left; padding: 8px; border-bottom: 2px solid var(--border-color); }
+  .rm-tabla td { padding: 5px 8px; border-bottom: 1px solid var(--border-color); }
+  .rm-in { width: 100%; padding: 8px 9px; border: 1.5px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font-size: 15px; outline: none; }
+  .rm-in:hover { border-color: var(--border-color); } .rm-in:focus { border-color: var(--color-primary); background: var(--bg-body); }
+  .rm-in.num { text-align: right; font-family: var(--font-mono); }
+  .rm-x { border: none; background: none; color: var(--text-muted); font-size: 18px; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+  @media (max-width: 700px) {
+    .rm-tabla thead { display: none; } .rm-tabla, .rm-tabla tbody { display: block; }
+    .rm-tabla tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 10px 2px; border-bottom: 1px solid var(--border-color); position: relative; }
+    .rm-tabla td { display: block; border: none; padding: 0; }
+    .rm-tabla td.c-nom, .rm-tabla td[colspan] { grid-column: 1 / -1; padding-right: 40px; }
+    .rm-tabla td.c-x { position: absolute; top: 6px; right: 0; }
+    .rm-tabla .rm-in { border-color: var(--border-color); min-height: 42px; font-size: 16px; }
+  }
 </style>
 
 <div class="app-wrapper">
@@ -47,6 +63,13 @@
 
         <div class="ax-card" style="padding:20px;margin-bottom:16px;">
           <div style="font-size: 17px;font-weight:700;color:var(--text-primary);margin-bottom:14px;"><i class="bi bi-person" style="margin-right:6px;color:var(--color-primary);"></i>Datos del cliente</div>
+          <input type="hidden" name="cliente_id" id="hdClienteId" value="<%= datosIniciales?.cliente_id || '' %>">
+          <div class="rem-field ci-wrap" style="margin-bottom:12px">
+            <label for="cliBuscar">Buscar cliente</label>
+            <input id="cliBuscar" placeholder="Nombre o CUIT/DNI de un cliente que ya tengas…" autocomplete="off">
+            <div class="ci-drop" id="cliDrop" role="listbox"></div>
+            <div class="ci-chip" id="cliChip"><i class="bi bi-person-check-fill"></i> Cliente guardado: <span data-nombre></span><button type="button" data-quitar>Cambiar</button></div>
+          </div>
           <div class="rem-grid">
             <div class="rem-field">
               <label>Nombre / Razón social</label>
@@ -54,11 +77,11 @@
             </div>
             <div class="rem-field">
               <label>CUIT / DNI</label>
-              <input type="text" name="cliente_cuit" placeholder="20-12345678-9" value="<%= datosIniciales?.cliente_cuit || '' %>">
+              <input type="text" name="cliente_cuit" id="rm_cuit" placeholder="20-12345678-9" value="<%= datosIniciales?.cliente_cuit || '' %>">
             </div>
             <div class="rem-field">
               <label>Dirección de entrega</label>
-              <input type="text" name="cliente_direccion" placeholder="Calle y número" value="<%= datosIniciales?.cliente_direccion || '' %>">
+              <input type="text" name="cliente_direccion" id="rm_dir" placeholder="Calle y número" value="<%= datosIniciales?.cliente_direccion || '' %>">
             </div>
             <div class="rem-field">
               <label>Barrio</label>
@@ -66,16 +89,16 @@
             </div>
             <div class="rem-field">
               <label>Localidad</label>
-              <input type="text" name="cliente_localidad" placeholder="Ej: San Fernando del Valle" value="<%= datosIniciales?.cliente_localidad || '' %>">
+              <input type="text" name="cliente_localidad" id="rm_loc" placeholder="Ej: San Fernando del Valle" value="<%= datosIniciales?.cliente_localidad || '' %>">
             </div>
             <div class="rem-field">
               <label>Teléfono</label>
-              <input type="text" name="cliente_tel" placeholder="Opcional" value="<%= datosIniciales?.cliente_tel || '' %>">
+              <input type="text" name="cliente_tel" id="rm_tel" placeholder="Opcional" value="<%= datosIniciales?.cliente_tel || '' %>">
             </div>
             <div class="rem-field">
               <label>I.V.A.</label>
               <% const _condCli = datosIniciales?.cliente_cond_iva || 'Consumidor Final'; %>
-              <select name="cliente_cond_iva">
+              <select name="cliente_cond_iva" id="rm_iva">
                 <% ['Consumidor Final','Responsable Inscripto','Monotributista','Exento','No Responsable'].forEach(c => { %>
                 <option value="<%= c %>" <%= _condCli === c ? 'selected' : '' %>><%= c %></option>
                 <% }) %>
@@ -99,25 +122,28 @@
               <input type="number" name="validez_dias" min="1" placeholder="Ej: 1" value="<%= datosIniciales?.validez_dias || '' %>">
             </div>
           </div>
+          <label class="ci-guardar" id="cliGuardar"><input type="checkbox" name="guardar_cliente" value="1" checked> Guardar este cliente en Clientes</label>
         </div>
 
         <div class="ax-card" style="padding:20px;margin-bottom:16px;">
           <div style="font-size: 17px;font-weight:700;color:var(--text-primary);margin-bottom:14px;"><i class="bi bi-box-seam" style="margin-right:6px;color:var(--color-primary);"></i>Mercadería a entregar</div>
 
-          <div class="buscador-prod">
-            <i class="bi bi-search"></i>
-            <input type="text" id="buscarProducto" placeholder="Buscar producto por nombre o SKU para agregarlo..." autocomplete="off">
-            <div class="resultados-prod" id="resultadosProd"></div>
+          <div class="ci-linea sin-precio">
+            <div><label for="qCant">Cantidad</label><input id="qCant" class="num" inputmode="decimal" value="1"></div>
+            <div class="ci-c-prod ci-wrap"><label for="qProd">Producto o descripción</label>
+              <input id="qProd" placeholder="Buscá en Inventario, Catálogo o lo que ya cargaste… o escribí uno nuevo" autocomplete="off">
+              <div class="ci-drop" id="qDrop" role="listbox"></div></div>
+            <div><label for="qUni">Unidad</label><input id="qUni" list="dlUnidades" placeholder="unidad"></div>
+            <button type="button" class="ci-add" id="qAdd"><i class="bi bi-plus-lg"></i> Agregar</button>
           </div>
-
-          <div style="display:grid;grid-template-columns:1fr 90px 110px 36px;gap:8px;padding:0 0 6px;font-size: 12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);">
-            <span>Descripción</span><span>Cantidad</span><span>Unidad</span><span></span>
+          <div class="ci-ayuda"><span><kbd>Tab</kbd>/<kbd>Enter</kbd> pasa al siguiente</span><span><kbd>↑</kbd><kbd>↓</kbd> elegir de la lista</span><span><kbd>Enter</kbd> en el producto agrega</span></div>
+          <datalist id="dlUnidades"></datalist>
+          <div style="overflow-x:auto">
+            <table class="rm-tabla" data-sin-scroll>
+              <thead><tr><th style="width:100px;text-align:right">Cant.</th><th style="width:140px">Unidad</th><th>Descripción</th><th style="width:130px">Código</th><th style="width:44px"></th></tr></thead>
+              <tbody id="itemsBody"></tbody>
+            </table>
           </div>
-          <div id="itemsWrap"></div>
-
-          <button type="button" onclick="agregarItemManual()" style="margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:8px;border:1.5px dashed var(--border-color);background:transparent;color:var(--text-secondary);font-size: 14px;font-weight:600;cursor:pointer;">
-            <i class="bi bi-plus-lg"></i> Agregar ítem libre (sin buscar del inventario)
-          </button>
         </div>
 
         <div class="ax-card" style="padding:20px;margin-bottom:20px;">
@@ -138,73 +164,57 @@
 </div>
 
 <%- include('../partials/scripts') %>
+<script src="/js/unidades.js"></script>
+<script src="/js/carga-items.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>"></script>
 <script>
-const PRODUCTOS = <%- JSON.stringify((productos || []).map(p => ({ sku: p.sku, name: p.name }))) %>;
-let itemSeq = 0;
+const { esc } = AxCarga;
+const $ = id => document.getElementById(id);
+const PRODUCTOS = <%- JSON.stringify(productos || []) %>;
+const CATALOGO = <%- JSON.stringify(catalogo || []) %>;
+let MEMORIA = <%- JSON.stringify(memoria || []) %>;
+let items = <%- JSON.stringify((datosIniciales && datosIniciales.items || []).map(it => ({ sku: it.sku || null, nombre: it.nombre || '', descripcion: it.descripcion || '', cantidad: Number(it.cantidad || 1), unidad: it.unidad || '' }))) %>;
 
-function filaItem(nombre = '', descripcion = '', cantidad = 1, unidad = 'unidad', sku = '') {
-  itemSeq++;
-  const div = document.createElement('div');
-  div.className = 'item-row';
-  div.dataset.id = itemSeq;
-  div.innerHTML = `
-    <input type="text" class="it-nombre" placeholder="Descripción del producto" value="${nombre.replace(/"/g,'&quot;')}">
-    <input type="number" class="it-cantidad" min="0.01" step="0.01" value="${cantidad}">
-    <input type="text" class="it-unidad" placeholder="unidad" value="${unidad}">
-    <button type="button" class="btn-quitar" onclick="this.closest('.item-row').remove()"><i class="bi bi-trash"></i></button>
-  `;
-  div.dataset.sku = sku;
-  return div;
-}
+$('dlUnidades').innerHTML = AxUnidades.UNIDADES.map(u => `<option value="${esc(u.v)}">`).join('');
 
-function agregarItemManual() {
-  document.getElementById('itemsWrap').appendChild(filaItem());
-}
-
-function agregarProducto(p) {
-  document.getElementById('itemsWrap').appendChild(filaItem(p.name, '', 1, 'unidad', p.sku));
-  document.getElementById('buscarProducto').value = '';
-  document.getElementById('resultadosProd').classList.remove('open');
-}
-
-document.getElementById('buscarProducto').addEventListener('input', function() {
-  const q = this.value.trim().toLowerCase();
-  const cont = document.getElementById('resultadosProd');
-  if (!q) { cont.classList.remove('open'); cont.innerHTML = ''; return; }
-  const matches = PRODUCTOS.filter(p => p.name.toLowerCase().includes(q) || (p.sku||'').toLowerCase().includes(q)).slice(0, 12);
-  if (!matches.length) { cont.innerHTML = '<div class="resultado-item" style="color:var(--text-muted);">Sin resultados</div>'; cont.classList.add('open'); return; }
-  cont.innerHTML = matches.map(p => `<div class="resultado-item" onclick='agregarProducto(${JSON.stringify(p)})'><span>${p.name}</span><span>${p.sku||''}</span></div>`).join('');
-  cont.classList.add('open');
+const carga = AxCarga.CargaRapida({
+  cant: 'qCant', prod: 'qProd', uni: 'qUni', btn: 'qAdd', drop: 'qDrop', conPrecio: false,
+  fuentes: () => ({ productos: PRODUCTOS, catalogo: CATALOGO, memoria: MEMORIA }),
+  onAgregar(it) { items.push({ sku: it.sku, nombre: it.nombre, descripcion: it.descripcion, cantidad: it.cantidad, unidad: it.unidad || '' }); render(); },
+  async onBorrarMemoria(id, luego) {
+    const r = await fetch('/presupuestos/api/memoria/' + id, { method: 'DELETE' });
+    if (r.ok) { MEMORIA = MEMORIA.filter(m => m.id !== id); luego(); }
+  },
 });
 
-document.addEventListener('click', e => {
-  if (!e.target.closest('.buscador-prod')) document.getElementById('resultadosProd').classList.remove('open');
+function render() {
+  const tb = $('itemsBody');
+  if (!items.length) { tb.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-muted)">Todavía no hay ítems. Escribí la cantidad y el producto arriba.</td></tr>'; return; }
+  tb.innerHTML = items.map((i, k) => `<tr>
+    <td><input class="rm-in num" inputmode="decimal" value="${esc(i.cantidad)}" data-k="${k}" data-c="cantidad" aria-label="Cantidad"></td>
+    <td><input class="rm-in" list="dlUnidades" value="${esc(i.unidad)}" placeholder="unidad" data-k="${k}" data-c="unidad" aria-label="Unidad"></td>
+    <td class="c-nom"><input class="rm-in" value="${esc(i.nombre)}" data-k="${k}" data-c="nombre" aria-label="Descripción" style="font-weight:700"></td>
+    <td style="color:var(--text-muted);font-size:13px">${esc(i.sku || '—')}</td>
+    <td class="c-x"><button type="button" class="rm-x" data-quitar="${k}" aria-label="Quitar ${esc(i.nombre)}"><i class="bi bi-x-lg"></i></button></td>
+  </tr>`).join('');
+}
+$('itemsBody').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.c) return;
+  const i = items[Number(t.dataset.k)];
+  if (t.dataset.c === 'cantidad') { const v = AxCarga.num(t.value); i.cantidad = v > 0 ? v : 1; } else i[t.dataset.c] = t.value;
 });
+$('itemsBody').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (b) { items.splice(Number(b.dataset.quitar), 1); render(); } });
+$('itemsBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('rm-in')) { e.preventDefault(); carga.foco(); } });
 
-document.getElementById('formRemito').addEventListener('submit', function(e) {
-  const filas = [...document.querySelectorAll('#itemsWrap .item-row')];
-  const items = filas.map(f => ({
-    sku: f.dataset.sku || null,
-    nombre: f.querySelector('.it-nombre').value.trim(),
-    cantidad: parseFloat(f.querySelector('.it-cantidad').value) || 1,
-    unidad: f.querySelector('.it-unidad').value.trim() || 'unidad',
-  })).filter(it => it.nombre);
+AxCarga.BuscaCliente({
+  buscar: 'cliBuscar', drop: 'cliDrop', idHidden: 'hdClienteId', guardarBox: 'cliGuardar', chip: 'cliChip',
+  campos: { nombre: 'cliente_nombre', cuit: 'rm_cuit', tel: 'rm_tel', direccion: 'rm_dir', localidad: 'rm_loc', cond_iva: 'rm_iva' },
+  onElegir: () => carga.foco(),
+}).iniciar();
 
-  if (!items.length) {
-    e.preventDefault();
-    axAlert('Agregá al menos un ítem para el remito.');
-    return;
-  }
-  document.getElementById('items_json').value = JSON.stringify(items);
+$('formRemito').addEventListener('submit', e => {
+  const lista = items.filter(i => String(i.nombre || '').trim()).map(i => ({ ...i, unidad: AxUnidades.normalizar(i.unidad) }));
+  if (!lista.length) { e.preventDefault(); axAlert('Agregá al menos un ítem para el remito.'); carga.foco(); return; }
+  $('items_json').value = JSON.stringify(lista);
 });
-
-// Prellenar ítems si viene de un presupuesto
-<% if (datosIniciales && datosIniciales.items && datosIniciales.items.length) { %>
-  const itemsIniciales = <%- JSON.stringify(datosIniciales.items) %>;
-  itemsIniciales.forEach(it => {
-    document.getElementById('itemsWrap').appendChild(filaItem(it.nombre, it.descripcion || '', it.cantidad || 1, it.unidad || 'unidad', it.sku || ''));
-  });
-<% } else { %>
-  agregarItemManual();
-<% } %>
+render();
 </script>

@@ -1,0 +1,287 @@
+<%- include('../partials/movil_head', { title, conMapa: true }) %>
+<header class="mv-top">
+  <a class="mv-ib" href="/movil" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+  <h1>Hoja de ruta<small id="subFecha"></small></h1>
+  <button class="mv-ib" id="btnRecargar" aria-label="Actualizar"><i class="bi bi-arrow-clockwise"></i></button>
+</header>
+
+<div class="mv-wrap" style="padding-bottom:30px">
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="mv-btn sm" id="diaAnt" aria-label="Día anterior"><i class="bi bi-chevron-left"></i></button>
+    <input type="date" class="mv-input" id="fecha" style="flex:1;height:44px;font-size:16px">
+    <button class="mv-btn sm" id="diaSig" aria-label="Día siguiente"><i class="bi bi-chevron-right"></i></button>
+  </div>
+  <div class="mv-chips" id="zonas"></div>
+
+  <div class="mv-card" style="margin-top:10px;padding:12px 14px;display:flex;gap:10px;flex-wrap:wrap" id="resumen"></div>
+
+  <div id="mapa" class="mv-map" style="margin-top:10px"></div>
+  <div class="mv-btns" style="margin-top:8px">
+    <button class="mv-btn sm" id="btnCerca"><i class="bi bi-crosshair"></i> Ordenar por cercanía</button>
+    <button class="mv-btn sm" id="btnGmaps"><i class="bi bi-sign-turn-right"></i> Navegar recorrido</button>
+  </div>
+  <button class="mv-btn sm block" id="btnSalir" style="margin-top:8px;display:none"><i class="bi bi-truck"></i> Salir a repartir (marcar en reparto)</button>
+
+  <div class="mv-chips" style="margin-top:12px" id="tabs">
+    <button class="mv-chip on" data-tab="entregas">Entregas <span id="nEnt"></span></button>
+    <button class="mv-chip" data-tab="visitas">Visitas <span id="nVis"></span></button>
+  </div>
+  <div id="lista" style="margin-top:10px"></div>
+</div>
+
+<!-- Detalle del pedido -->
+<div class="mv-sheet full" id="shPedido">
+  <div class="mv-sheet-h"><h3 id="spTit">Pedido</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b" id="spBody"></div>
+  <div class="mv-sheet-f" id="spFoot"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/movil/core.js?v=<%= assetVersion %>"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), esc = AX.esc, fmt = AX.fmt;
+  const ESTADOS = { pendiente: ['Pendiente', 'warn'], preparado: ['Preparado', 'blue'], en_reparto: ['En reparto', 'violet'], entregado: ['Entregado', 'ok'], no_entregado: ['No entregado', 'bad'], cancelado: ['Cancelado', 'bad'] };
+  const S = { fecha: new URLSearchParams(location.search).get('fecha') || AX.hoy(), zona: '', tab: 'entregas', data: null, orden: null, yo: null };
+  const KEY_VIS = 'ax_mv_visitados';
+
+  // ── Mapa ──────────────────────────────────────────────────────
+  let map = null, capa = null, yoMarker = null;
+  function iniciarMapa() {
+    if (map || !window.L) return;
+    map = L.map('mapa', { zoomControl: true, attributionControl: true }).setView([-34.6, -58.4], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    capa = L.layerGroup().addTo(map);
+  }
+  function pin(n, color) {
+    return L.divIcon({ className: '', iconSize: [30, 30], iconAnchor: [15, 30], popupAnchor: [0, -28],
+      html: `<div class="mv-pin" style="background:${color}"><span>${n}</span></div>` });
+  }
+
+  // ── Visitas marcadas (solo en este celular, por día) ─────────
+  function visitados() { try { const v = JSON.parse(localStorage.getItem(KEY_VIS) || '{}'); return v[S.fecha] || []; } catch (_) { return []; } }
+  function marcarVisitado(id, on) {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY_VIS) || '{}');
+      const set = new Set(v[S.fecha] || []); on ? set.add(id) : set.delete(id);
+      // solo se guardan los últimos 10 días
+      v[S.fecha] = [...set]; Object.keys(v).sort().slice(0, -10).forEach(k => delete v[k]);
+      localStorage.setItem(KEY_VIS, JSON.stringify(v));
+    } catch (_) {}
+  }
+
+  // ── Datos ─────────────────────────────────────────────────────
+  async function cargar() {
+    $('fecha').value = S.fecha;
+    $('subFecha').textContent = AX.fechaLarga(S.fecha);
+    $('lista').innerHTML = '<div class="mv-empty"><i class="bi bi-hourglass-split"></i>Cargando…</div>';
+    try {
+      const [data, zonas] = await Promise.all([
+        AX.api(`/distribucion/api/ruta?fecha=${S.fecha}${S.zona ? '&zona=' + encodeURIComponent(S.zona) : ''}`),
+        AX.api('/distribucion/api/zonas').catch(() => []),
+      ]);
+      S.data = data; S.orden = null;
+      $('zonas').innerHTML = zonas.length ? `<button class="mv-chip ${!S.zona ? 'on' : ''}" data-z="">Todas</button>` + zonas.map(z => `<button class="mv-chip ${S.zona === z.zona ? 'on' : ''}" data-z="${esc(z.zona)}">${esc(z.zona)} (${z.n})</button>`).join('') : '';
+      pintar();
+    } catch (e) {
+      $('lista').innerHTML = `<div class="mv-empty"><i class="bi bi-wifi-off"></i>${esc(e.message)}</div>`;
+    }
+  }
+
+  function paradas() {
+    if (!S.data) return [];
+    const base = S.tab === 'entregas' ? S.data.entregas : S.data.visitas;
+    if (S.orden) {
+      const idx = new Map(S.orden.map((id, i) => [id, i]));
+      return [...base].sort((a, b) => (idx.has(a.cliente_id) ? idx.get(a.cliente_id) : 1e9) - (idx.has(b.cliente_id) ? idx.get(b.cliente_id) : 1e9));
+    }
+    return base;
+  }
+  const hecha = p => S.tab === 'entregas' ? ['entregado', 'cancelado'].includes(p.estado) : visitados().includes(p.cliente_id);
+
+  function pintar() {
+    const d = S.data;
+    const porCobrar = d.entregas.filter(e => !['entregado', 'cancelado'].includes(e.estado)).reduce((s, e) => s + Number(e.total || 0), 0);
+    const entregados = d.entregas.filter(e => e.estado === 'entregado').length;
+    $('resumen').innerHTML = `
+      <div style="flex:1;min-width:90px"><div class="mv-muted" style="font-size:12px;font-weight:800">ENTREGAS</div><b style="font-size:20px">${entregados}/${d.entregas.length}</b></div>
+      <div style="flex:1;min-width:90px"><div class="mv-muted" style="font-size:12px;font-weight:800">VISITAS</div><b style="font-size:20px">${d.visitas.length}</b></div>
+      <div style="flex:1.4;min-width:120px"><div class="mv-muted" style="font-size:12px;font-weight:800">A COBRAR</div><b style="font-size:20px">${fmt(porCobrar)}</b></div>`;
+    $('nEnt').textContent = d.entregas.length ? '(' + d.entregas.length + ')' : '';
+    $('nVis').textContent = d.visitas.length ? '(' + d.visitas.length + ')' : '';
+    $('btnSalir').style.display = d.entregas.some(e => ['pendiente', 'preparado'].includes(e.estado)) ? '' : 'none';
+
+    const ps = paradas();
+    // Lista
+    if (!ps.length) {
+      $('lista').innerHTML = S.tab === 'entregas'
+        ? `<div class="mv-empty"><i class="bi bi-inbox"></i>No hay entregas para este día${S.zona ? ' en ' + esc(S.zona) : ''}.</div>`
+        : `<div class="mv-empty"><i class="bi bi-calendar-x"></i>No hay clientes con visita los ${esc(nombreDia(d.dia))}.<br><span style="font-size:14px">Asigná días de visita desde el Mapa de clientes.</span></div>`;
+    } else {
+      let n = 0;
+      $('lista').innerHTML = ps.map(p => {
+        const ok = hecha(p); if (!ok) n++;
+        const tieneUb = p.lat != null && p.lng != null;
+        const est = S.tab === 'entregas' ? ESTADOS[p.estado] || ['', ''] : null;
+        const saldo = Number(p.saldo || 0);
+        return `<div class="mv-card mv-stop ${ok ? 'done' : ''}" data-c="${p.cliente_id}" data-p="${p.pedido_id || ''}">
+          <div class="h"><div class="n">${ok ? '<i class="bi bi-check-lg"></i>' : n}</div>
+            <div style="flex:1;min-width:0">
+              <div class="t">${esc(p.nombre)}</div>
+              <div class="d">${esc([p.direccion, p.localidad].filter(Boolean).join(', ') || 'Sin dirección')}</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                ${est ? `<span class="mv-badge ${est[1]}">${est[0]}</span><span class="mv-badge blue">Pedido #${p.pedido_id} · ${fmt(p.total)}</span>` : (ok ? '<span class="mv-badge ok">Visitado</span>' : '')}
+                ${saldo > 0.009 ? `<span class="mv-badge bad">Debe ${fmt(saldo)}</span>` : ''}
+                ${!tieneUb ? '<span class="mv-badge warn"><i class="bi bi-geo"></i> Sin ubicación</span>' : ''}
+              </div>
+              ${p.motivo ? `<div class="d" style="color:var(--mv-bad)">Motivo: ${esc(p.motivo)}</div>` : ''}
+              ${p.notas_reparto ? `<div class="d"><i class="bi bi-info-circle"></i> ${esc(p.notas_reparto)}</div>` : ''}
+            </div></div>
+          <div class="acts">
+            ${S.tab === 'entregas' && !['entregado', 'cancelado'].includes(p.estado) ? `<a class="mv-btn sm ok" href="/movil/vender?pedido=${p.pedido_id}"><i class="bi bi-cash-coin"></i> Entregar y cobrar</a>` : ''}
+            ${S.tab === 'entregas' ? `<button class="mv-btn sm" data-a="ver"><i class="bi bi-eye"></i> Ver</button>` : `<a class="mv-btn sm pri" href="/movil/pedido?cliente=${p.cliente_id}"><i class="bi bi-clipboard-plus"></i> Tomar pedido</a>`}
+            ${p.telefono ? `<a class="mv-btn sm" href="tel:${esc(AX.tel(p.telefono))}" aria-label="Llamar"><i class="bi bi-telephone"></i></a><a class="mv-btn sm" href="${esc(AX.wa(p.telefono))}" target="_blank" aria-label="WhatsApp"><i class="bi bi-whatsapp"></i></a>` : ''}
+            <a class="mv-btn sm" target="_blank" href="${esc(urlIr(p))}" aria-label="Cómo llegar"><i class="bi bi-sign-turn-right"></i></a>
+            ${S.tab === 'entregas' && !['entregado', 'cancelado', 'no_entregado'].includes(p.estado) ? `<button class="mv-btn sm bad" data-a="noent">No entregado</button>` : ''}
+            ${S.tab === 'visitas' ? `<button class="mv-btn sm" data-a="vis">${ok ? 'Desmarcar' : '<i class="bi bi-check2"></i> Visitado'}</button>` : ''}
+            ${!tieneUb ? `<a class="mv-btn sm" href="/distribucion/mapa?cliente=${p.cliente_id}"><i class="bi bi-geo-alt"></i> Ubicar</a>` : ''}
+          </div></div>`;
+      }).join('');
+    }
+    pintarMapa(ps);
+  }
+
+  function nombreDia(d) { return { dom: 'domingos', lun: 'lunes', mar: 'martes', mie: 'miércoles', jue: 'jueves', vie: 'viernes', sab: 'sábados' }[d] || d; }
+  function urlIr(p) {
+    if (p.lat != null && p.lng != null) return `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}&travelmode=driving`;
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.direccion, p.localidad].filter(Boolean).join(', ') || p.nombre);
+  }
+
+  function pintarMapa(ps) {
+    iniciarMapa(); if (!map) return;
+    capa.clearLayers();
+    const pts = [];
+    let n = 0;
+    ps.forEach(p => {
+      const ok = hecha(p); if (!ok) n++;
+      if (p.lat == null || p.lng == null) return;
+      const color = ok ? '#059669' : (S.tab === 'entregas' ? (p.estado === 'no_entregado' ? '#dc2626' : '#1B4FD8') : '#7c3aed');
+      const m = L.marker([p.lat, p.lng], { icon: pin(ok ? '✓' : n, color) }).addTo(capa);
+      m.bindPopup(`<b>${esc(p.nombre)}</b><br>${esc(p.direccion || '')}${p.pedido_id ? '<br>Pedido #' + p.pedido_id + ' · ' + fmt(p.total) : ''}`);
+      m.on('click', () => { const el = document.querySelector(`.mv-stop[data-c="${p.cliente_id}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+      if (!ok) pts.push([p.lat, p.lng]);
+    });
+    if (pts.length > 1) L.polyline(S.yo ? [S.yo, ...pts] : pts, { color: '#1B4FD8', weight: 3, opacity: .55, dashArray: '6 8' }).addTo(capa);
+    if (S.yo) {
+      if (yoMarker) yoMarker.remove();
+      yoMarker = L.circleMarker(S.yo, { radius: 8, color: '#fff', weight: 3, fillColor: '#2563eb', fillOpacity: 1 }).addTo(map).bindPopup('Estás acá');
+    }
+    const todos = ps.filter(p => p.lat != null).map(p => [p.lat, p.lng]);
+    if (S.yo) todos.push(S.yo);
+    if (todos.length === 1) map.setView(todos[0], 15);
+    else if (todos.length) map.fitBounds(todos, { padding: [30, 30], maxZoom: 16 });
+    setTimeout(() => map.invalidateSize(), 120);
+  }
+
+  // ── Mi ubicación + orden por cercanía (vecino más cercano) ──
+  function miUbicacion() {
+    return new Promise((res, rej) => {
+      if (!navigator.geolocation) return rej(new Error('Este equipo no tiene GPS'));
+      navigator.geolocation.getCurrentPosition(p => res([p.coords.latitude, p.coords.longitude]),
+        e => rej(new Error(e.code === 1 ? 'No diste permiso de ubicación' : 'No se pudo obtener la ubicación')), { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
+    });
+  }
+  const dist = (a, b) => { const R = 6371, t = x => x * Math.PI / 180; const dLa = t(b[0] - a[0]), dLo = t(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(t(a[0])) * Math.cos(t(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+  $('btnCerca').addEventListener('click', async () => {
+    const b = $('btnCerca'); b.disabled = true;
+    try {
+      S.yo = await miUbicacion();
+      const ps = paradas().filter(p => !hecha(p));
+      const con = ps.filter(p => p.lat != null), sin = ps.filter(p => p.lat == null);
+      const orden = []; let actual = S.yo; const resto = [...con];
+      while (resto.length) {
+        let mi = 0, md = Infinity;
+        resto.forEach((p, i) => { const dd = dist(actual, [p.lat, p.lng]); if (dd < md) { md = dd; mi = i; } });
+        const [p] = resto.splice(mi, 1); orden.push(p.cliente_id); actual = [p.lat, p.lng];
+      }
+      S.orden = [...orden, ...sin.map(p => p.cliente_id)];
+      pintar();
+      AX.toast('Ordenado desde donde estás', 'ok');
+      if (await AX.confirmar('¿Querés guardar este orden como el recorrido habitual de estos clientes?', { titulo: 'Guardar orden', si: 'Guardar', no: 'Solo por hoy' })) {
+        await AX.api('/distribucion/api/clientes/orden', { method: 'POST', body: { ids: S.orden } });
+        AX.toast('Orden guardado', 'ok');
+      }
+    } catch (e) { AX.toast(e.message, 'err'); }
+    b.disabled = false;
+  });
+
+  // Google Maps con todas las paradas pendientes (hasta 10)
+  $('btnGmaps').addEventListener('click', () => {
+    const ps = paradas().filter(p => !hecha(p) && p.lat != null).slice(0, 10);
+    if (!ps.length) { AX.toast('No hay paradas pendientes con ubicación', 'warn'); return; }
+    const dest = ps[ps.length - 1], wps = ps.slice(0, -1).map(p => `${p.lat},${p.lng}`).join('|');
+    let url = `https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lng}&travelmode=driving`;
+    if (wps) url += '&waypoints=' + encodeURIComponent(wps);
+    if (S.yo) url += `&origin=${S.yo[0]},${S.yo[1]}`;
+    window.open(url, '_blank');
+  });
+
+  // Marcar todas las entregas del día "en reparto"
+  $('btnSalir').addEventListener('click', async () => {
+    const ids = S.data.entregas.filter(e => ['pendiente', 'preparado'].includes(e.estado)).map(e => e.pedido_id);
+    if (!ids.length) return;
+    if (!await AX.confirmar(`Se marcan ${ids.length} pedidos como "En reparto".`, { titulo: 'Salir a repartir', si: 'Salir' })) return;
+    try { await AX.api('/distribucion/api/pedidos/estado-masivo', { method: 'POST', body: { ids, estado: 'en_reparto' } }); AX.toast('¡Buen reparto!', 'ok'); cargar(); }
+    catch (e) { AX.toast(e.message, 'err'); }
+  });
+
+  // ── Acciones de cada parada ──────────────────────────────────
+  $('lista').addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const card = b.closest('.mv-stop'); const cid = Number(card.dataset.c), pid = Number(card.dataset.p);
+    if (b.dataset.a === 'vis') { marcarVisitado(cid, !visitados().includes(cid)); pintar(); return; }
+    if (b.dataset.a === 'noent') {
+      const motivo = await AX.pedirDato({ titulo: 'No entregado', label: 'Motivo', valor: '', ayuda: 'Ej: cerrado, no estaba, rechazó la mercadería', boton: 'Guardar' });
+      if (motivo === null) return;
+      try { await AX.api(`/distribucion/api/pedidos/${pid}/estado`, { method: 'POST', body: { estado: 'no_entregado', motivo } }); AX.toast('Marcado como no entregado', 'ok'); cargar(); }
+      catch (er) { AX.toast(er.message, 'err'); }
+      return;
+    }
+    if (b.dataset.a === 'ver') verPedido(pid);
+  });
+
+  async function verPedido(id) {
+    $('spTit').textContent = 'Pedido #' + id;
+    $('spBody').innerHTML = '<div class="mv-empty"><i class="bi bi-hourglass-split"></i>Cargando…</div>';
+    $('spFoot').innerHTML = '';
+    AX.sheet.abrir('shPedido');
+    try {
+      const p = await AX.api('/distribucion/api/pedidos/' + id);
+      const est = ESTADOS[p.estado] || ['', ''];
+      $('spBody').innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="mv-badge ${est[1]}">${est[0]}</span><span class="mv-badge blue">Entrega ${esc(p.fecha_entrega || '')}</span>${p.vendedor ? `<span class="mv-badge violet">${esc(p.vendedor)}</span>` : ''}</div>
+        <b style="font-size:17px">${esc(p.cliente_nombre)}</b>
+        ${p.observaciones ? `<div class="mv-alert info" style="margin-top:10px"><i class="bi bi-chat-left-text"></i><div>${esc(p.observaciones)}</div></div>` : ''}
+        <div style="margin-top:10px">${p.items.map(i => `<div class="mv-item"><div class="info"><div class="nm">${esc(i.nombre)}</div><div class="pu">${(+i.cantidad).toString().replace('.', ',')} × ${fmt(i.precio)}</div></div><div class="st">${fmt(i.subtotal)}</div></div>`).join('')}</div>
+        <div class="mv-tots"><div class="r big"><span>Total</span><span>${fmt(p.total)}</span></div></div>`;
+      const abierto = !['entregado', 'cancelado'].includes(p.estado);
+      $('spFoot').innerHTML = `<div class="mv-btns">
+        ${abierto && ['pendiente', 'preparado', 'no_entregado'].includes(p.estado) ? `<a class="mv-btn" href="/movil/pedido?editar=${p.id}"><i class="bi bi-pencil"></i> Editar</a>` : `<a class="mv-btn" href="/distribucion/pedidos/${p.id}/imprimir" target="_blank"><i class="bi bi-printer"></i> Imprimir</a>`}
+        ${abierto ? `<a class="mv-btn ok" href="/movil/vender?pedido=${p.id}"><i class="bi bi-cash-coin"></i> Cobrar</a>` : `<a class="mv-btn" href="/distribucion/pedidos/${p.id}/imprimir" target="_blank"><i class="bi bi-printer"></i> Remito</a>`}
+      </div>`;
+    } catch (e) { $('spBody').innerHTML = `<div class="mv-empty">${esc(e.message)}</div>`; }
+  }
+
+  // ── Controles ────────────────────────────────────────────────
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; S.tab = b.dataset.tab; S.orden = null; $('tabs').querySelectorAll('.mv-chip').forEach(x => x.classList.toggle('on', x === b)); pintar(); });
+  $('zonas').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; S.zona = b.dataset.z; cargar(); });
+  $('fecha').addEventListener('change', () => { if ($('fecha').value) { S.fecha = $('fecha').value; cargar(); } });
+  $('diaAnt').addEventListener('click', () => { S.fecha = AX.sumarDias(S.fecha, -1); cargar(); });
+  $('diaSig').addEventListener('click', () => { S.fecha = AX.sumarDias(S.fecha, 1); cargar(); });
+  $('btnRecargar').addEventListener('click', cargar);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && S.data) cargar(); });   // al volver de cobrar
+
+  iniciarMapa();
+  cargar();
+})();
+</script>
+<%- include('../partials/movil_foot') %>

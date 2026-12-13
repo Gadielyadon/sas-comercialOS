@@ -1,4 +1,4 @@
-<script>try{if(window.innerWidth>768&&localStorage.getItem('axSbMini')==='1')document.body.classList.add('sidebar-mini');}catch(e){}</script>
+<script>try{if(window.innerWidth>768){document.body.classList.add('sidebar-mini');document.body.classList.remove('sidebar-collapsed');}}catch(e){}</script>
 <aside class="sidebar" id="sidebar">
 
   <!-- ── HEADER DEL SIDEBAR: logo + local en un solo bloque ── -->
@@ -22,7 +22,7 @@
       <% } else { %>
       <div style="flex:1"></div>
       <% } %>
-      <button type="button" class="sb-mini-btn" id="sbMiniBtn" title="Achicar menú (solo íconos)" aria-label="Achicar menú"><i class="bi bi-chevron-double-left"></i></button>
+      <button type="button" class="sb-mini-btn" id="sbMiniBtn" title="Abrir o achicar el menú" aria-label="Abrir o achicar el menú"><i class="bi bi-chevron-double-left"></i></button>
     </div>
   </div>
 
@@ -36,22 +36,22 @@
     </div>
   </div>
 
-  <!-- ── RECIENTES: las últimas pantallas visitadas ── -->
-  <div class="sb-recientes" id="sbRecientes" hidden>
-    <div class="sb-recientes-t"><i class="bi bi-clock-history"></i> Recientes</div>
-    <div id="sbRecientesLista"></div>
+  <!-- ── FIJADOS: las secciones que más usás (se eligen con el pin de cada opción) ── -->
+  <div class="sb-fijados" id="sbFijados" hidden>
+    <div class="sb-fijados-t">Fijados</div>
+    <div class="sb-fijados-lista" id="sbFijadosLista"></div>
   </div>
 
   <nav class="sidebar-nav">
 
-    <div class="nav-section-label">Operaciones</div>
+    <div class="nav-section-label" data-sbc="#FFFFFF">General</div>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('dashboard')) { %>
     <a href="/dashboard" data-kw="inicio resumen panel tablero estadisticas" class="nav-item <%= (typeof active !== 'undefined' && active === 'dashboard') ? 'active' : '' %>">
       <i class="bi bi-speedometer2"></i><span class="nav-text">Dashboard</span>
     </a>
     <% } %>
 
-    <div class="nav-section-label" style="margin-top:10px;">Ventas</div>
+    <div class="nav-section-label" data-sbc="#BFD4FF" style="margin-top:10px;">Ventas</div>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('ventas')) { %>
     <a href="/ventas" data-kw="vender cobrar pos mostrador ticket factura registradora" class="nav-item <%= (typeof active !== 'undefined' && active === 'ventas') ? 'active' : '' %>">
       <i class="bi bi-cart-check"></i><span class="nav-text">Punto de venta</span>
@@ -78,21 +78,35 @@
     </a>
     <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('presupuestos')) { %>
-    <% const presupSubAbierto = (typeof active !== 'undefined' && (active === 'presupuestos' || active === 'remitos')); %>
-    <div class="nav-group">
-      <a href="/presupuestos" data-kw="cotizacion cotizar presupuesto" class="nav-item <%= (typeof active !== 'undefined' && active === 'presupuestos') ? 'active' : '' %>">
-        <i class="bi bi-file-earmark-text"></i><span class="nav-text">Presupuestos</span>
-        <i class="bi bi-chevron-down nav-caret <%= presupSubAbierto ? 'open' : '' %>" onclick="event.preventDefault();event.stopPropagation();toggleNavSubmenu(this)"></i>
-      </a>
-      <div class="nav-submenu" style="<%= presupSubAbierto ? 'display:block;' : 'display:none;' %>">
-        <a href="/remitos" data-kw="entrega envio remito" class="nav-item nav-subitem <%= (typeof active !== 'undefined' && active === 'remitos') ? 'active' : '' %>">
-          <i class="bi bi-truck"></i><span class="nav-text">Remitos</span>
-        </a>
-      </div>
-    </div>
+    <div class="nav-section-label" data-sbc="#E4D4FF" style="margin-top:10px;">Presupuestos y remitos</div>
+    <a href="/presupuestos" data-kw="cotizacion cotizar presupuesto" class="nav-item <%= (typeof active !== 'undefined' && active === 'presupuestos') ? 'active' : '' %>">
+      <i class="bi bi-file-earmark-text"></i><span class="nav-text">Presupuestos</span>
+    </a>
+    <a href="/remitos" data-kw="entrega envio remito" class="nav-item <%= (typeof active !== 'undefined' && active === 'remitos') ? 'active' : '' %>">
+      <i class="bi bi-truck"></i><span class="nav-text">Remitos</span>
+    </a>
     <% } %>
 
-    <div class="nav-section-label" style="margin-top:10px;">Administración</div>
+    <% if (typeof esDistribucion !== 'undefined' && esDistribucion && (typeof tienePermiso === 'undefined' || tienePermiso('distribucion'))) { %>
+    <div class="nav-section-label" data-sbc="#B4F1E6" style="margin-top:10px;">Distribución</div>
+    <% if (moduloOn('preventa')) { %>
+    <a href="/distribucion/pedidos" data-kw="pedidos clientes preventa distribuidora reparto hoja de carga camioneta" class="nav-item <%= (typeof active !== 'undefined' && active === 'dist_pedidos') ? 'active' : '' %>" style="position:relative;">
+      <i class="bi bi-clipboard-check"></i><span class="nav-text">Pedidos de clientes</span>
+    </a>
+    <% } %>
+    <% if (moduloOn('mapa_clientes') || moduloOn('hoja_ruta')) { %>
+    <a href="/distribucion/mapa" data-kw="mapa clientes zonas ubicacion recorrido dias de visita" class="nav-item <%= (typeof active !== 'undefined' && active === 'dist_mapa') ? 'active' : '' %>">
+      <i class="bi bi-geo-alt"></i><span class="nav-text">Mapa de clientes</span>
+    </a>
+    <% } %>
+    <% if (moduloOn('hoja_ruta')) { %>
+    <a href="/movil/ruta" data-kw="hoja de ruta reparto entregas recorrido repartidor" class="nav-item">
+      <i class="bi bi-signpost-split"></i><span class="nav-text">Hoja de ruta</span>
+    </a>
+    <% } %>
+    <% } %>
+
+    <div class="nav-section-label" data-sbc="#FFE2B0" style="margin-top:10px;">Mercadería</div>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('inventario')) { %>
     <% const invSubAbierto = (typeof active !== 'undefined' && (active === 'inventario' || active === 'etiquetas')); %>
     <div class="nav-group">
@@ -122,29 +136,33 @@
       <i class="bi bi-trash3"></i><span class="nav-text">Merma / Consumo</span>
     </a>
     <% } %>
-    <% if (typeof tienePermiso === 'undefined' || tienePermiso('proveedores')) { %>
-    <a href="/proveedores" data-kw="compras deuda pagos facturas proveedor" class="nav-item <%= (typeof active !== 'undefined' && active === 'proveedores') ? 'active' : '' %>" style="position:relative;">
-      <i class="bi bi-truck"></i><span class="nav-text">Proveedores</span>
-      <span id="proveedoresBadge" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-size: 11.5px;font-weight:800;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center;"></span>
-    </a>
-    <% } %>
-    <a href="/pedidos" data-kw="pedido reposicion encargar comprar mercaderia" class="nav-item <%= (typeof active !== 'undefined' && active === 'pedidos') ? 'active' : '' %>" style="position:relative;">
-      <i class="bi bi-journal-check"></i><span class="nav-text">Pedidos</span>
-      <span id="pedidosBadge" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-size: 11.5px;font-weight:800;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center;"></span>
-    </a>
-    <% if (typeof tienePermiso === 'undefined' || tienePermiso('gastos')) { %>
-    <a href="/gastos" data-kw="egresos gasto pagos alquiler servicios sueldos" class="nav-item <%= (typeof active !== 'undefined' && active === 'gastos') ? 'active' : '' %>">
-      <i class="bi bi-receipt"></i><span class="nav-text">Gastos</span>
-    </a>
-    <% } %>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('importar')) { %>
     <a href="/importar" data-kw="excel planilla carga masiva csv subir" class="nav-item <%= (typeof active !== 'undefined' && active === 'importar') ? 'active' : '' %>">
       <i class="bi bi-file-earmark-arrow-up"></i><span class="nav-text">Importar</span>
     </a>
     <% } %>
 
+    <div class="nav-section-label" data-sbc="#FFD0D8" style="margin-top:10px;">Compras y gastos</div>
+    <% if (typeof tienePermiso === 'undefined' || tienePermiso('proveedores')) { %>
+    <a href="/proveedores" data-kw="compras deuda pagos facturas proveedor" class="nav-item <%= (typeof active !== 'undefined' && active === 'proveedores') ? 'active' : '' %>" style="position:relative;">
+      <i class="bi bi-truck"></i><span class="nav-text">Proveedores</span>
+      <span id="proveedoresBadge" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-size: 11.5px;font-weight:800;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center;"></span>
+    </a>
+    <% } %>
+    <% if (typeof tienePermiso === 'undefined' || tienePermiso('pedidos')) { %>
+    <a href="/pedidos" data-kw="pedido reposicion encargar comprar mercaderia" class="nav-item <%= (typeof active !== 'undefined' && active === 'pedidos') ? 'active' : '' %>" style="position:relative;">
+      <i class="bi bi-journal-check"></i><span class="nav-text"><%= (typeof moduloOn === 'function' && moduloOn('preventa')) ? 'Pedidos a proveedores' : 'Pedidos' %></span>
+      <span id="pedidosBadge" style="display:none;position:absolute;right:10px;top:50%;transform:translateY(-50%);background:#ef4444;color:#fff;font-size: 11.5px;font-weight:800;padding:1px 6px;border-radius:20px;min-width:18px;text-align:center;"></span>
+    </a>
+    <% } %>
+    <% if (typeof tienePermiso === 'undefined' || tienePermiso('gastos')) { %>
+    <a href="/gastos" data-kw="egresos gasto pagos alquiler servicios sueldos" class="nav-item <%= (typeof active !== 'undefined' && active === 'gastos') ? 'active' : '' %>">
+      <i class="bi bi-receipt"></i><span class="nav-text">Gastos</span>
+    </a>
+    <% } %>
+
     <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
-    <div class="nav-section-label" style="margin-top:10px;">Sistema</div>
+    <div class="nav-section-label" data-sbc="#DCE3EE" style="margin-top:10px;">Sistema</div>
     <a href="/sucursales" data-kw="locales sedes casa central depositos" class="nav-item <%= (typeof active !== 'undefined' && active === 'sucursales') ? 'active' : '' %>">
       <i class="bi bi-building"></i><span class="nav-text">Sucursales</span>
     </a>
@@ -155,7 +173,6 @@
       <i class="bi bi-shield-check"></i><span class="nav-text">Auditoría</span>
     </a>
 
-    <div class="nav-section-label" style="margin-top:10px;">Configuración</div>
     <a href="/catalogo" data-kw="tienda online catalogo publico web" class="nav-item <%= (typeof active !== 'undefined' && active === 'catalogo') ? 'active' : '' %>">
       <i class="bi bi-shop"></i><span class="nav-text">Catálogo</span>
     </a>
@@ -187,6 +204,13 @@
       </div>
     </div>
     
+    <div class="sb-rec-wrap">
+      <button type="button" class="sb-rec-btn" id="sbRecBtn" title="Recientes" aria-label="Pantallas recientes" aria-expanded="false" hidden><i class="bi bi-clock-history"></i></button>
+      <div class="sb-recientes" id="sbRecientes" hidden>
+        <div class="sb-recientes-t"><i class="bi bi-clock-history"></i> Recientes</div>
+        <div id="sbRecientesLista"></div>
+      </div>
+    </div>
     <a href="/logout" title="Cerrar sesión"
        style="margin-left:auto;color:rgba(255,255,255,0.45);font-size: 19.5px;text-decoration:none;padding:5px 7px;border-radius:6px;transition:color .15s;flex-shrink:0;"
        onmouseenter="this.style.color='#f87171'" onmouseleave="this.style.color='rgba(255,255,255,0.45)'">
@@ -198,6 +222,45 @@
 </aside>
 
 <div id="sidebarOverlay"></div>
+
+<%# ── Barra de navegación inferior: solo en celulares (≤768px), estilo app ── %>
+<% const _bnActive = (typeof active !== 'undefined') ? active : ''; %>
+<% const _bnMo = (k) => (typeof moduloOn === 'function') && moduloOn(k); %>
+<% const _bnTp = (k) => (typeof tienePermiso === 'undefined') || tienePermiso(k); %>
+<% if (_bnActive !== 'ventas') { %>
+<nav class="ax-bnav" id="axBnav" aria-label="Navegación rápida">
+  <a href="/dashboard" class="<%= _bnActive === 'dashboard' ? 'on' : '' %>"><i class="bi bi-speedometer2"></i><span>Inicio</span></a>
+  <% if (_bnTp('ventas')) { %>
+  <a href="<%= _bnMo('movil_vender') ? '/movil/vender' : '/ventas' %>"><i class="bi bi-cart-check"></i><span>Vender</span></a>
+  <% } %>
+  <% if (_bnMo('preventa') && _bnTp('distribucion')) { %>
+  <a href="/distribucion/pedidos" class="<%= _bnActive === 'dist_pedidos' ? 'on' : '' %>"><i class="bi bi-clipboard-check"></i><span>Pedidos</span></a>
+  <% } else if (_bnTp('clientes')) { %>
+  <a href="/clientes" class="<%= _bnActive === 'clientes' ? 'on' : '' %>"><i class="bi bi-people"></i><span>Clientes</span></a>
+  <% } %>
+  <a href="#" id="axBnavMenu"><i class="bi bi-list"></i><span>Menú</span></a>
+</nav>
+<script>
+(function () {
+  var m = document.getElementById('axBnavMenu');
+  if (m) m.addEventListener('click', function (e) { e.preventDefault(); var h = document.getElementById('axTopbarHamburger'); if (h) h.click(); });
+  document.body.classList.add('ax-con-bnav');
+})();
+</script>
+<% } %>
+<script>
+(function () {
+  // "Abrir el inicio móvil al entrar" (se activa desde /movil, solo en este equipo)
+  try {
+    if (localStorage.getItem('ax_movil_inicio') === '1' && window.innerWidth <= 900 &&
+        /\/login/.test(document.referrer || '') && !sessionStorage.getItem('ax_movil_redir') &&
+        (location.pathname === '/dashboard' || location.pathname === '/ventas')) {
+      sessionStorage.setItem('ax_movil_redir', '1');
+      location.replace('/movil');
+    }
+  } catch (e) {}
+})();
+</script>
 
 <!-- ── PANEL DE NOTIFICACIONES FLOTANTE ── -->
 <div id="notifPanel" style="display:none;position:fixed;top:70px;left:12px;width:320px;background:var(--bg-card);border:1px solid var(--border-color);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25),0 4px 16px rgba(0,0,0,.12);z-index:9999;overflow:hidden;">
@@ -359,6 +422,50 @@
   body.sidebar-mini .sb-conn { justify-content:center; padding:9px 0; }
   body.sidebar-mini .sb-user-row { flex-direction:column; gap:6px; }
   body.sidebar-mini .sb-user-row .user-mini { flex:none; justify-content:center; padding:4px 0; gap:0; }
+}
+
+/* ═════ Menú v3.9: un color por área, Remitos a la vista, fijados y recientes al pie ═════ */
+.sidebar .nav-section-label { color: var(--sbc, rgba(255,255,255,.7)) !important; opacity: 1; letter-spacing: .07em; }
+.sidebar .nav-section-label::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--sbc, #fff); margin-right: 8px; vertical-align: 1px; }
+.sidebar .nav-section-label.sb-collapsible::before { flex-shrink: 0; }
+.sidebar .nav-item > i.bi:first-child { color: var(--sbc, #fff); }
+.sidebar .nav-item.active { background: #fff !important; color: #1B4FD8 !important; box-shadow: 0 4px 14px rgba(0,0,0,.14) !important; font-weight: 800; }
+.sidebar .nav-item.active > i.bi:first-child, .sidebar .nav-item.active .nav-text { color: #1B4FD8 !important; }
+.sidebar .nav-item { position: relative; }
+.sb-pin { margin-left: auto; flex-shrink: 0; width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: rgba(255,255,255,.55); display: none; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; }
+.sidebar .nav-item:hover .sb-pin, .sb-pin.on { display: flex; }
+.sb-pin.on { color: #FDE68A; }
+.sb-pin:hover { background: rgba(255,255,255,.18); color: #fff; }
+.sidebar .nav-item.active .sb-pin { color: #1B4FD8; }
+.sidebar .nav-item .nav-count ~ .sb-pin, .sidebar .nav-item [id$="Badge"] ~ .sb-pin { margin-left: 6px; }
+@media (pointer: coarse) { .sb-pin { display: none !important; } }
+
+.sb-fijados { padding: 8px 14px 2px; flex-shrink: 0; }
+.sb-fijados[hidden] { display: none; }
+.sb-fijados-t { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.7); margin-bottom: 6px; }
+.sb-fijados-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.sb-fijado { font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; text-decoration: none; white-space: nowrap; border: 1px solid transparent; }
+.sb-fijado:hover { background: rgba(255,255,255,.24); color: #fff; }
+.sb-fijado.on { background: #fff; color: #1B4FD8; }
+
+.sb-rec-wrap { position: relative; flex-shrink: 0; }
+.sb-rec-btn { width: 34px; height: 34px; border: 0; border-radius: 9px; background: rgba(255,255,255,.12); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+.sb-rec-btn[hidden] { display: none; }
+.sb-rec-btn:hover { background: rgba(255,255,255,.24); }
+.sb-rec-wrap .sb-recientes { position: absolute; bottom: calc(100% + 8px); right: -40px; width: 230px; background: #0f2a4d; border: 1px solid rgba(255,255,255,.18); border-radius: 12px; padding: 6px 0 8px; box-shadow: 0 16px 40px rgba(0,0,0,.4); z-index: 50; display: block !important; }
+.sb-rec-wrap .sb-recientes[hidden] { display: none !important; }
+
+/* Abierto flotando sobre la pantalla (sin correr el contenido) */
+@media (min-width: 769px) {
+  body.sb-flotante { --sidebar-width: 76px; }
+  body.sb-flotante .sidebar { width: 268px !important; z-index: 1200; box-shadow: 12px 0 40px rgba(8, 20, 50, .35); }
+  body.sb-flotante .sb-mini-btn i { transform: none; }
+  body.sidebar-mini .sb-fijados, body.sidebar-mini .sb-pin, body.sidebar-mini .sidebar .nav-section-label::before { display: none !important; }
+  body.sidebar-mini .sidebar .nav-section-label { background: var(--sbc, rgba(255,255,255,.16)) !important; opacity: .55; height: 3px !important; border-radius: 2px; }
+  body.sidebar-mini .sb-rec-btn { width: 44px; }
+  body.sidebar-mini .sb-rec-wrap .sb-recientes { left: 60px; right: auto; bottom: 0; }
+  /* En escritorio el botón ☰ de la barra azul ya no hace falta */
+  #axTopbarHamburger { display: none !important; }
 }
 </style>
 
@@ -564,9 +671,8 @@ window.axNotif=(function(){
     btn.onclick = () => {
       if (isMobile()) {
         window.openSidebar();
-      } else {
-        document.body.classList.toggle('sidebar-collapsed');
-        localStorage.setItem('sidebarCollapsed', document.body.classList.contains('sidebar-collapsed') ? '1' : '0');
+      } else if (window.axSidebarMini) {
+        axSidebarMini.alternar();
       }
     };
 
@@ -580,10 +686,9 @@ window.axNotif=(function(){
     if (sb) observer.observe(sb, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // Restaurar preferencia de menú colapsado (no depende del botón)
-  if (!isMobile() && localStorage.getItem('sidebarCollapsed') === '1') {
-    document.body.classList.add('sidebar-collapsed');
-  }
+  // v3.9: en escritorio el menú ya no se esconde del todo: queda achicado con íconos
+  try { localStorage.removeItem('sidebarCollapsed'); } catch (e) {}
+  if (!isMobile()) document.body.classList.remove('sidebar-collapsed');
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initHamburguesa);
@@ -944,26 +1049,29 @@ window.axNotif=(function(){
   const btn  = document.getElementById('sbMiniBtn');
   const MINI_KEY = 'axSbMini';
   const desktop = () => window.innerWidth > 768;
-  const prefMini = () => { try { return localStorage.getItem(MINI_KEY) === '1'; } catch (e) { return false; } };
-  let miniTemp = false;                       // abierto un momento (para buscar) sin cambiar la preferencia
+  // v3.9: al entrar a cualquier sección el menú queda achicado (solo íconos).
+  // Con el botón » se abre flotando encima de la pantalla; al elegir otra sección se vuelve a achicar.
+  const prefMini = () => true;
+  let miniTemp = false;                       // abierto flotando
 
   /* ── Modo compacto ── */
   function aplicarMini(emitir) {
     body.classList.toggle('sidebar-mini', desktop() && prefMini() && !miniTemp);
+    body.classList.toggle('sb-flotante', desktop() && miniTemp);
     if (btn) {
       const m = body.classList.contains('sidebar-mini');
-      btn.title = m ? 'Expandir menú' : 'Achicar menú (solo íconos)';
+      btn.title = m ? 'Abrir menú' : 'Achicar menú';
       btn.setAttribute('aria-label', btn.title);
     }
     if (emitir) setTimeout(() => window.dispatchEvent(new Event('resize')), 260);   // que gráficos y fades se reacomoden
   }
-  if (btn) btn.addEventListener('click', () => {
-    const esMini = body.classList.contains('sidebar-mini');
-    miniTemp = false;
-    try { localStorage.setItem(MINI_KEY, esMini ? '0' : '1'); } catch (e) {}
-    ocultarTip(); aplicarMini(true);
-  });
+  function alternar() { miniTemp = !miniTemp; ocultarTip(); aplicarMini(false); }
+  if (btn) btn.addEventListener('click', e => { e.stopPropagation(); alternar(); });
+  // Abierto flotando: se cierra al tocar afuera, con Esc o al elegir una sección
+  document.addEventListener('click', e => { if (miniTemp && !sb.contains(e.target) && !e.target.closest('#axTopbarHamburger')) { miniTemp = false; aplicarMini(false); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && miniTemp && document.activeElement !== document.getElementById('sbSearch')) { miniTemp = false; aplicarMini(false); } });
   window.axSidebarMini = {
+    alternar,
     expandirTemp() { if (body.classList.contains('sidebar-mini')) { miniTemp = true; ocultarTip(); aplicarMini(false); } },
     restaurar()    { if (miniTemp) { miniTemp = false; aplicarMini(false); } }
   };
@@ -976,7 +1084,7 @@ window.axNotif=(function(){
   tip.id = 'sbTip';
   body.appendChild(tip);
   let tipEl = null;
-  const SEL = 'a.nav-item, .sb-search, .sb-conn, .user-mini, .sb-user-row > a[href="/logout"], .sb-empresa, #sbMiniBtn';
+  const SEL = 'a.nav-item, .sb-search, .sb-conn, .user-mini, .sb-user-row > a[href="/logout"], .sb-empresa, #sbMiniBtn, #sbRecBtn';
   function datosTip(el) {
     const tit = el.dataset.tb || el.title || '';
     if (el.matches('a.nav-item')) return { t: ((el.querySelector('.nav-text') || el).textContent || '').trim(), d: tit };
@@ -987,7 +1095,8 @@ window.axNotif=(function(){
       return { t: n ? n.textContent.trim() : 'Usuario', d: r ? r.textContent.trim() : '' };
     }
     if (el.matches('.sb-empresa')) return { t: tit || 'Local', d: '' };
-    if (el.id === 'sbMiniBtn') return { t: 'Expandir menú', d: '' };
+    if (el.id === 'sbMiniBtn') return { t: 'Abrir menú', d: '' };
+    if (el.id === 'sbRecBtn') return { t: 'Recientes', d: '' };
     return { t: tit || 'Cerrar sesión', d: '' };
   }
   function mostrarTip(el) {
@@ -1054,6 +1163,68 @@ window.axNotif=(function(){
     l.append(i, t);
     lista.appendChild(l);
   });
-  if (mostrar.length) cont.hidden = false;
+  const rbtn = document.getElementById('sbRecBtn');
+  if (mostrar.length && rbtn) {
+    rbtn.hidden = false;
+    rbtn.addEventListener('click', e => {
+      e.stopPropagation();
+      const abrir = cont.hidden;
+      cont.hidden = !abrir;
+      rbtn.setAttribute('aria-expanded', String(abrir));
+    });
+    document.addEventListener('click', e => { if (!cont.hidden && !cont.contains(e.target)) { cont.hidden = true; rbtn.setAttribute('aria-expanded', 'false'); } });
+  }
+
+  /* ── Colores por área + secciones vacías ── */
+  let color = '#FFFFFF', labelAct = null, cuenta = new Map();
+  Array.from(nav.children).forEach(el => {
+    if (el.classList.contains('nav-section-label')) {
+      color = el.dataset.sbc || '#FFFFFF'; labelAct = el; cuenta.set(el, 0);
+      el.style.setProperty('--sbc', color);
+      return;
+    }
+    el.style.setProperty('--sbc', color);
+    el.querySelectorAll('a.nav-item').forEach(a => a.style.setProperty('--sbc', color));
+    if (labelAct && (el.matches('a.nav-item') || el.querySelector('a.nav-item'))) cuenta.set(labelAct, cuenta.get(labelAct) + 1);
+  });
+  cuenta.forEach((n, lab) => { if (!n) lab.style.display = 'none'; });
+
+  /* ── Fijados: las secciones que el usuario quiere tener a mano ── */
+  const fbox = document.getElementById('sbFijados'), flista = document.getElementById('sbFijadosLista');
+  const FKEY = 'axSbFijados:' + usuario;
+  let fijados;
+  try { fijados = JSON.parse(localStorage.getItem(FKEY) || 'null'); } catch (e) { fijados = null; }
+  if (!Array.isArray(fijados)) fijados = ['/presupuestos', '/remitos', '/clientes'];
+  function pintarFijados() {
+    if (!fbox || !flista) return;
+    flista.innerHTML = '';
+    const ok = fijados.map(h => opciones.find(a => hrefDe(a) === h)).filter(Boolean).slice(0, 6);
+    ok.forEach(a => {
+      const l = document.createElement('a');
+      l.className = 'sb-fijado' + (a.classList.contains('active') ? ' on' : '');
+      l.href = hrefDe(a);
+      l.style.setProperty('--sbc', a.style.getPropertyValue('--sbc') || '#fff');
+      l.textContent = ((a.querySelector('.nav-text') || a).textContent || '').trim();
+      flista.appendChild(l);
+    });
+    fbox.hidden = !ok.length;
+    opciones.forEach(a => { const b = a.querySelector('.sb-pin'); if (b) b.classList.toggle('on', fijados.includes(hrefDe(a))); });
+  }
+  opciones.forEach(a => {
+    const h = hrefDe(a);
+    if (!h || h === '#') return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'sb-pin';
+    b.setAttribute('aria-label', 'Fijar arriba');
+    b.innerHTML = '<i class="bi bi-pin-angle"></i>';
+    b.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      fijados = fijados.includes(h) ? fijados.filter(x => x !== h) : fijados.concat(h).slice(-6);
+      try { localStorage.setItem(FKEY, JSON.stringify(fijados)); } catch (er) {}
+      pintarFijados();
+    });
+    a.appendChild(b);
+  });
+  pintarFijados();
 })();
 </script>

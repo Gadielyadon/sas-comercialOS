@@ -12,7 +12,10 @@ try {
   app.locals.assetVersion = Math.floor(Math.max(
     fs.statSync(path.join(__dirname, 'public', 'css', 'styles.css')).mtimeMs,
     fs.statSync(path.join(__dirname, 'public', 'js', 'offline.js')).mtimeMs,
-    fs.statSync(path.join(__dirname, 'public', 'js', 'axauth.js')).mtimeMs
+    fs.statSync(path.join(__dirname, 'public', 'js', 'axauth.js')).mtimeMs,
+    ...['css/mobile.css', 'css/movil.css', 'js/movil/core.js', 'js/movil/vender.js'].map(f => {
+      try { return fs.statSync(path.join(__dirname, 'public', f)).mtimeMs; } catch (_) { return 0; }
+    })
   ));
 } catch (e) {
   app.locals.assetVersion = Date.now();
@@ -20,6 +23,17 @@ try {
 
 // ── Trust proxy — necesario para cookies seguras detrás de Nginx ──
 app.set('trust proxy', 1);
+
+// ── Cabeceras de seguridad estándar ───────────────────────────
+app.disable('x-powered-by');                       // no anunciar con qué está hecho el sistema
+app.use((req, res, next) => {
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.set('Referrer-Policy', 'strict-origin-when-cross-origin');
+  // Que otra página no pueda mostrar el sistema "embebido" para engañar al usuario.
+  // El catálogo público queda libre por si el cliente lo pone dentro de su propia web.
+  if (req.path !== '/vidriera' && !req.path.startsWith('/img/p/')) res.set('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
 
 // ── Compresión gzip — reduce respuestas hasta 6x ──────────────
 try {
@@ -160,6 +174,8 @@ app.use(session({
   saveUninitialized: false,
   cookie: {
     secure: process.env.NODE_ENV === 'production',
+    httpOnly: true,
+    sameSite: 'lax',
     // maxAge se recalcula en cada login — ver loginHandler en auth.routes.js
     maxAge: 1000 * 60 * 60 * 24  // 24h de fallback, el login lo reemplaza
   }
@@ -179,7 +195,7 @@ app.use((req, res, next) => {
   const openPaths = ['/login', '/logout'];
   // La vidriera digital (catálogo público) y su panel oculto de activación
   // no requieren sesión — son para clientes finales y para vos por URL secreta.
-  if (openPaths.includes(req.path) || req.path === '/vidriera' || req.path.startsWith('/admin/vidriera')) {
+  if (openPaths.includes(req.path) || req.path === '/vidriera' || req.path.startsWith('/admin/vidriera') || req.path.startsWith('/admin/sistema') || req.path.startsWith('/img/p/')) {
     return next();
   }
 
@@ -202,6 +218,15 @@ app.use((req, res, next) => {
 
   // El Service Worker usa esto para guardar las pantallas por usuario (modo sin internet)
   res.set('X-AX-User', String(u.id));
+
+  // Administrador todavía con la contraseña de fábrica: hasta que elija su usuario y
+  // contraseña propios, solo puede ver la pantalla de primer ingreso.
+  if (req.session.debeConfigurar && req.path !== '/primer-ingreso' && req.path !== '/logout') {
+    if (req.path.startsWith('/api/') || (req.headers.accept || '').includes('application/json')) {
+      return res.status(403).json({ error: 'Primero elegí tu usuario y contraseña.', primer_ingreso: true });
+    }
+    return res.redirect('/primer-ingreso');
+  }
 
   next();
 });
@@ -304,6 +329,16 @@ try {
   });
 }
 
+// ── Módulos habilitados para este cliente (comercio / distribuidora) ──
+try {
+  const { injectModulos } = require('./middlewares/modulos.middleware');
+  app.use(injectModulos);
+  console.log('✅  Módulos OK');
+} catch(e) {
+  app.use((req, res, next) => { res.locals.modulos = {}; res.locals.moduloOn = () => false; res.locals.esDistribucion = false; next(); });
+  console.log('⚠️   modulos.middleware error:', e.message);
+}
+
 // ── Sucursal middleware (si existe) ───────────────────────────
 try {
   const { injectSucursal } = require('./middlewares/sucursal.middleware');
@@ -341,6 +376,12 @@ app.use((req, res, next) => {
         nombre: getNombre ? getNombre.value : '',
         logo:   getLogo   ? getLogo.value   : '',
       };
+      // El logo se guarda como texto (data:image...). Para las pantallas se usa una URL corta
+      // (/img/logo?v=...) así el navegador lo descarga una vez y no viaja dentro de cada página.
+      const lg = _empresaCache.logo;
+      _empresaCache.logoUrl = (lg && lg.startsWith('data:image/'))
+        ? '/img/logo?v=' + require('crypto').createHash('sha1').update(lg).digest('hex').slice(0, 12)
+        : lg;
       _empresaCacheAt = now;
     } catch(e) {
       _empresaCache = { nombre: '', logo: '' };
@@ -348,7 +389,20 @@ app.use((req, res, next) => {
   }
   res.locals.empresa_nombre = _empresaCache.nombre;
   res.locals.empresa_logo   = _empresaCache.logo;
+  res.locals.empresa_logo_url = _empresaCache.logoUrl || _empresaCache.logo;
   next();
+});
+
+// Logo del negocio servido aparte (ver arriba: empresa_logo_url)
+app.get('/img/logo', (req, res) => {
+  try {
+    const { get } = require('./db');
+    const r = get(`SELECT value FROM config WHERE key=?`, ['empresa_logo']);
+    const m = r && typeof r.value === 'string' && /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(r.value);
+    if (!m) return res.status(404).end();
+    res.set('Cache-Control', req.query.v ? 'private, max-age=31536000, immutable' : 'private, max-age=300');
+    res.type(m[1]).send(Buffer.from(m[2], 'base64'));
+  } catch (e) { res.status(500).end(); }
 });
 
 // ── Rutas ─────────────────────────────────────────────────────
@@ -361,7 +415,7 @@ try {
 // Caja
 try {
   const cajaRoutes = require('./routes/caja.routes');
-  app.use('/caja', cajaRoutes);
+  app.use('/caja', require('./middlewares/auth.middleware').requirePermiso('caja'), cajaRoutes);
 } catch(e) { console.log('⚠️   caja.routes no encontrado'); }
 
 // API
@@ -407,21 +461,28 @@ try {
 // Presupuestos
 try {
   const presupuestosRoutes = require('./routes/presupuestos.routes');
-  app.use('/presupuestos', presupuestosRoutes);
+  // Presupuestos: con su permiso. Desde el Punto de Venta también se puede crear uno
+  // (botón "Guardar como presupuesto") y verlo para imprimirlo, con el permiso de Ventas.
+  app.use('/presupuestos', (req, res, next) => {
+    const { requirePermiso } = require('./middlewares/auth.middleware');
+    const desdePOS = (req.method === 'POST' && (req.path === '/crear' || /^\/api\/\d+\/crear-cliente\/?$/.test(req.path)))
+      || (req.method === 'GET' && /^\/(ver\/\d+|pdf\/\d+|api\/\d+\/cliente)\/?$/.test(req.path));
+    return (desdePOS ? requirePermiso('presupuestos', 'ventas') : requirePermiso('presupuestos'))(req, res, next);
+  }, presupuestosRoutes);
   console.log('✅  Presupuestos routes OK');
 } catch(e) { console.log('⚠️   presupuestos.routes error:', e.message); }
 
 // Remitos
 try {
   const remitosRoutes = require('./routes/remitos.routes');
-  app.use('/remitos', remitosRoutes);
+  app.use('/remitos', require('./middlewares/auth.middleware').requirePermiso('presupuestos'), remitosRoutes);
   console.log('✅  Remitos routes OK');
 } catch(e) { console.log('⚠️   remitos.routes error:', e.message); }
 
 // Pedidos y Faltantes
 try {
   const pedidosRoutes = require('./routes/pedidos.routes');
-  app.use('/pedidos', pedidosRoutes);
+  app.use('/pedidos', require('./middlewares/auth.middleware').requirePermiso('pedidos'), pedidosRoutes);
   console.log('✅  Pedidos routes OK');
 } catch(e) { console.log('⚠️   pedidos.routes error:', e.message); }
 
@@ -471,6 +532,48 @@ try {
   app.use('/api/ayuda', require('./routes/ayuda.routes'));
   console.log('✅  Asistente de ayuda OK');
 } catch(e) { console.log('⚠️   ayuda.routes error:', e.message); }
+
+// Foto de un producto, servida aparte de la lista (ver products.service: _conUrlImagen).
+// Con ?v=... la URL cambia cuando cambia la foto, así que el navegador la guarda un año.
+app.get('/img/p/:sku', (req, res) => {
+  try {
+    // Sin sesión (catálogo público): solo fotos de productos que se publican en el catálogo
+    if (!req.session?.user) {
+      const pub = require('./db').get(`SELECT COALESCE(publicar_vidriera, 1) AS pub FROM products WHERE sku = ?`, [String(req.params.sku)]);
+      if (!pub || !pub.pub) return res.status(404).end();
+    }
+    const dato = require('./services/products.service').getImagen(req.params.sku);
+    const m = typeof dato === 'string' && /^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i.exec(dato);
+    if (!m) {
+      if (typeof dato === 'string' && /^https?:\/\//i.test(dato)) return res.redirect(dato);
+      return res.status(404).end();
+    }
+    const etag = '"' + require('crypto').createHash('sha1').update(dato).digest('base64').slice(0, 16) + '"';
+    res.set('Cache-Control', req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300');
+    res.set('ETag', etag);
+    if (req.headers['if-none-match'] === etag) return res.status(304).end();
+    res.type(m[1]).send(Buffer.from(m[2], 'base64'));
+  } catch (e) { res.status(500).end(); }
+});
+
+// Panel oculto del dueño de AxSoft: tipo de negocio y módulos (/admin/sistema?clave=...)
+try {
+  app.use('/', require('./routes/admin_sistema.routes'));
+  console.log('✅  Panel del sistema OK');
+} catch(e) { console.log('⚠️   admin_sistema.routes error:', e.message); }
+
+// Distribución: pedidos de clientes, mapa, zonas y hoja de ruta
+try {
+  require('./services/distribucion.service').initSchema();
+  app.use('/distribucion', require('./routes/distribucion.routes'));
+  console.log('✅  Distribución OK');
+} catch(e) { console.log('⚠️   distribucion error:', e.message); }
+
+// Versión para celular (vender, tomar pedidos, hoja de ruta)
+try {
+  app.use('/movil', require('./routes/movil.routes'));
+  console.log('✅  Móvil OK');
+} catch(e) { console.log('⚠️   movil.routes error:', e.message); }
 
 // Main (dashboard, ventas, inventario, sucursales)
 const mainRoutes = require('./routes/main.routes');

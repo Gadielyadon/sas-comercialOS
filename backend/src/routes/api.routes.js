@@ -618,7 +618,11 @@ router.get('/config', (req, res) => {
     const { all } = require('../db');
     const rows = all(`SELECT key, value FROM config`);
     const cfg  = {};
-    rows.forEach(r => { cfg[r.key] = r.value; });
+    // Claves y contraseñas del negocio (Gmail, Mercado Pago, certificados de AFIP):
+    // solo las ve el administrador (las usa en Ajustes). Ninguna otra pantalla las necesita.
+    const esAdmin = String(req.session?.user?.role || '').toLowerCase() === 'admin';
+    const SECRETO = require('../services/config.service').CLAVE_SECRETA;
+    rows.forEach(r => { if (esAdmin || !SECRETO.test(r.key)) cfg[r.key] = r.value; });
     res.json(cfg);
   } catch(e) { res.json({}); }
 });
@@ -628,6 +632,7 @@ router.put('/config', requireAdmin, (req, res) => {
     const { run } = require('../db');
     run(`CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT)`);
     for (const [key, value] of Object.entries(req.body)) {
+      if (String(key).startsWith('sistema_')) continue;   // tipo de negocio y módulos: solo desde el panel de AxSoft
       run(`INSERT INTO config (key, value) VALUES (?, ?)
            ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
         [String(key), value !== null && value !== undefined ? String(value) : '']);
@@ -645,6 +650,7 @@ router.post('/config', requireAdmin, (req, res) => {
     const { run } = require('../db');
     run(`CREATE TABLE IF NOT EXISTS config (key TEXT PRIMARY KEY, value TEXT)`);
     for (const [key, value] of Object.entries(req.body)) {
+      if (String(key).startsWith('sistema_')) continue;   // tipo de negocio y módulos: solo desde el panel de AxSoft
       run(`INSERT INTO config (key, value) VALUES (?, ?)
            ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
         [String(key), String(value)]);

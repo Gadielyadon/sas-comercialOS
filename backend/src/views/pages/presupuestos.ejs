@@ -36,6 +36,10 @@
   .badge-Enviado   { background: rgba(59,130,246,.1);  color: #3b82f6; }
   .badge-Aprobado  { background: rgba(16,185,129,.1);  color: #10b981; }
   .badge-Rechazado { background: rgba(239,68,68,.1);   color: #ef4444; }
+  .badge-Pendiente { background: rgba(59,130,246,.1);  color: #2563eb; }
+  .badge-Vendido   { background: rgba(16,185,129,.12); color: #059669; }
+  .badge-Vencido   { background: rgba(107,114,128,.12); color: #6b7280; }
+  .btn-accion.pdf  { border-color: rgba(27,79,216,.35); color: #1B4FD8; background: rgba(27,79,216,.06); }
 
   /* Botones */
   .btn-accion { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 7px; border: 1.5px solid var(--border-color); background: var(--bg-surface-2); color: var(--text-secondary); font-size: 13.5px; font-weight: 600; cursor: pointer; text-decoration: none; transition: all .15s; }
@@ -62,10 +66,31 @@
   .empty-state i { font-size: 48px; display: block; margin-bottom: 12px; opacity: .3; }
 
   @media (max-width: 700px) {
-    #tablaPresupuestos thead th:nth-child(4), #tablaPresupuestos thead th:nth-child(7),
-    #tablaPresupuestos tbody td:nth-child(4), #tablaPresupuestos tbody td:nth-child(7) { display: none; }
-    .acciones-cell { gap: 3px; }
-    .btn-accion { padding: 5px 8px; font-size: 15px; }
+    .stats-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stats-row .stat-card { padding: 12px 14px; }
+    .stats-row .stat-value { font-size: 22px !important; }
+    .stats-row .stat-sub { font-size: 12px; }
+    /* Celular: cada presupuesto es una tarjeta */
+    .search-wrap, .search-wrap input { width: 100%; }
+    .toolbar-left { width: 100%; flex-wrap: wrap; }
+    .toolbar-left .filter-select { flex: 1; }
+    .btn-nuevo { width: 100%; justify-content: center; min-height: 48px; }
+    .card-table { overflow-x: visible; }
+    #tablaPresupuestos { min-width: 0 !important; }
+    #tablaPresupuestos thead { display: none; }
+    #tablaPresupuestos, #tablaPresupuestos tbody { display: block; width: 100%; }
+    #tablaPresupuestos tbody tr { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px; border-bottom: 1px solid var(--border-color); }
+    #tablaPresupuestos tbody td { padding: 0 !important; border: none !important; font-size: 14.5px; }
+    #tablaPresupuestos td.c-num { grid-column: 1; font-size: 13px !important; }
+    #tablaPresupuestos td.c-est { grid-column: 2; grid-row: 1; text-align: right; }
+    #tablaPresupuestos td.c-cli { grid-column: 1 / -1; }
+    #tablaPresupuestos td.c-fecha { grid-column: 1; font-size: 13px !important; }
+    #tablaPresupuestos td.c-tot { grid-column: 2; grid-row: 3; text-align: right !important; }
+    #tablaPresupuestos td.c-items, #tablaPresupuestos td.c-suc { display: none; }
+    #tablaPresupuestos td.c-acc { grid-column: 1 / -1; margin-top: 8px; }
+    .acciones-cell { gap: 6px; }
+    .acciones-cell .btn-accion, .acciones-cell form { flex: 1; }
+    .acciones-cell .btn-accion { justify-content: center; padding: 10px 6px; font-size: 16px; min-height: 44px; width: 100%; }
   }
 </style>
 
@@ -78,24 +103,24 @@
       <!-- Stats -->
       <div class="stats-row">
         <div class="stat-card">
+          <div class="stat-label">Pendientes</div>
+          <div class="stat-value" style="color:#2563eb"><%= stats.pendientes %></div>
+          <div class="stat-sub">$<%= stats.montoPendiente.toLocaleString('es-AR',{maximumFractionDigits:0}) %> por cerrar</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Vendidos</div>
+          <div class="stat-value" style="color:#059669"><%= stats.vendidos %></div>
+          <div class="stat-sub">$<%= stats.montoVendido.toLocaleString('es-AR',{maximumFractionDigits:0}) %> vendidos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Vencidos</div>
+          <div class="stat-value" style="color:#6b7280"><%= stats.vencidos %></div>
+          <div class="stat-sub">pasó la validez</div>
+        </div>
+        <div class="stat-card">
           <div class="stat-label">Total presupuestos</div>
           <div class="stat-value"><%= stats.total %></div>
-          <div class="stat-sub">en historial</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Aprobados</div>
-          <div class="stat-value" style="color:#10b981"><%= stats.aprobados %></div>
-          <div class="stat-sub">$<%= stats.montoAprobado.toLocaleString('es-AR',{minimumFractionDigits:0}) %></div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Enviados</div>
-          <div class="stat-value" style="color:#3b82f6"><%= stats.enviados %></div>
-          <div class="stat-sub">pendientes</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">Monto total</div>
-          <div class="stat-value" style="font-size: 20.5px">$<%= stats.montoTotal.toLocaleString('es-AR',{minimumFractionDigits:0}) %></div>
-          <div class="stat-sub">todos los estados</div>
+          <div class="stat-sub">$<%= stats.montoTotal.toLocaleString('es-AR',{maximumFractionDigits:0}) %> en total</div>
         </div>
       </div>
 
@@ -107,11 +132,10 @@
             <input type="text" id="buscador" placeholder="Buscar cliente, número..." oninput="filtrar()">
           </div>
           <select class="filter-select" id="filtroEstado" onchange="filtrar()">
-            <option value="">Todos los estados</option>
-            <option value="Borrador">Borrador</option>
-            <option value="Enviado">Enviado</option>
-            <option value="Aprobado">Aprobado</option>
-            <option value="Rechazado">Rechazado</option>
+            <option value="">Todos</option>
+            <option value="Pendiente">Pendientes</option>
+            <option value="Vendido">Vendidos</option>
+            <option value="Vencido">Vencidos</option>
           </select>
         </div>
         <a href="/presupuestos/nuevo" class="btn-nuevo">
@@ -131,7 +155,7 @@
           </a>
         </div>
         <% } else { %>
-        <table class="data-table" id="tablaPresupuestos">
+        <table class="data-table" id="tablaPresupuestos" data-sin-scroll>
           <thead>
             <tr>
               <th>N°</th>
@@ -146,33 +170,34 @@
           </thead>
           <tbody>
             <% lista.forEach(p => { %>
-            <tr data-cliente="<%= (p.cliente_nombre||'').toLowerCase() %>" data-numero="<%= p.numero.toLowerCase() %>" data-estado="<%= p.estado %>">
-              <td style="font-family:var(--font-mono);font-weight:700;color:var(--color-primary)"><%= p.numero %></td>
-              <td>
+            <tr data-cliente="<%= (p.cliente_nombre||'').toLowerCase() %>" data-numero="<%= p.numero.toLowerCase() %>" data-estado="<%= p.estado_auto %>">
+              <td class="c-num" style="font-family:var(--font-mono);font-weight:700;color:var(--color-primary);white-space:nowrap"><%= p.numero %></td>
+              <td class="c-cli">
                 <strong><%= p.cliente_nombre || 'Sin nombre' %></strong>
                 <% if (p.cliente_cuit) { %><div style="font-size: 13px;color:var(--text-muted)">CUIT: <%= p.cliente_cuit %></div><% } %>
               </td>
-              <td style="color:var(--text-secondary);font-size: 15px">
+              <td class="c-fecha" style="color:var(--text-secondary);font-size: 15px">
                 <%= new Date(p.created_at).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}) %>
               </td>
-              <td style="color:var(--text-muted);font-size: 15px"><%= p.cant_items %> ítem<%= p.cant_items !== 1 ? 's' : '' %></td>
-              <td style="text-align:right;font-family:var(--font-mono);font-weight:800;font-size: 17px">
-                $<%= Number(p.total).toLocaleString('es-AR',{minimumFractionDigits:0}) %>
+              <td class="c-items" style="color:var(--text-muted);font-size: 15px"><%= p.cant_items %> ítem<%= p.cant_items !== 1 ? 's' : '' %></td>
+              <td class="c-tot" style="text-align:right;font-family:var(--font-mono);font-weight:800;font-size: 17px">
+                $<%= Number(p.total).toLocaleString('es-AR',{maximumFractionDigits:0}) %>
               </td>
-              <td>
-                <span class="badge-estado badge-<%= p.estado %>" onclick="abrirEstado(<%= p.id %>, '<%= p.estado %>')" title="Tocar para cambiar el estado">
-                  <% if(p.estado==='Aprobado'){%><i class="bi bi-check-circle-fill"></i><%}%>
-                  <% if(p.estado==='Enviado'){%><i class="bi bi-send-fill"></i><%}%>
-                  <% if(p.estado==='Borrador'){%><i class="bi bi-pencil-fill"></i><%}%>
-                  <% if(p.estado==='Rechazado'){%><i class="bi bi-x-circle-fill"></i><%}%>
-                  <%= p.estado %>
+              <td class="c-est">
+                <span class="badge-estado badge-<%= p.estado_auto %>"<% if (p.estado_auto === 'Vendido' && p.venta) { %> title="Venta #<%= p.venta.id %>"<% } %>>
+                  <% if(p.estado_auto==='Vendido'){%><i class="bi bi-check-circle-fill"></i><%}%>
+                  <% if(p.estado_auto==='Pendiente'){%><i class="bi bi-clock"></i><%}%>
+                  <% if(p.estado_auto==='Vencido'){%><i class="bi bi-hourglass-bottom"></i><%}%>
+                  <%= p.estado_auto %>
                 </span>
               </td>
-              <td style="font-size: 13.5px;color:var(--text-muted)"><%= p.sucursal_nombre %></td>
-              <td>
+              <td class="c-suc" style="font-size: 13.5px;color:var(--text-muted)"><%= p.sucursal_nombre %></td>
+              <td class="c-acc">
                 <div class="acciones-cell">
                   <a href="/presupuestos/ver/<%= p.id %>" class="btn-accion ver" title="Ver / Imprimir"><i class="bi bi-eye"></i></a>
+                  <a href="/presupuestos/pdf/<%= p.id %>" class="btn-accion pdf" title="Descargar PDF"><i class="bi bi-file-earmark-pdf"></i></a>
                   <a href="/presupuestos/editar/<%= p.id %>" class="btn-accion editar" title="Editar"><i class="bi bi-pencil"></i></a>
+                  <form method="POST" action="/presupuestos/duplicar/<%= p.id %>" style="margin:0"><button type="submit" class="btn-accion" title="Duplicar"><i class="bi bi-files"></i></button></form>
                   <a href="/remitos/desde-presupuesto/<%= p.id %>" class="btn-accion remito" title="Generar remito"><i class="bi bi-truck"></i></a>
                   <form method="POST" action="/presupuestos/eliminar/<%= p.id %>" style="margin:0" onsubmit="return axConfirmForm(event,'¿Eliminar este presupuesto?',{title:'Eliminar',okText:'Eliminar',danger:true})">
                     <button type="submit" class="btn-accion danger" title="Eliminar"><i class="bi bi-trash"></i></button>
@@ -187,31 +212,6 @@
       </div>
 
     </div>
-  </div>
-</div>
-
-<!-- Modal cambiar estado -->
-<div class="modal-overlay" id="modalEstado">
-  <div class="modal-box">
-    <div class="modal-header">
-      <span class="modal-title"><i class="bi bi-arrow-repeat"></i> Cambiar estado</span>
-      <button class="modal-close" onclick="document.getElementById('modalEstado').classList.remove('active')">✕</button>
-    </div>
-    <form method="POST" id="formEstado">
-      <div class="modal-body">
-        <label style="font-size: 12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:4px;display:block;">Nuevo estado</label>
-        <select name="estado" id="selectEstado" style="width:100%;padding:10px 12px;border:1.5px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);font-size: 16px;outline:none;">
-          <option value="Borrador">📝 Borrador</option>
-          <option value="Enviado">📤 Enviado</option>
-          <option value="Aprobado">✅ Aprobado</option>
-          <option value="Rechazado">❌ Rechazado</option>
-        </select>
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn-cancel" onclick="document.getElementById('modalEstado').classList.remove('active')">Cancelar</button>
-        <button type="submit" class="btn-save">Guardar</button>
-      </div>
-    </form>
   </div>
 </div>
 
@@ -230,13 +230,4 @@ function filtrar() {
   });
 }
 
-function abrirEstado(id, estadoActual) {
-  document.getElementById('formEstado').action = `/presupuestos/estado/${id}`;
-  document.getElementById('selectEstado').value = estadoActual;
-  document.getElementById('modalEstado').classList.add('active');
-}
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') document.getElementById('modalEstado').classList.remove('active');
-});
 </script>

@@ -6,7 +6,7 @@
      y las envía solo cuando vuelve la conexión.
    Para forzar que todos los equipos bajen una versión nueva: subir VERSION.
    ============================================================ */
-const VERSION   = 'v3';
+const VERSION   = 'v8';
 const C_STATIC  = `axsoft-static-${VERSION}`;
 const C_PAGES   = `axsoft-pages-${VERSION}`;
 const C_API     = `axsoft-api-${VERSION}`;
@@ -14,7 +14,7 @@ const C_CDN     = `axsoft-cdn-${VERSION}`;
 const CACHES_OK = [C_STATIC, C_PAGES, C_API, C_CDN];
 
 // Pantallas que se pueden abrir sin internet (se guarda la última versión vista)
-const PAGINAS_OFFLINE = ['/ventas', '/stock', '/inventario'];
+const PAGINAS_OFFLINE = ['/ventas', '/stock', '/inventario', '/movil', '/movil/vender', '/movil/pedido', '/movil/precio'];
 // Datos (GET) que se guardan para que el punto de venta tenga catálogo sin internet
 const API_OFFLINE = [
   '/api/products', '/api/clientes', '/api/payment-methods',
@@ -123,7 +123,9 @@ async function navegacion(event) {
     }
   }
 
-  const guardable = PAGINAS_OFFLINE.includes(url.pathname);
+  // Las pantallas del celular solo se guardan en su versión "limpia" (sin ?pedido=…), así la
+  // copia sin internet nunca queda atada a un pedido puntual (la pantalla lee la URL igual).
+  const guardable = PAGINAS_OFFLINE.includes(url.pathname) && !(url.pathname.startsWith('/movil') && url.search);
   try {
     const res = await fetchConTimeout(req, guardable ? TIMEOUT_PAGINA : 20000);
     // Solo se guarda una página real (200, sin redirección al login), a nombre de su usuario

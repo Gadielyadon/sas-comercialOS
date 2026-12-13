@@ -1,0 +1,42 @@
+/* carga-items.css — carga rápida y buscador de clientes (Presupuestos y Remitos) */
+.ci-wrap { position: relative; }
+.ci-drop { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60; background: var(--bg-card, #fff); border: 1.5px solid var(--border-color); border-radius: 12px; box-shadow: 0 14px 40px rgba(15, 27, 51, .18); max-height: 340px; overflow-y: auto; }
+.ci-drop.open { display: block; }
+.ci-op { display: flex; align-items: center; gap: 10px; padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--border-color); }
+.ci-op:last-child { border-bottom: none; }
+.ci-op.on, .ci-op:hover { background: rgba(27, 79, 216, .07); }
+.ci-op-txt { flex: 1; min-width: 0; }
+.ci-op-nom { font-weight: 700; font-size: 15px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-op-meta { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+.ci-op-pre { font-family: var(--font-mono); font-weight: 800; color: var(--color-primary); white-space: nowrap; }
+.ci-op-x { border: none; background: none; color: var(--text-muted); font-size: 20px; line-height: 1; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; flex-shrink: 0; }
+.ci-op-x:hover { background: rgba(239, 68, 68, .1); color: #dc2626; }
+.ci-b { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 7px; border-radius: 20px; }
+.ci-b-inv { background: rgba(27, 79, 216, .1); color: #1B4FD8; }
+.ci-b-cat { background: rgba(245, 158, 11, .14); color: #b45309; }
+.ci-b-mem { background: rgba(16, 185, 129, .12); color: #047857; }
+.ci-vacio { padding: 12px 14px; font-size: 14px; color: var(--text-secondary); }
+
+/* Línea de carga rápida */
+.ci-linea { display: grid; grid-template-columns: 92px minmax(0, 1fr) 130px 140px auto; gap: 8px; align-items: end; }
+.ci-linea.sin-precio { grid-template-columns: 92px minmax(0, 1fr) 150px auto; }
+.ci-linea label { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--text-secondary); margin-bottom: 4px; }
+.ci-linea input { width: 100%; padding: 11px 12px; border: 1.5px solid var(--border-color); border-radius: 10px; background: var(--bg-body); color: var(--text-primary); font-size: 16px; outline: none; font-family: var(--font-body); }
+.ci-linea input:focus { border-color: var(--color-primary); box-shadow: 0 0 0 3px rgba(27, 79, 216, .12); background: var(--bg-card); }
+.ci-linea input.num { text-align: right; font-family: var(--font-mono); }
+.ci-add { height: 46px; padding: 0 18px; border: none; border-radius: 10px; background: var(--color-primary); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.ci-ayuda { font-size: 12.5px; color: var(--text-muted); margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
+.ci-ayuda kbd { font-family: var(--font-mono); font-size: 11.5px; padding: 1px 6px; border: 1px solid var(--border-color); border-bottom-width: 2px; border-radius: 5px; background: var(--bg-body); color: var(--text-primary); }
+
+/* Cliente vinculado / guardar */
+.ci-chip { display: none; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: rgba(16, 185, 129, .09); border: 1.5px solid rgba(16, 185, 129, .3); color: #047857; font-size: 14px; font-weight: 700; margin-top: 10px; }
+.ci-chip button { margin-left: auto; border: none; background: none; color: #047857; font-weight: 800; cursor: pointer; text-decoration: underline; font-size: 13.5px; }
+.ci-guardar { display: none; align-items: center; gap: 8px; margin-top: 10px; font-size: 14.5px; color: var(--text-primary); font-weight: 600; cursor: pointer; }
+.ci-guardar input { width: 20px; height: 20px; accent-color: var(--color-primary); }
+
+@media (max-width: 700px) {
+  .ci-linea, .ci-linea.sin-precio { grid-template-columns: 1fr 1fr; }
+  .ci-linea .ci-c-prod { grid-column: 1 / -1; order: -1; }
+  .ci-linea .ci-add { grid-column: 1 / -1; height: 48px; justify-content: center; }
+  .ci-ayuda { display: none; }
+}

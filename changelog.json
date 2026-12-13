@@ -1,6 +1,61 @@
 {
   "novedades": [
     {
+      "id": "v3-9-pos-menu",
+      "version": "3.9",
+      "fecha": "2026-12-12",
+      "titulo": "Nuevo punto de venta y menú más ordenado",
+      "detalle": "Rediseñamos el punto de venta: a la izquierda, la lista de productos con fotos y categorías para filtrar; a la derecha, el carrito usando todo el alto de la pantalla, con la foto de cada producto (o su número si no tiene; tocá la foto para verla en grande), el precio por unidad, la cantidad y el subtotal. El cliente queda arriba en una línea y el total, En espera y Cobrar siempre a la vista abajo. El último producto que agregás se marca para que veas que entró. El menú lateral ahora tiene un color por área (Ventas, Presupuestos y remitos, Mercadería, Compras y gastos, Distribución, Sistema), Remitos está a la vista, podés fijar arriba las secciones que más usás con el pin, y los recientes quedan en el botón del reloj, abajo. Al entrar a una sección el menú se achica solo y deja solo los íconos; con el botón » lo abrís cuando querés ir a otra.",
+      "imagen": "",
+      "color": "#1B4FD8",
+      "icono": "bi-layout-sidebar-inset",
+      "link": "/ventas"
+    },
+    {
+      "id": "v3-8-presupuestos-rapidos",
+      "version": "3.8",
+      "fecha": "2026-12-12",
+      "titulo": "Presupuestos y remitos más rápidos: con teclado, litros y clientes que se guardan solos",
+      "detalle": "Renovamos el formulario de presupuestos y remitos. Ahora cargás todo con el teclado: cantidad, Tab, producto, Enter, precio, Enter y listo, ya estás en el siguiente. El buscador encuentra a la vez productos del Inventario, tu Catálogo propio y todo lo que alguna vez escribiste a mano, que se guarda solo con su último precio y unidad para usarlo de nuevo. Las unidades son libres: litros, kg, metros, m², m³, cajas, bolsas, horas… o la que escribas, y salen en el PDF y en el remito (por ejemplo, \"2,5 litros\"). El IVA es más simple y opcional: Sin IVA, Sumar IVA (21%, 10,5% o 27%) o Precios con IVA incluido; si el cliente es Exento, te avisa. Podés elegir lista de precios Minorista o Mayorista. El cliente que escribís en un presupuesto o remito queda guardado en Clientes (sin duplicarse), y el buscador también encuentra los nombres que usaste antes. Además, podés duplicar un presupuesto para armar uno parecido, y al convertirlo en venta los precios llegan iguales al presupuesto (con IVA y recargos).",
+      "imagen": "",
+      "color": "#1B4FD8",
+      "icono": "bi-lightning-charge",
+      "link": ""
+    },
+    {
+      "id": "v3-7-presupuestos",
+      "version": "3.7",
+      "fecha": "2026-12-12",
+      "titulo": "Presupuestos que se convierten en venta, PDF con el nombre del cliente y estado de cuenta completo",
+      "detalle": "Cuando el cliente te dice que sí, abrí el presupuesto y tocá Convertir en venta: podés usar un cliente que ya tenés, crearlo en el momento con los datos del presupuesto, elegir otro o vender sin cliente (todo es opcional), y el carrito se carga solo, listo para cobrar o fiar. Los estados ahora son automáticos: Pendiente, Vendido (cuando ya lo vendiste) o Vencido (cuando pasó la validez); ya no hay que marcarlos a mano. Los presupuestos y remitos se descargan en PDF con el nombre del cliente (por ejemplo, \"Presupuesto Municipalidad de Saujil P-0012\"), y en el celular podés compartirlos directo por WhatsApp. En Clientes, el nuevo Estado de cuenta muestra todas las compras del cliente con su estado (pagada, pago parcial o pendiente) y los pagos que hizo, para imprimirlo o mandárselo en PDF. Y la sección Presupuestos se usa cómoda desde el celular.",
+      "imagen": "",
+      "color": "#1B4FD8",
+      "icono": "bi-file-earmark-check",
+      "link": ""
+    },
+    {
+      "id": "v3-6-seguridad",
+      "version": "3.6",
+      "fecha": "2026-12-09",
+      "titulo": "Más seguridad al ingresar",
+      "detalle": "Reforzamos la seguridad del sistema. Si alguien prueba varias contraseñas equivocadas, el ingreso se bloquea unos minutos. Las contraseñas nuevas deben tener al menos 8 caracteres, y para cambiar la tuya se pide la actual. Como administrador, ahora podés cambiar el nombre de usuario de cada empleado desde Ajustes → Usuarios. Además, las claves del negocio (Gmail, Mercado Pago, AFIP) solo las ve el administrador. También renovamos el formulario de usuarios: ahora está ordenado en pasos, con plantillas (Cajero, Encargado, Repositor) y las secciones agrupadas. Los cambios de permisos aplican al instante.",
+      "imagen": "",
+      "color": "#0F6E56",
+      "icono": "bi-shield-lock",
+      "link": ""
+    },
+    {
+      "id": "v3-5-celular",
+      "version": "3.5",
+      "fecha": "2026-12-07",
+      "titulo": "Vendé desde el celular, con el lector de códigos en la cámara",
+      "detalle": "Ahora el sistema se usa cómodo desde el celular y la tablet. Abrí tu link en el celular (o la app si ya la tenés instalada) y tocá Vender en la barra de abajo: vas a tener un punto de venta con botones grandes, buscador rápido y un botón para escanear el código de barras con la cámara del teléfono. Cobrás en efectivo (con cálculo del vuelto), tarjeta, transferencia o cuenta corriente, imprimís el ticket o lo mandás por WhatsApp, y si está habilitado emitís la factura. Si se corta internet la venta queda guardada en el celular y se envía sola cuando vuelve. Además, todas las pantallas del sistema se acomodan mejor en el celular.",
+      "imagen": "",
+      "color": "#1B4FD8",
+      "icono": "bi-phone",
+      "link": "/movil/vender"
+    },
+    {
       "id": "v3-1-vendedor-pin",
       "version": "3.1",
       "fecha": "2026-08-02",

@@ -23,6 +23,7 @@ function initPromoSchema() {
   try { run(`ALTER TABLE products ADD COLUMN publicar_vidriera INTEGER DEFAULT 1`); } catch (_) {}
   // Índice en sku para acelerar findBySku
   try { run(`CREATE INDEX IF NOT EXISTS idx_products_sku ON products(sku)`); } catch (_) {}
+  try { initImagenVersion(); } catch (e) { console.warn('[products] imagen_v:', e.message); }
 }
 
 function toNumber(value, fallback = 0) {
@@ -58,7 +59,7 @@ function toTiersJson(value) {
   return limpio.length ? JSON.stringify(limpio) : null;
 }
 
-function baseSelect() {
+function baseSelect({ imagenLista = false } = {}) {
   return `
     SELECT
       id, sku, name, price,
@@ -72,7 +73,7 @@ function baseSelect() {
       COALESCE(precio_mas_iva, 0) AS precio_mas_iva,
       COALESCE(ieps, 0) AS ieps,
       COALESCE(pesable, 0) AS pesable,
-      COALESCE(imagen, NULL) AS imagen,
+      ${imagenLista ? IMG_LISTA_SQL('') : 'COALESCE(imagen, NULL) AS imagen'},
       COALESCE(price_mayorista, NULL) AS price_mayorista,
       COALESCE(qty_mayorista, NULL) AS qty_mayorista,
       COALESCE(hay, 1) AS hay,
@@ -93,13 +94,66 @@ function withPrecioEfectivo(row) {
   return row;
 }
 
+// ── Fotos de productos ───────────────────────────────────────
+// Las fotos se guardan en la base como texto (data:image/...;base64). Mandarlas dentro de
+// la LISTA de productos hacía que el punto de venta y el inventario descargaran todas las
+// fotos juntas en cada visita (con 500 productos con foto: ~25 MB). Ahora la lista lleva un
+// enlace corto (/img/p/SKU?v=...) y cada foto se descarga una vez y queda guardada en el
+// navegador. La foto real en la base NO cambia.
+// imagen_v: versión corta de la foto. La mantiene la propia base (triggers en initImagenVersion),
+// así la lista no tiene que leer las fotos enteras para saber si cambiaron.
+const IMG_LISTA_SQL = (a = '') => `
+  CASE WHEN substr(${a}imagen, 1, 5) = 'data:' THEN NULL ELSE ${a}imagen END AS imagen,
+  CASE WHEN substr(${a}imagen, 1, 5) = 'data:' THEN COALESCE(${a}imagen_v, 'x') END AS _img_v`;
+
+function initImagenVersion() {
+  const { db } = require('../db');
+  try { db.exec(`ALTER TABLE products ADD COLUMN imagen_v TEXT`); } catch (_) {}
+  db.exec(`
+    CREATE TRIGGER IF NOT EXISTS trg_products_imagen_v_ins AFTER INSERT ON products
+      WHEN NEW.imagen IS NOT NULL
+      BEGIN UPDATE products SET imagen_v = lower(hex(randomblob(6))) WHERE rowid = NEW.rowid; END;
+    CREATE TRIGGER IF NOT EXISTS trg_products_imagen_v_upd AFTER UPDATE OF imagen ON products
+      WHEN NEW.imagen IS NOT OLD.imagen
+      BEGIN UPDATE products SET imagen_v = lower(hex(randomblob(6))) WHERE rowid = NEW.rowid; END;
+  `);
+  db.exec(`UPDATE products SET imagen_v = lower(hex(randomblob(6))) WHERE imagen IS NOT NULL AND imagen_v IS NULL`);
+}
+
+function _hashCorto(t) {
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function _conUrlImagen(p) {
+  if (p && p._img_v != null) p.imagen = '/img/p/' + encodeURIComponent(p.sku) + '?v=' + _hashCorto(String(p._img_v));
+  if (p) delete p._img_v;
+  return p;
+}
+// Si al guardar llega el enlace corto en vez de la foto (porque la pantalla la tomó de la
+// lista), se interpreta: mismo producto → la foto no cambia; otro producto (duplicar,
+// variantes) → se copia la foto real de ese producto. Así nunca se pisa una foto con el enlace.
+function _resolverImagen(imagen, skuDestino) {
+  if (typeof imagen !== 'string' || !imagen.startsWith('/img/p/')) return imagen;
+  let origen = imagen.slice(7).split('?')[0];
+  try { origen = decodeURIComponent(origen); } catch (_) {}
+  if (skuDestino != null && origen === String(skuDestino)) return undefined;
+  const r = get(`SELECT imagen FROM products WHERE sku = ?`, [origen]);
+  return r ? r.imagen : null;
+}
+// Foto completa de un producto (para /img/p/:sku)
+function getImagen(sku) {
+  const r = get(`SELECT imagen FROM products WHERE sku = ?`, [String(sku)]);
+  return r ? r.imagen : null;
+}
+
 // ── Prepared statements para queries frecuentes ──────────────
 let _stmtListAll = null;
 let _stmtListSuc = null;
 let _stmtFindSku = null;
 
 function _getStmtListAll() {
-  if (!_stmtListAll) _stmtListAll = require('../db').db.prepare(`${baseSelect()} ORDER BY name ASC`);
+  if (!_stmtListAll) _stmtListAll = require('../db').db.prepare(`${baseSelect({ imagenLista: true })} ORDER BY name ASC`);
   return _stmtListAll;
 }
 function _getStmtListSuc() {
@@ -118,15 +172,15 @@ function list(sucursal_id = null) {
         p.price_promo, COALESCE(p.en_promo,0) AS en_promo, p.descripcion,
         COALESCE(e.stock, 0) AS stock, p.category, p.sucursal_id,
         p.price_cost, p.margen, COALESCE(p.iva,0) AS iva, COALESCE(p.precio_mas_iva,0) AS precio_mas_iva, COALESCE(p.ieps,0) AS ieps,
-        COALESCE(p.pesable,0) AS pesable, p.imagen, p.price_mayorista, p.qty_mayorista,
+        COALESCE(p.pesable,0) AS pesable, ${IMG_LISTA_SQL('p.')}, p.price_mayorista, p.qty_mayorista,
         COALESCE(p.hay,1) AS hay, COALESCE(p.venta_sin_stock,0) AS venta_sin_stock,
         p.price_tarjeta, p.price_tiers, e.stock_min
       FROM products p
       LEFT JOIN existencias e ON e.sku = p.sku AND e.sucursal_id = ?
       ORDER BY p.name ASC`, [Number(sucursal_id)]);
-    return rows.map(withPrecioEfectivo);
+    return rows.map(r => withPrecioEfectivo(_conUrlImagen(r)));
   }
-  return _getStmtListAll().all().map(withPrecioEfectivo);
+  return _getStmtListAll().all().map(r => withPrecioEfectivo(_conUrlImagen(r)));
 }
 
 function search(q, limit = 8, sucursal_id = null) {
@@ -179,7 +233,7 @@ function create({
       descripcion || null, suc,
       toNullableNumber(price_cost), toNullableNumber(margen),
       toNullableNumber(price_promo), toBoolInt(en_promo, 0),
-      imagen || null,
+      (_resolverImagen(imagen, null) ?? null) || null,
       toNullableNumber(price_mayorista), toNullableNumber(qty_mayorista),
       toBoolInt(venta_sin_stock, 0), toNullableNumber(price_tarjeta),
       hay !== undefined ? toBoolInt(hay, 1) : 1,
@@ -234,7 +288,7 @@ function updateBySku(sku, fields, sucursal_id = null) {
       fields.price_promo!== undefined ? toNullableNumber(fields.price_promo) : p.price_promo,
       fields.en_promo   !== undefined ? toBoolInt(fields.en_promo, 0)        : toBoolInt(p.en_promo, 0),
       targetSucursal,
-      fields.imagen     !== undefined ? fields.imagen                        : p.imagen,
+      (fields.imagen !== undefined && _resolverImagen(fields.imagen, sku) !== undefined) ? _resolverImagen(fields.imagen, sku) : p.imagen,
       fields.price_mayorista !== undefined ? toNullableNumber(fields.price_mayorista) : p.price_mayorista,
       fields.qty_mayorista   !== undefined ? toNullableNumber(fields.qty_mayorista)   : p.qty_mayorista,
       fields.venta_sin_stock !== undefined ? toBoolInt(fields.venta_sin_stock, 0)     : toBoolInt(p.venta_sin_stock, 0),
@@ -418,5 +472,5 @@ function listVidriera(sucursal_id = 1) {
 module.exports = {
   initPromoSchema, list, search, findBySku,
   create, updateBySku, bulkSetIva, bulkSetModoPrecio, adjustStock, remove,
-  exportCsv, exportXlsxData, listLowStock, listVidriera,
+  exportCsv, exportXlsxData, listLowStock, listVidriera, getImagen, initImagenVersion,
 };

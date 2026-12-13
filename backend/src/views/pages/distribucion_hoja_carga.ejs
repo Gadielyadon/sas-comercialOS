@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hoja de carga <%= data.fecha %></title>
+<style>
+  *{box-sizing:border-box} body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#111;margin:0;padding:24px;font-size:14px}
+  .bar{display:flex;gap:8px;margin-bottom:18px} .bar button,.bar a{padding:10px 16px;border-radius:9px;border:1px solid #ccc;background:#fff;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;color:#111}
+  .bar button.pri{background:#1B4FD8;color:#fff;border-color:#1B4FD8}
+  h1{font-size:22px;margin:0} .sub{color:#555;margin:3px 0 18px}
+  h2{font-size:15px;text-transform:uppercase;letter-spacing:.6px;margin:22px 0 8px;color:#333}
+  table{width:100%;border-collapse:collapse} th,td{padding:8px 6px;border-bottom:1px solid #ddd;text-align:left;vertical-align:top} th{background:#f3f4f6;font-size:12px;text-transform:uppercase}
+  .n{text-align:right;font-variant-numeric:tabular-nums} .q{font-size:17px;font-weight:800;text-align:right;width:90px} .chk{width:28px} .box{display:inline-block;width:18px;height:18px;border:2px solid #333;border-radius:4px}
+  .cat td{background:#fafafa;font-weight:800;color:#1B4FD8;font-size:12.5px;text-transform:uppercase}
+  .tot{font-weight:800;font-size:16px}
+  @media print{.bar{display:none} body{padding:0} @page{margin:12mm}}
+</style></head><body>
+<div class="bar"><button class="pri" onclick="window.print()">Imprimir</button><a href="javascript:window.close()">Cerrar</a></div>
+<h1>Hoja de carga</h1>
+<div class="sub"><%= empresa %> · Entrega del <%= data.fecha.split('-').reverse().join('/') %><%= data.zona ? ' · Zona ' + data.zona : '' %> · <%= data.pedidos.length %> pedidos</div>
+<% if (!data.productos.length) { %>
+  <p>No hay pedidos pendientes, preparados o en reparto para esta fecha.</p>
+<% } else { %>
+<h2>Productos a cargar</h2>
+<table><thead><tr><th class="chk"></th><th>Producto</th><th>Código</th><th class="n">Pedidos</th><th class="q">Cantidad</th></tr></thead><tbody>
+<% let cat = null; data.productos.forEach(p => { if ((p.categoria || 'Sin categoría') !== cat) { cat = p.categoria || 'Sin categoría'; %>
+  <tr class="cat"><td colspan="5"><%= cat %></td></tr>
+<% } %>
+  <tr><td class="chk"><span class="box"></span></td><td><%= p.nombre %></td><td><%= p.sku || '' %></td><td class="n"><%= p.pedidos %></td><td class="q"><%= String(+p.cantidad).replace('.', ',') %></td></tr>
+<% }) %>
+</tbody></table>
+<h2>Pedidos (en orden de recorrido)</h2>
+<table><thead><tr><th class="chk"></th><th>N°</th><th>Cliente</th><th>Dirección</th><th>Zona</th><th class="n">Total</th></tr></thead><tbody>
+<% const f = n => '$' + Number(n || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); %>
+<% data.pedidos.forEach(p => { %>
+  <tr><td class="chk"><span class="box"></span></td><td>#<%= p.id %></td><td><%= p.cliente_nombre %></td><td><%= p.direccion || '' %></td><td><%= p.zona || '' %></td><td class="n"><%= f(p.total) %></td></tr>
+<% }) %>
+  <tr><td colspan="5" class="tot">Total a cobrar</td><td class="n tot"><%= f(data.total) %></td></tr>
+</tbody></table>
+<% } %>
+</body></html>

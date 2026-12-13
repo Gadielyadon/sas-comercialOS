@@ -588,6 +588,14 @@ router.get('/ventas', requirePermiso('ventas'), (req, res) => {
       console.warn('[ventas] No se pudo cargar el presupuesto de origen:', e.message);
     }
   }
+  // Cliente elegido (o recién creado) al convertir el presupuesto en venta
+  let presupuestoCliente = null;
+  if (presupuestoOrigen && Number(req.query.cliente_id) > 1) {
+    try {
+      const c = require('../services/clientes.service').findById(Number(req.query.cliente_id));
+      if (c) presupuestoCliente = { id: c.id, nombre: c.nombre, telefono: c.telefono || '' };
+    } catch (e) {}
+  }
 
   res.render('pages/ventas', {
     title: 'Ventas', user: req.session?.user || { name: 'Admin' },
@@ -596,6 +604,7 @@ router.get('/ventas', requirePermiso('ventas'), (req, res) => {
     sucursal_id: res.locals.sucursal_id || 1,
     sucursal:    res.locals.sucursal    || { id: 1, nombre: 'Casa Central' },
     presupuestoOrigen,
+    presupuestoCliente,
   });
 });
 
@@ -682,6 +691,37 @@ router.delete('/departamentos/api/:id', (req, res) => {
 
 
 // ── Clientes ─────────────────────────────────────────────────
+// ── Estado de cuenta del cliente: para mandárselo (pantalla imprimible + PDF) ──
+function _estadoCuentaDatos(req) {
+  const svc = require('../services/clientes.service');
+  return svc.estadoDeCuenta(Number(req.params.id), { desde: req.query.desde || null, hasta: req.query.hasta || null });
+}
+router.get('/clientes/:id(\\d+)/estado-cuenta.pdf', requirePermiso('clientes'), async (req, res) => {
+  try {
+    const ec = _estadoCuentaDatos(req);
+    const P = require('../services/documentos_pdf.service');
+    const pdf = await P.estadoCuenta(ec, require('../services/config.service').getAll());
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', P.cabeceraDescarga(pdf.nombre, req.query.ver === '1'));
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(pdf.buffer);
+  } catch (e) {
+    console.error('pdf estado de cuenta:', e);
+    res.status(e.message === 'Cliente no encontrado' ? 404 : 500).send(e.message === 'Cliente no encontrado' ? e.message : 'No se pudo generar el PDF');
+  }
+});
+router.get('/clientes/:id(\\d+)/estado-cuenta', requirePermiso('clientes'), (req, res) => {
+  let ec;
+  try { ec = _estadoCuentaDatos(req); } catch (e) { return res.redirect('/clientes'); }
+  const configSvc = require('../services/config.service');
+  res.render('pages/cliente_estado_cuenta', {
+    title: 'Estado de cuenta ' + ec.cliente.nombre,
+    ec,
+    config: configSvc.sinSecretos(configSvc.getAll()),
+    nombrePdf: require('../services/documentos_pdf.service').nombreArchivo('Estado de cuenta', ec.cliente.nombre),
+  });
+});
+
 router.get('/clientes', requirePermiso('clientes'), (req, res) => {
   const user = req.session?.user || { name: 'Admin', role: 'admin' };
   let clientes = [];

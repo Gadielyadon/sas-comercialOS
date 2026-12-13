@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pedido <%= (p.cliente_nombre || "").replace(/[\\/:*?"<>|]/g, " ").trim() %> #<%= p.id %></title>
+<style>
+  *{box-sizing:border-box} body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#111;margin:0;padding:24px;font-size:14px;max-width:820px}
+  .bar{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap} .bar button,.bar a{padding:10px 16px;border-radius:9px;border:1px solid #ccc;background:#fff;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none;color:#111}
+  .bar button.pri{background:#1B4FD8;color:#fff;border-color:#1B4FD8}
+  .head{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #111;padding-bottom:12px}
+  h1{font-size:20px;margin:0} .muted{color:#555}
+  .box{border:1px solid #ccc;border-radius:8px;padding:10px 12px;margin-top:14px}
+  table{width:100%;border-collapse:collapse;margin-top:14px} th,td{padding:8px 6px;border-bottom:1px solid #ddd;text-align:left} th{background:#f3f4f6;font-size:12px;text-transform:uppercase}
+  .n{text-align:right;font-variant-numeric:tabular-nums} .tot td{font-size:18px;font-weight:900;border:0}
+  .firma{margin-top:50px;display:flex;gap:40px} .firma div{flex:1;border-top:1px solid #111;padding-top:6px;text-align:center;color:#555}
+  @media print{.bar{display:none} body{padding:0} @page{margin:12mm}}
+  /* Ticketera de 58/80 mm */
+  body.tk{max-width:76mm;padding:6px;font-size:12px} body.tk .head{flex-direction:column;gap:4px} body.tk .firma{display:none} body.tk th:nth-child(3),body.tk td:nth-child(3){display:none}
+</style></head><body>
+<% const f = n => '$' + Number(n || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); const c = p.cliente || {}; %>
+<div class="bar"><button class="pri" onclick="window.print()">Imprimir</button><button onclick="document.body.classList.toggle('tk')">Formato ticket / A4</button><a href="javascript:window.close()">Cerrar</a></div>
+<div class="head">
+  <div><h1><%= empresa || 'Pedido' %></h1><div class="muted"><%= empresaDir %><%= empresaTel ? ' · Tel ' + empresaTel : '' %></div></div>
+  <div style="text-align:right"><h1>Pedido N° <%= p.id %></h1><div class="muted">Fecha: <%= String(p.created_at).slice(0,10).split('-').reverse().join('/') %><br>Entrega: <%= (p.fecha_entrega || '').split('-').reverse().join('/') %></div></div>
+</div>
+<div class="box"><b><%= p.cliente_nombre %></b><%= c.documento ? ' · ' + c.documento : '' %><br><span class="muted"><%= [c.direccion, c.localidad, c.telefono].filter(Boolean).join(' · ') %></span>
+  <% if (p.vendedor) { %><br><span class="muted">Vendedor: <%= p.vendedor %></span><% } %></div>
+<% if (p.observaciones) { %><div class="box"><b>Observaciones:</b> <%= p.observaciones %></div><% } %>
+<table><thead><tr><th>Producto</th><th class="n">Cant.</th><th class="n">Precio</th><th class="n">Subtotal</th></tr></thead><tbody>
+<% p.items.forEach(i => { %><tr><td><%= i.nombre %></td><td class="n"><%= String(+i.cantidad).replace('.', ',') %></td><td class="n"><%= f(i.precio) %></td><td class="n"><%= f(i.subtotal) %></td></tr><% }) %>
+<tr class="tot"><td colspan="3">Total</td><td class="n"><%= f(p.total) %></td></tr>
+</tbody></table>
+<div class="muted" style="margin-top:8px;font-size:12px">Documento no válido como factura.</div>
+<div class="firma"><div>Recibí conforme</div><div>Aclaración</div></div>
+</body></html>

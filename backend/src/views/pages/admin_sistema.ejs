@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>AxSoft · Panel del sistema</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--blue:#1B4FD8;--blue2:#3b6cff;--bg:#0b0e16;--card:#131722;--card2:#181d2b;--line:rgba(255,255,255,.09);
+    --text:#f4f5f8;--sub:#9aa3b8;--ok:#10b981;--font:'Plus Jakarta Sans',system-ui,-apple-system,sans-serif}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);padding:28px 16px calc(110px + env(safe-area-inset-bottom));min-height:100vh}
+  .wrap{max-width:760px;margin:0 auto}
+  .top{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .top .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--blue),#06b6d4);display:flex;align-items:center;justify-content:center;font-size:20px}
+  h1{font-size:21px;font-weight:800;letter-spacing:-.3px}
+  .sub{color:var(--sub);font-size:13.5px;margin:2px 0 24px}
+  .sub b{color:var(--text)}
+  h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--sub);font-weight:800;margin:26px 0 12px}
+  .tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+  .tipo{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;cursor:pointer;transition:.15s;text-align:left;color:inherit;font:inherit}
+  .tipo:hover{border-color:rgba(59,108,255,.5)}
+  .tipo.sel{border-color:var(--blue2);background:linear-gradient(180deg,rgba(27,79,216,.18),var(--card))}
+  .tipo i.ic{font-size:26px;color:var(--blue2);display:block;margin-bottom:10px}
+  .tipo .t{font-size:17px;font-weight:800}
+  .tipo .d{font-size:13px;color:var(--sub);margin-top:4px;line-height:1.45}
+  .tipo .chk{position:absolute;top:14px;right:14px;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:transparent}
+  .tipo.sel .chk{background:var(--blue2);border-color:var(--blue2);color:#fff}
+  .mods{display:flex;flex-direction:column;gap:10px}
+  .mod{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+  .mod .mi{width:42px;height:42px;border-radius:11px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--blue2);flex-shrink:0}
+  .mod.on .mi{background:rgba(16,185,129,.14);color:var(--ok)}
+  .mod .mt{font-weight:700;font-size:15px}
+  .mod .md{font-size:12.5px;color:var(--sub);margin-top:2px;line-height:1.4}
+  .mod .tx{flex:1;min-width:0}
+  .switch{position:relative;width:50px;height:28px;flex-shrink:0}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#3a3f4e;border-radius:20px;cursor:pointer;transition:.2s}
+  .slider::before{content:'';position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--ok)}
+  .switch input:checked + .slider::before{transform:translateX(22px)}
+  .nota{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;color:var(--sub);font-size:13px;line-height:1.5;margin-top:14px}
+  .nota code{background:var(--card2);padding:1px 6px;border-radius:5px;color:var(--text)}
+  .bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(11,14,22,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+  .bar .in{max-width:760px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .bar .estado{flex:1;font-size:13px;color:var(--sub);min-width:0}
+  .btn{background:var(--blue);color:#fff;border:none;border-radius:12px;padding:14px 22px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px}
+  .btn:disabled{opacity:.5}
+  .links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .links a{color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--line);padding:9px 13px;border-radius:10px;font-size:13px;font-weight:700;display:inline-flex;gap:7px;align-items:center}
+  .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#0F6E56;color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;font-weight:700;display:none;z-index:10;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+  .toast.err{background:#b91c1c}
+</style>
+</head>
+<body>
+<% if (!autorizado) { %>
+<div class="wrap" style="max-width:420px;padding-top:8vh">
+  <div class="top"><div class="logo"><i class="bi bi-shield-lock"></i></div><div><h1>Panel del sistema</h1></div></div>
+  <p class="sub">Cliente: <b><%= empresa || 'Sin nombre cargado' %></b></p>
+  <% if (!hayClave) { %>
+    <div class="nota" style="margin-top:0">Todavía no creaste tu <b>clave maestra</b>. En tu PC, desde la carpeta <code>backend</code>, corré
+    <code>node scripts/crear-clave-maestra.js</code>, después <code>git commit</code> + <code>git push</code> y actualizá este cliente como siempre.</div>
+  <% } else { %>
+  <form method="POST" action="/admin/sistema/entrar" class="mod" style="flex-direction:column;align-items:stretch;gap:12px;padding:18px">
+    <label style="font-size:13px;font-weight:800;color:var(--sub);text-transform:uppercase;letter-spacing:.5px">Clave maestra</label>
+    <input type="password" name="clave" autofocus autocomplete="current-password" required
+      style="height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:0 14px;font-size:17px;font-family:inherit">
+    <% if (error) { %><div style="color:#f87171;font-weight:700;font-size:14px"><i class="bi bi-x-circle"></i> <%= error %></div><% } %>
+    <button class="btn" type="submit" style="justify-content:center"><i class="bi bi-unlock"></i> Entrar</button>
+  </form>
+  <% } %>
+</div>
+<% } else { %>
+<div class="wrap">
+  <div class="top">
+    <div class="logo"><i class="bi bi-sliders2"></i></div>
+    <div>
+      <h1>Panel del sistema</h1>
+    </div>
+  </div>
+  <p class="sub">Cliente: <b><%= empresa || 'Sin nombre cargado' %></b> · Solo vos ves esta pantalla.</p>
+
+  <h2>Tipo de negocio</h2>
+  <div class="tipos" id="tipos">
+    <% Object.entries(TIPOS).forEach(([key, t]) => { %>
+    <button type="button" class="tipo <%= estado.tipo === key ? 'sel' : '' %>" data-tipo="<%= key %>">
+      <span class="chk"><i class="bi bi-check-lg"></i></span>
+      <i class="bi <%= key === 'distribuidora' ? 'bi-truck' : 'bi-shop' %> ic"></i>
+      <div class="t"><%= t.nombre %></div>
+      <div class="d"><%= t.desc %></div>
+    </button>
+    <% }) %>
+  </div>
+
+  <h2>Módulos habilitados</h2>
+  <div class="mods">
+    <% Object.entries(MODULOS).forEach(([key, m]) => { const on = !!estado.modulos[key]; %>
+    <label class="mod <%= on ? 'on' : '' %>" data-mod="<%= key %>">
+      <div class="mi"><i class="bi <%= m.icono %>"></i></div>
+      <div class="tx">
+        <div class="mt"><%= m.nombre %></div>
+        <div class="md"><%= m.desc %></div>
+      </div>
+      <span class="switch"><input type="checkbox" data-key="<%= key %>" <%= on ? 'checked' : '' %>><span class="slider"></span></span>
+    </label>
+    <% }) %>
+  </div>
+  <div class="nota">
+    Al elegir un tipo de negocio se prenden los módulos que corresponden. Después podés prender o apagar cada uno a mano
+    (por ejemplo, un comercio que también reparte). Los datos del cliente no se borran al apagar un módulo: solo se oculta.
+  </div>
+
+  <h2>Accesos</h2>
+  <div class="links">
+    <a href="/login"><i class="bi bi-box-arrow-in-right"></i> Ir al sistema</a>
+    <form method="POST" action="/admin/sistema/salir" style="display:inline"><button type="submit" style="color:var(--text);background:var(--card);border:1px solid var(--line);padding:9px 13px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;gap:7px;align-items:center"><i class="bi bi-lock"></i> Cerrar panel</button></form>
+  </div>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="estado" id="estado">Sin cambios</div>
+  <button class="btn" id="btnGuardar" disabled><i class="bi bi-check2-circle"></i> Guardar</button>
+</div></div>
+<div class="toast" id="toast"></div>
+<% } %>
+
+<% if (autorizado) { %>
+<script>
+(function(){
+  const PRESETS = <%- JSON.stringify(Object.fromEntries(Object.entries(TIPOS).map(([k,t]) => [k, t.modulos]))) %>;
+  let tipo = <%- JSON.stringify(estado.tipo) %>;
+  const btn = document.getElementById('btnGuardar');
+  const est = document.getElementById('estado');
+
+  function sucio(){ btn.disabled = false; est.textContent = 'Hay cambios sin guardar'; }
+  function pintarMods(){
+    document.querySelectorAll('.mod').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+  }
+  function toast(msg, err){
+    const t = document.getElementById('toast'); t.textContent = msg; t.className = 'toast' + (err ? ' err' : '');
+    t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', 2600);
+  }
+
+  document.querySelectorAll('.tipo').forEach(b => b.addEventListener('click', () => {
+    tipo = b.dataset.tipo;
+    document.querySelectorAll('.tipo').forEach(x => x.classList.toggle('sel', x === b));
+    const p = PRESETS[tipo] || {};
+    document.querySelectorAll('.mod input').forEach(i => { i.checked = !!p[i.dataset.key]; });
+    pintarMods(); sucio();
+  }));
+
+  document.querySelectorAll('.mod input').forEach(i => i.addEventListener('change', () => {
+    // Si los módulos ya no coinciden con ningún tipo, queda como "personalizado"
+    const actual = {}; document.querySelectorAll('.mod input').forEach(x => actual[x.dataset.key] = x.checked);
+    const coincide = Object.entries(PRESETS).find(([k, p]) => Object.keys(actual).every(m => !!p[m] === actual[m]));
+    tipo = coincide ? coincide[0] : 'personalizado';
+    document.querySelectorAll('.tipo').forEach(x => x.classList.toggle('sel', x.dataset.tipo === tipo));
+    pintarMods(); sucio();
+  }));
+
+  btn.addEventListener('click', async () => {
+    btn.disabled = true; est.textContent = 'Guardando…';
+    const mods = {}; document.querySelectorAll('.mod input').forEach(x => mods[x.dataset.key] = x.checked);
+    try {
+      const r = await fetch('/admin/sistema/guardar', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tipo, modulos: mods }) });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.error || 'No se pudo guardar');
+      est.textContent = 'Guardado · ' + (tipo === 'personalizado' ? 'Personalizado' : (tipo === 'distribuidora' ? 'Distribuidora' : 'Comercio'));
+      toast('Cambios guardados. El cliente los ve al recargar.');
+    } catch (e) { btn.disabled = false; est.textContent = 'Error al guardar'; toast(e.message, true); }
+  });
+})();
+</script>
+<% } %>
+</body>
+</html>

@@ -37,8 +37,13 @@ router.get('/', (req, res) => {
 router.get('/nuevo', (req, res) => {
   const user = req.session.user;
   const sucId = user.role === 'admin' ? null : (user.sucursal_id || 1);
-  let productos = [];
-  try { productos = productsSvc.list(sucId); } catch (e) {}
+  let productos = [], catalogo = [], memoria = [];
+  try {
+    const pres = require('../services/presupuestos.service');
+    productos = pres.getProductosConPrecioB(sucId);
+    catalogo = pres.listCatalogo();
+    memoria = pres.listMemoria();
+  } catch (e) {}
 
   res.render('pages/remito_form', {
     title: 'Nuevo Remito',
@@ -47,7 +52,7 @@ router.get('/nuevo', (req, res) => {
     user,
     remito: null,
     datosIniciales: null,
-    productos,
+    productos, catalogo, memoria,
     sucursal: res.locals.sucursal || { id: 1, nombre: 'Casa Central' }
   });
 });
@@ -59,8 +64,13 @@ router.get('/desde-presupuesto/:id', (req, res) => {
   if (!datosIniciales) return res.redirect('/presupuestos');
 
   const sucId = user.role === 'admin' ? null : (user.sucursal_id || 1);
-  let productos = [];
-  try { productos = productsSvc.list(sucId); } catch (e) {}
+  let productos = [], catalogo = [], memoria = [];
+  try {
+    const pres = require('../services/presupuestos.service');
+    productos = pres.getProductosConPrecioB(sucId);
+    catalogo = pres.listCatalogo();
+    memoria = pres.listMemoria();
+  } catch (e) {}
 
   res.render('pages/remito_form', {
     title: 'Nuevo Remito',
@@ -69,7 +79,7 @@ router.get('/desde-presupuesto/:id', (req, res) => {
     user,
     remito: null,
     datosIniciales,
-    productos,
+    productos, catalogo, memoria,
     sucursal: res.locals.sucursal || { id: 1, nombre: 'Casa Central' }
   });
 });
@@ -84,7 +94,26 @@ router.get('/ver/:id', (req, res) => {
     title: remito.numero,
     remito,
     config,
+    U: require('../public/js/unidades'),
+    nombrePdf: require('../services/documentos_pdf.service').nombreArchivo('Remito', (remito.cliente_nombre && remito.cliente_nombre !== 'Sin nombre') ? remito.cliente_nombre : '', remito.numero),
   });
+});
+
+// ── GET /remitos/pdf/:id — PDF real con el nombre del cliente ──
+router.get('/pdf/:id', async (req, res) => {
+  try {
+    const remito = svc.getById(req.params.id);
+    if (!remito) return res.status(404).send('Remito no encontrado');
+    const P = require('../services/documentos_pdf.service');
+    const pdf = await P.remito(remito, configSvc.getAll());
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', P.cabeceraDescarga(pdf.nombre, req.query.ver === '1'));
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(pdf.buffer);
+  } catch (e) {
+    console.error('pdf remito:', e);
+    res.status(500).send('No se pudo generar el PDF');
+  }
 });
 
 // ── POST /remitos/crear ──────────────────────────────────────
@@ -108,6 +137,8 @@ router.post('/crear', (req, res) => {
       vendedor: req.body.vendedor,
       validez_dias: req.body.validez_dias || null,
       notas: req.body.notas,
+      cliente_id: req.body.cliente_id || null,
+      guardar_cliente: req.body.guardar_cliente,
       sucursal_id: user.sucursal_id || 1,
       user_id: user.id,
       items,
@@ -150,7 +181,7 @@ function parsearItems(body) {
           nombre: it.nombre || '',
           descripcion: it.descripcion || '',
           cantidad: Number(it.cantidad || 1),
-          unidad: it.unidad || 'unidad',
+          unidad: it.unidad || '',
         }))
         .filter(it => it.nombre.trim());
     }

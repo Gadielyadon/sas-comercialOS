@@ -15,13 +15,12 @@ router.get('/', (req, res) => {
 
   const stats = {
     total: lista.length,
-    enviados: lista.filter(p => p.estado === 'Enviado').length,
-    aprobados: lista.filter(p => p.estado === 'Aprobado').length,
-    borradores: lista.filter(p => p.estado === 'Borrador').length,
+    pendientes: lista.filter(p => p.estado_auto === 'Pendiente').length,
+    vendidos: lista.filter(p => p.estado_auto === 'Vendido').length,
+    vencidos: lista.filter(p => p.estado_auto === 'Vencido').length,
     montoTotal: lista.reduce((s, p) => s + Number(p.total || 0), 0),
-    montoAprobado: lista
-      .filter(p => p.estado === 'Aprobado')
-      .reduce((s, p) => s + Number(p.total || 0), 0),
+    montoPendiente: lista.filter(p => p.estado_auto === 'Pendiente').reduce((s, p) => s + Number(p.total || 0), 0),
+    montoVendido: lista.filter(p => p.estado_auto === 'Vendido').reduce((s, p) => s + Number(p.total || 0), 0),
   };
 
   res.render('pages/presupuestos', {
@@ -52,6 +51,8 @@ router.get('/nuevo', (req, res) => {
     presupuesto: null,
     productos,
     catalogo,
+    memoria: svc.listMemoria(),
+    copia: false,
     config,
     sucursal: res.locals.sucursal || { id: 1, nombre: 'Casa Central' }
   });
@@ -76,6 +77,8 @@ router.get('/editar/:id', (req, res) => {
     presupuesto: p,
     productos,
     catalogo,
+    memoria: svc.listMemoria(),
+    copia: req.query.copia === '1',
     config,
     sucursal: res.locals.sucursal || { id: 1, nombre: 'Casa Central' }
   });
@@ -94,6 +97,7 @@ router.get('/ver/:id', (req, res) => {
   } catch (e) { /* si el módulo de ventas no está disponible, seguimos sin el aviso */ }
 
   res.render('pages/presupuesto_ver', {
+    configPublica: configSvc.sinSecretos(config),
     title: p.numero,
     active: 'presupuestos',
     module: 'Presupuestos',
@@ -101,9 +105,56 @@ router.get('/ver/:id', (req, res) => {
     presupuesto: p,
     config,
     ventaGenerada,
+    nombrePdf: require('../services/documentos_pdf.service').nombreArchivo('Presupuesto', (p.cliente_nombre && p.cliente_nombre !== 'Sin nombre') ? p.cliente_nombre : '', p.numero),
     U: require('../public/js/unidades'),
     sucursal: res.locals.sucursal || { id: 1, nombre: 'Casa Central' }
   });
+});
+
+// ── GET /presupuestos/pdf/:id — PDF real con el nombre del cliente ──
+router.get('/pdf/:id', async (req, res) => {
+  try {
+    const p = svc.findById(req.params.id);
+    if (!p) return res.status(404).send('Presupuesto no encontrado');
+    const pdf = await require('../services/documentos_pdf.service').presupuesto(p, configSvc.getAll());
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', require('../services/documentos_pdf.service').cabeceraDescarga(pdf.nombre, req.query.ver === '1'));
+    res.setHeader('Cache-Control', 'no-store');
+    res.send(pdf.buffer);
+  } catch (e) {
+    console.error('pdf presupuesto:', e);
+    res.status(500).send('No se pudo generar el PDF');
+  }
+});
+
+// ── Convertir en venta: ¿el cliente ya existe? ¿lo creamos? ──
+router.get('/api/:id/cliente', (req, res) => {
+  const p = svc.findById(req.params.id);
+  if (!p) return res.status(404).json({ error: 'Presupuesto no encontrado' });
+  const nombre = (p.cliente_nombre && p.cliente_nombre !== 'Sin nombre') ? p.cliente_nombre : '';
+  res.json({
+    sugerido: svc.clienteSugerido(p),
+    datos: {
+      nombre, documento: p.cliente_cuit || '', telefono: p.cliente_tel || p.cliente_telefono || '',
+      email: p.cliente_email || '', direccion: p.cliente_direccion || '', localidad: p.cliente_localidad || '',
+      cond_iva: p.cliente_cond_iva || 'Consumidor Final',
+    },
+  });
+});
+
+router.post('/api/:id/crear-cliente', (req, res) => {
+  try {
+    const p = svc.findById(req.params.id);
+    if (!p) return res.status(404).json({ error: 'Presupuesto no encontrado' });
+    const b = req.body || {};
+    const c = svc.crearClienteDesde(p, {
+      nombre: b.nombre, documento: b.documento, telefono: b.telefono, email: b.email,
+      direccion: b.direccion, localidad: b.localidad, cond_iva: b.cond_iva,
+    });
+    res.json({ ok: true, cliente: { id: c.id, nombre: c.nombre, telefono: c.telefono || '' } });
+  } catch (e) {
+    res.status(400).json({ error: e.message || 'No se pudo crear el cliente' });
+  }
 });
 
 // ── POST /presupuestos/crear ─────────────────────────────────
@@ -128,6 +179,11 @@ router.post('/crear', (req, res) => {
       descuento_pct: req.body.descuento_pct || 0,
       descuento_monto: req.body.descuento_monto || 0,
       ajuste_pct: req.body.ajuste_pct || 0,
+      cliente_id: req.body.cliente_id || null,
+      guardar_cliente: req.body.guardar_cliente,
+      iva_modo: req.body.iva_modo || null,
+      iva_pct: req.body.iva_pct,
+      lista_precio: req.body.lista_precio,
       sucursal_id: user.sucursal_id || 1,
       user_id: user.id,
       items
@@ -165,6 +221,11 @@ router.post('/actualizar/:id', (req, res) => {
       descuento_pct: req.body.descuento_pct || 0,
       descuento_monto: req.body.descuento_monto || 0,
       ajuste_pct: req.body.ajuste_pct || 0,
+      cliente_id: req.body.cliente_id || null,
+      guardar_cliente: req.body.guardar_cliente,
+      iva_modo: req.body.iva_modo || null,
+      iva_pct: req.body.iva_pct,
+      lista_precio: req.body.lista_precio,
       items
     });
 
@@ -183,6 +244,29 @@ router.post('/estado/:id', (req, res) => {
     console.error(e.message);
   }
   res.redirect(req.headers.referer || '/presupuestos');
+});
+
+// ── POST /presupuestos/duplicar/:id — copia para armar uno parecido ──
+router.post('/duplicar/:id', (req, res) => {
+  try {
+    const user = req.session.user;
+    const n = svc.duplicar(req.params.id, { sucursal_id: user.sucursal_id || 1, user_id: user.id });
+    res.redirect(`/presupuestos/editar/${n.id}?copia=1`);
+  } catch (e) {
+    console.error('duplicar presupuesto:', e);
+    res.redirect('/presupuestos');
+  }
+});
+
+// ── Memoria de ítems cargados a mano (también la usan los remitos) ──
+router.get('/api/memoria', (req, res) => { res.json(svc.listMemoria()); });
+router.delete('/api/memoria/:id', (req, res) => {
+  try { res.json(svc.borrarMemoria(req.params.id)); } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+// ── Buscador de clientes: Clientes + nombres usados en presupuestos anteriores ──
+router.get('/api/clientes-buscar', (req, res) => {
+  res.json(svc.buscarClientes(String(req.query.q || '').slice(0, 60), 10));
 });
 
 // ── POST /presupuestos/eliminar/:id ─────────────────────────

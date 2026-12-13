@@ -539,9 +539,9 @@
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button onclick="exportarEstadoCuenta('pdf')"
+        <button onclick="if(_movId) location.href='/clientes/'+_movId+'/estado-cuenta'" title="Todas las compras con su estado (pagada / pendiente), para imprimir o mandar en PDF"
           style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:var(--radius-sm);border:1.5px solid rgba(99,102,241,.4);background:rgba(99,102,241,.07);color:#4f46e5;font-size: 13.5px;font-weight:700;cursor:pointer;font-family:var(--font-body);">
-          <i class="bi bi-printer"></i> Imprimir
+          <i class="bi bi-file-earmark-pdf"></i> Estado de cuenta
         </button>
         <button onclick="exportarEstadoCuenta('csv')"
           style="display:flex;align-items:center;gap:5px;padding:7px 12px;border-radius:var(--radius-sm);border:1.5px solid rgba(16,185,129,.4);background:rgba(16,185,129,.07);color:#059669;font-size: 13.5px;font-weight:700;cursor:pointer;font-family:var(--font-body);">
@@ -1684,6 +1684,7 @@ function abrirMenuCl(btn) {
   const items = [
     ['bi-clock-history', 'Ver cuenta corriente', () => verMovimientos(d.id, d.nombre, d.saldo)],
     ['bi-bag-check',     'Ver compras',          () => abrirHistorialVentas(d.id, d.nombre)],
+    ['bi-file-earmark-text', 'Estado de cuenta (para mandar)', () => { location.href = '/clientes/' + d.id + '/estado-cuenta'; }],
     ['bi-bag-dash',      'Cargar consumo',       () => abrirCargo(d.id, d.nombre)],
   ];
   if (d.saldo > 0.005) items.push(['bi-whatsapp', 'Recordar por WhatsApp' + (d.dias >= 2 ? ' (hace ' + d.dias + ' días)' : ''), () => recordarDeuda(d.id)]);

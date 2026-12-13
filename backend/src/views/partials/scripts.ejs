@@ -12,7 +12,7 @@
   // Al cerrar sesión se olvida el vendedor guardado en este equipo (otro usuario podría usarlo)
   document.addEventListener('click', function (e) {
     var a = e.target && e.target.closest && e.target.closest('a[href="/logout"]');
-    if (a) { try { localStorage.removeItem('ax_vendedor'); localStorage.removeItem('ax_warm_at'); } catch (_) {} }
+    if (a) { try { localStorage.removeItem('ax_vendedor'); localStorage.removeItem('ax_warm_at'); sessionStorage.removeItem('ax_movil_redir'); } catch (_) {} }
   });
   window.addEventListener('load', function () {
     if (window.AxAuth) AxAuth.finalizarLogin();   // si recién se inició sesión, guarda la verificación para el modo sin internet

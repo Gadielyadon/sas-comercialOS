@@ -1,0 +1,189 @@
+<%- include('../partials/movil_head', { title }) %>
+<%
+  const MODO = modo;  // 'venta' | 'pedido' | 'consulta'
+  const tituloTop = MODO === 'pedido' ? (editarId ? 'Editar pedido #' + editarId : 'Tomar pedido') : MODO === 'consulta' ? 'Consultar precio' : (pedidoId ? 'Entregar pedido #' + pedidoId : 'Vender');
+%>
+<header class="mv-top">
+  <a class="mv-ib" href="<%= MODO === 'venta' && pedidoId ? '/movil/ruta' : '/movil' %>" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+  <h1><%= tituloTop %><small><%= empresa || 'AxSoft' %><%= sucursal && sucursal.nombre ? ' · ' + sucursal.nombre : '' %></small></h1>
+  <% if (MODO === 'venta') { %>
+  <button class="mv-ib" id="btnOffline" title="Ventas sin enviar" style="display:none"><i class="bi bi-cloud-arrow-up"></i><span class="mv-dot" id="offlineDot"></span></button>
+  <% } %>
+  <a class="mv-ib" href="/dashboard" aria-label="Sistema completo" title="Sistema completo"><i class="bi bi-grid-3x3-gap"></i></a>
+</header>
+
+<div class="mv-wrap <%= MODO !== 'consulta' ? 'mv-has-side' : '' %>">
+  <div class="<%= MODO !== 'consulta' ? 'mv-split' : '' %>">
+    <section>
+      <div class="mv-search">
+        <div class="mv-search-row">
+          <div class="mv-search-box">
+            <i class="bi bi-search"></i>
+            <input id="q" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false"
+                   placeholder="<%= MODO === 'consulta' ? 'Buscá o escaneá un producto' : 'Buscar producto o código' %>">
+            <button class="mv-clear" id="qClear" aria-label="Borrar"><i class="bi bi-x-circle-fill"></i></button>
+          </div>
+          <button class="mv-scan-btn" id="btnScan" aria-label="Escanear código de barras"><i class="bi bi-upc-scan"></i></button>
+        </div>
+        <% if (MODO !== 'consulta') { %>
+        <div class="mv-chips" id="ctxChips">
+          <button class="mv-chip" id="chipCliente"><i class="bi bi-person"></i> <span id="chipClienteTxt"><%= MODO === 'pedido' ? 'Elegir cliente' : 'Consumidor final' %></span></button>
+          <button class="mv-chip" id="chipLista"><i class="bi bi-tag"></i> <span id="chipListaTxt">Minorista</span></button>
+        </div>
+        <% } %>
+        <div class="mv-chips" id="cats"></div>
+      </div>
+
+      <div id="banner"></div>
+      <div class="mv-prods" id="prods"><div class="mv-empty"><i class="bi bi-hourglass-split"></i>Cargando productos…</div></div>
+      <div id="masWrap" style="text-align:center;margin-top:12px"></div>
+    </section>
+
+    <% if (MODO !== 'consulta') { %>
+    <!-- Carrito fijo al costado (tablet horizontal / PC) -->
+    <aside class="mv-side mv-card" id="side">
+      <div class="mv-side-h"><b><i class="bi bi-<%= MODO === 'pedido' ? 'clipboard-check' : 'cart3' %>"></i> <%= MODO === 'pedido' ? 'Pedido' : 'Carrito' %></b><button class="mv-btn sm" data-vaciar><i class="bi bi-trash3"></i> Vaciar</button></div>
+      <div class="mv-side-b" id="sideItems"></div>
+      <div class="mv-side-f" id="sideFoot"></div>
+    </aside>
+    <% } %>
+  </div>
+</div>
+
+<% if (MODO !== 'consulta') { %>
+<div class="mv-bottom">
+  <button class="mv-bottom-btn" id="btnCarrito" disabled>
+    <span class="cnt" id="bCnt">0</span>
+    <span class="lbl"><%= MODO === 'pedido' ? 'Ver pedido' : 'Ver carrito' %></span>
+    <span class="tot" id="bTot">$0,00</span>
+  </button>
+</div>
+
+<!-- Hoja: carrito -->
+<div class="mv-sheet full" id="shCarrito">
+  <div class="mv-sheet-h"><h3><%= MODO === 'pedido' ? 'Pedido' : 'Carrito' %></h3><button class="mv-btn sm" data-vaciar><i class="bi bi-trash3"></i></button><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b" id="cartItems"></div>
+  <div class="mv-sheet-f" id="cartFoot"></div>
+</div>
+
+<!-- Hoja: elegir cliente -->
+<div class="mv-sheet full" id="shCliente">
+  <div class="mv-sheet-h"><h3>Cliente</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div style="padding:12px 16px 0">
+    <div class="mv-search-box"><i class="bi bi-search"></i><input id="qCli" type="search" placeholder="Nombre, DNI/CUIT o dirección" autocomplete="off"></div>
+    <% if (MODO === 'pedido') { %>
+    <div class="mv-chips" id="cliZonas"></div>
+    <% } %>
+  </div>
+  <div class="mv-sheet-b" id="cliLista"></div>
+</div>
+
+<!-- Hoja: lista de precios -->
+<div class="mv-sheet" id="shLista">
+  <div class="mv-sheet-h"><h3>Lista de precios</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b" id="listaOpts"></div>
+</div>
+<% } %>
+
+<% if (MODO === 'venta') { %>
+<!-- Hoja: cobrar -->
+<div class="mv-sheet full" id="shCobro">
+  <div class="mv-sheet-h"><h3>Cobrar</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b">
+    <div class="mv-tots" id="cobTots"></div>
+    <% if (acciones.descuentos) { %>
+    <div class="mv-field">
+      <label>Descuento</label>
+      <div style="display:flex;gap:8px">
+        <input class="mv-input" id="descPct" type="number" inputmode="decimal" min="0" max="100" placeholder="%" style="flex:1">
+        <input class="mv-input" id="descFix" type="number" inputmode="decimal" min="0" placeholder="$ fijo" style="flex:1">
+      </div>
+    </div>
+    <% } %>
+    <div class="mv-field"><label>Medio de pago</label><div class="mv-pays" id="pays"></div></div>
+    <div id="efectivoBox" class="mv-field">
+      <label>Paga con</label>
+      <input class="mv-input big" id="recibido" type="text" inputmode="decimal" placeholder="0">
+      <div class="mv-quick" id="quick"></div>
+      <div class="mv-vuelto" id="vuelto" style="display:none"><span>Vuelto</span><span id="vueltoN"></span></div>
+    </div>
+    <div id="cobAviso" style="margin-top:12px"></div>
+  </div>
+  <div class="mv-sheet-f"><button class="mv-btn ok block" id="btnConfirmarVenta" style="height:60px;font-size:18px"><i class="bi bi-check2-circle"></i> <span id="btnConfTxt">Confirmar venta</span></button></div>
+</div>
+
+<!-- Hoja: venta lista -->
+<div class="mv-sheet" id="shExito" data-fija="1">
+  <div class="mv-sheet-b" style="text-align:center;padding-top:26px">
+    <div style="width:74px;height:74px;border-radius:50%;background:var(--mv-okbg);color:var(--mv-ok);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 10px"><i class="bi bi-check-lg"></i></div>
+    <div style="font-size:15px;color:var(--mv-sub);font-weight:700" id="exTit">Venta registrada</div>
+    <div style="font-size:34px;font-weight:900;margin:4px 0" id="exTot"></div>
+    <div style="font-size:15px;color:var(--mv-sub)" id="exDet"></div>
+    <div id="exVuelto" style="margin-top:10px"></div>
+    <div id="exFact" style="margin-top:12px"></div>
+    <div class="mv-btns" style="margin-top:18px">
+      <button class="mv-btn" id="btnTicket"><i class="bi bi-printer"></i> Ticket</button>
+      <button class="mv-btn" id="btnCompartir"><i class="bi bi-whatsapp"></i> Enviar</button>
+    </div>
+    <% if (cfgPublica.facturacion_habilitada) { %>
+    <button class="mv-btn block" id="btnFacturar" style="margin-top:8px"><i class="bi bi-receipt"></i> Emitir factura electrónica</button>
+    <% } %>
+  </div>
+  <div class="mv-sheet-f"><button class="mv-btn pri block" id="btnNueva" style="height:58px"><i class="bi bi-plus-lg"></i> <span id="btnNuevaTxt">Nueva venta</span></button></div>
+</div>
+<% } %>
+
+<% if (MODO === 'pedido') { %>
+<!-- Hoja: confirmar pedido -->
+<div class="mv-sheet full" id="shConfPedido">
+  <div class="mv-sheet-h"><h3>Confirmar pedido</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b">
+    <div id="cpCliente"></div>
+    <div class="mv-field"><label>Fecha de entrega</label><input class="mv-input" type="date" id="cpFecha"><div class="mv-quick" id="cpFechaQuick"></div></div>
+    <div class="mv-field"><label>Observaciones</label><textarea class="mv-input" id="cpObs" placeholder="Ej: entregar a la tarde, dejar en el depósito…"></textarea></div>
+    <div class="mv-tots" id="cpTots" style="margin-top:14px"></div>
+  </div>
+  <div class="mv-sheet-f"><button class="mv-btn ok block" id="btnGuardarPedido" style="height:60px;font-size:18px"><i class="bi bi-check2-circle"></i> Guardar pedido</button></div>
+</div>
+
+<div class="mv-sheet" id="shPedidoOk" data-fija="1">
+  <div class="mv-sheet-b" style="text-align:center;padding-top:26px">
+    <div style="width:74px;height:74px;border-radius:50%;background:var(--mv-okbg);color:var(--mv-ok);display:flex;align-items:center;justify-content:center;font-size:40px;margin:0 auto 10px"><i class="bi bi-clipboard-check"></i></div>
+    <div style="font-size:22px;font-weight:900" id="poTit">Pedido guardado</div>
+    <div style="font-size:15px;color:var(--mv-sub);margin-top:4px" id="poDet"></div>
+    <div class="mv-btns" style="margin-top:18px">
+      <button class="mv-btn" id="btnPoWa"><i class="bi bi-whatsapp"></i> Enviar al cliente</button>
+      <a class="mv-btn" href="/distribucion/pedidos"><i class="bi bi-list-check"></i> Ver pedidos</a>
+    </div>
+  </div>
+  <div class="mv-sheet-f mv-btns">
+    <a class="mv-btn" href="/movil/ruta"><i class="bi bi-signpost-split"></i> Hoja de ruta</a>
+    <button class="mv-btn pri" id="btnPoNuevo"><i class="bi bi-plus-lg"></i> Nuevo pedido</button>
+  </div>
+</div>
+<% } %>
+
+<!-- Hoja: detalle de producto -->
+<div class="mv-sheet" id="shProd">
+  <div class="mv-sheet-h"><h3 id="pdNom">Producto</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b" id="pdBody"></div>
+  <div class="mv-sheet-f" id="pdFoot"></div>
+</div>
+
+<script>
+window.MV = {
+  modo: <%- JSON.stringify(MODO) %>,
+  sucursalId: <%- JSON.stringify(sucursal_id) %>,
+  pedidoId: <%- JSON.stringify(pedidoId) %>,
+  editarId: <%- JSON.stringify(editarId) %>,
+  clienteInicial: <%- JSON.stringify(clienteInicial) %>,
+  cfg: <%- JSON.stringify(cfgPublica) %>,
+  acciones: <%- JSON.stringify(acciones) %>,
+  usuario: <%- JSON.stringify({ id: user.id, nombre: user.name || user.nombre || user.username || '' }) %>,
+  moduloMapa: <%- JSON.stringify(!!(locals.modulos && (locals.modulos.mapa_clientes || locals.modulos.hoja_ruta))) %>,
+};
+</script>
+<script src="/js/movil/core.js?v=<%= assetVersion %>"></script>
+<% if (MODO === 'venta') { %><script src="/js/offline.js?v=<%= assetVersion %>"></script><% } %>
+<script src="/js/movil/vender.js?v=<%= assetVersion %>"></script>
+<%- include('../partials/movil_foot') %>

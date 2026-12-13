@@ -19,6 +19,7 @@ function setValue(key, value) {
 function setMany(obj) {
   const keys = Object.keys(obj);
   for (const key of keys) {
+    if (String(key).startsWith('sistema_')) continue;   // solo se cambia desde el panel de AxSoft
     const val = obj[key] !== undefined && obj[key] !== null ? String(obj[key]) : '';
     setValue(key, val);
   }
@@ -32,4 +33,15 @@ function setMany(obj) {
   }
 }
 
-module.exports = { getAll, getValue, setValue, setMany };
+// Claves y contraseñas del negocio (Gmail, Mercado Pago, certificados de AFIP).
+// Solo las necesita la pantalla de Ajustes (administrador). Cualquier otro uso recibe la
+// configuración SIN estas claves.
+const CLAVE_SECRETA = /(pass|password|token|secret|_key|key_path|cert_path|_pin$)/i;
+function sinSecretos(cfg) {
+  const out = {};
+  for (const [k, v] of Object.entries(cfg || {})) if (!CLAVE_SECRETA.test(k)) out[k] = v;
+  return out;
+}
+
+module.exports = {
+  sinSecretos, CLAVE_SECRETA, getAll, getValue, setValue, setMany };

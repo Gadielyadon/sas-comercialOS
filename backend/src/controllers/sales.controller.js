@@ -59,6 +59,15 @@ exports.create = async (req, res) => {
       items
     });
 
+    // Venta que viene de un pedido de cliente (distribución): el pedido queda "entregado"
+    // y enlazado a esta venta. Si algo falla acá, la venta ya está guardada igual.
+    if (req.body.dist_pedido_id) {
+      try {
+        const saleId = result?.sale_id || result?.id || result?.sale?.id;
+        if (saleId) require('../services/distribucion.service').marcarEntregado(Number(req.body.dist_pedido_id), saleId);
+      } catch (e) { console.warn('[ventas] No se pudo marcar el pedido como entregado:', e.message); }
+    }
+
     res.status(result.duplicada ? 200 : 201).json(result);
   } catch (err) {
     console.error('Error creando venta:', err.message);

@@ -1406,13 +1406,13 @@
     // En Ventas el menú lateral siempre arranca escondido (más lugar para
     // el POS) — sin pisar la preferencia general guardada en localStorage,
     // así el resto de las pantallas no se ve afectado.
-    if (window.innerWidth > 768) { document.body.classList.add('sidebar-collapsed'); }
+    // v3.9: el menú queda achicado (solo íconos) como en el resto del sistema
   </script>
   <% const modoVentanaPos = true; %>
   <div class="main-content<%= modoVentanaPos ? ' pos-modo-ventana' : '' %>">
     <%- include('../partials/header', { module: 'Punto de Venta', user }) %>
     <% if (modoVentanaPos && config && config.empresa_logo) { %>
-      <img src="<%= config.empresa_logo %>" class="pos-modo-ventana-logo" alt="">
+      <img src="<%= (typeof empresa_logo_url !== 'undefined' && empresa_logo_url) || config.empresa_logo %>" class="pos-modo-ventana-logo" alt="">
     <% } %>
     <div class="pos-wrapper">
 
@@ -1615,6 +1615,8 @@
           </div>
         </div>
         <!-- ── DEPARTAMENTOS DE PRECIO MANUAL ── -->
+        <!-- Categorías para filtrar la lista (v3.9) -->
+        <div class="pv-cats" id="pvCats" role="toolbar" aria-label="Filtrar por categoría"></div>
         <div class="deptos-bar" id="deptosBar" style="display:none;">
           <div class="deptos-label"><i class="bi bi-grid-3x3-gap-fill"></i> Departamentos</div>
           <div class="deptos-grid" id="deptosGrid"></div>
@@ -1643,101 +1645,79 @@
         <span class="fab-label" id="fabLabel">Carrito</span>
       </div>
 
-        <!-- ── HEADER ── -->
-        <div class="cart-header">
-          <div>
-            <div class="cart-title-txt">Venta actual</div>
-            <div class="cart-sub" id="cartSub">Sin productos</div>
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin-top:4px;font-size: 11.5px;font-weight:600;color:var(--text-secondary);">
-              <input type="checkbox" id="chkMostrarNetoPos" onchange="toggleMostrarNetoPos(this)" style="width:12px;height:12px;accent-color:var(--color-primary);cursor:pointer;">
-              Mostrar precio sin IVA
-            </label>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <span class="cart-count-badge" id="cartCount" style="display:none;">0</span>
-            <button class="btn-clear-sm" onclick="limpiarVentaConDeshacer()"><i class="bi bi-x-circle"></i> Limpiar <kbd class="mini-kbd">Ctrl+Supr</kbd></button>
-          </div>
-        </div>
+        <!-- ══ CARRITO (v3.9) — cliente arriba, productos cargados en todo el alto, cobro fijo abajo ══ -->
 
         <!-- ── CLIENTE ── -->
-        <div class="cart-cliente-bloque">
-          <div class="cart-field-row">
-            <label class="cart-field-lbl"><i class="bi bi-person"></i> Cliente <kbd class="mini-kbd">F3</kbd></label>
-            <div class="cart-cliente-wrap" style="display:flex;align-items:center;gap:5px;">
-              <div style="flex:1;position:relative;">
-                <i class="bi bi-person cart-cliente-ico"></i>
-                <input type="text" class="cart-cliente-inp" id="posClienteSearch"
-                  placeholder="Consumidor Final" autocomplete="off" readonly
-                  onclick="abrirSelectorClientes()" onfocus="this.blur();abrirSelectorClientes()">
-                <div class="cart-cliente-drop" id="posClienteResultados"></div>
-                <div class="cart-cliente-sel" id="posClienteSeleccionado">
-                  <span id="posClienteNombre" style="font-weight:600;color:var(--text-primary)"></span>
-                  <span style="font-size: 11.5px;font-weight:700;color:var(--color-action);background:rgba(0,180,216,.1);padding:1px 6px;border-radius:10px">✓</span>
-                </div>
-              </div>
-              <button onclick="abrirCrearClienteRapido('')" title="Nuevo cliente"
-                style="flex-shrink:0;width:30px;height:30px;border-radius:8px;border:1.5px solid rgba(27,79,216,.3);background:rgba(27,79,216,.08);color:var(--color-primary);font-size: 20.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-weight:300;line-height:1;"
-                onmouseover="this.style.background='rgba(27,79,216,.18)'"
-                onmouseout="this.style.background='rgba(27,79,216,.08)'">+</button>
+        <div class="cart-cliente-bloque pv-cli">
+          <div class="pv-cli-row">
+            <div class="pv-avatar" id="pvAvatar" aria-hidden="true"><i class="bi bi-person"></i></div>
+            <div class="pv-cli-txt">
+              <input type="text" class="cart-cliente-inp" id="posClienteSearch" aria-label="Cliente"
+                placeholder="Consumidor Final" autocomplete="off" readonly
+                onclick="abrirSelectorClientes()" onfocus="this.blur();abrirSelectorClientes()">
+              <div class="pv-cli-sub" id="pvCliSub">Tocá para elegir un cliente</div>
+              <div class="cart-cliente-drop" id="posClienteResultados"></div>
+              <div class="cart-cliente-sel" id="posClienteSeleccionado"><span id="posClienteNombre"></span></div>
             </div>
+            <button type="button" class="pv-btn-sm" onclick="abrirSelectorClientes()" title="Elegir cliente (F3)">Cliente <kbd class="mini-kbd">F3</kbd></button>
+            <button type="button" class="pv-btn-sm pv-btn-ico" onclick="abrirCrearClienteRapido('')" title="Nuevo cliente" aria-label="Nuevo cliente"><i class="bi bi-person-plus"></i></button>
           </div>
-
-          <div id="posClienteSaldo" style="display:none;margin:2px 0 6px;padding:7px 11px;border-radius:8px;font-size: 13.5px;font-weight:600;line-height:1.35;"></div>
-
-          <!-- ── TIPO COMPROBANTE ── -->
-          <div class="cart-field-row" style="margin-top:6px;">
-            <label class="cart-field-lbl"><i class="bi bi-file-earmark-text"></i> Comprobante</label>
-            <div class="comprobante-toggle">
-              <button class="comp-btn active" id="compVenta" onclick="setComprobante('venta')">
-                <i class="bi bi-receipt"></i> Venta
-              </button>
-              <button class="comp-btn" id="compFactura" onclick="setComprobante('presupuesto')">
-                <i class="bi bi-file-earmark-text"></i> Presupuesto
-              </button>
-            </div>
-          </div>
+          <div id="posClienteSaldo" style="display:none;margin:8px 0 0;padding:7px 11px;border-radius:8px;font-size: 13.5px;font-weight:600;line-height:1.35;"></div>
         </div>
 
-        <!-- ── ITEMS ── -->
+        <!-- ── BARRA: cantidades · Venta/Presupuesto · Vaciar ── -->
+        <div class="cart-header pv-bar">
+          <div class="pv-bar-info">
+            <span class="cart-title-txt" style="display:none">Venta actual</span>
+            <span class="cart-sub" id="cartSub">Sin productos</span>
+            <span class="cart-count-badge" id="cartCount" style="display:none;">0</span>
+          </div>
+          <div class="comprobante-toggle pv-comp">
+            <button class="comp-btn active" id="compVenta" onclick="setComprobante('venta')">Venta</button>
+            <button class="comp-btn" id="compFactura" onclick="setComprobante('presupuesto')">Presupuesto</button>
+          </div>
+          <button class="btn-clear-sm pv-vaciar" onclick="limpiarVentaConDeshacer()" title="Vaciar la venta (Ctrl+Supr)">Vaciar</button>
+        </div>
+
+        <!-- ── PRODUCTOS CARGADOS ── -->
         <div class="cart-list" id="cartList">
           <div class="cart-empty-state" id="cartEmptyState">
             <i class="bi bi-cart3"></i>
-            <p>Tocá un producto<br>para agregarlo al carrito</p>
+            <p>Buscá o escaneá un producto<br>y aparece acá</p>
           </div>
           <div class="cart-items-grid" id="cartItemsGrid"></div>
         </div>
 
-        <!-- ── FOOTER ── -->
-        <div class="cart-footer">
-
-          <!-- Descuento -->
-          <div class="cart-disc-row">
-            <span class="cart-disc-lbl"><i class="bi bi-percent" style="color:var(--color-alert);"></i> Descuento <kbd class="mini-kbd">F4</kbd></span>
+        <!-- ── COBRO (siempre visible) ── -->
+        <div class="cart-footer pv-foot">
+          <div class="pv-foot-linea">
+            <span class="cart-disc-lbl">Descuento <kbd class="mini-kbd">F4</kbd></span>
             <div class="disc-bar">
               <button class="disc-type-btn on" id="btnPct" onclick="setDiscType('pct')">%</button>
               <button class="disc-type-btn" id="btnFixed" onclick="setDiscType('fixed')">$</button>
-              <input type="number" class="disc-input" id="discInput" placeholder="0" min="0" step="0.01" oninput="updateTotals()">
+              <input type="number" class="disc-input" id="discInput" placeholder="0" min="0" step="0.01" oninput="updateTotals()" aria-label="Descuento">
               <span class="disc-suffix" id="discSuffix">%</span>
             </div>
           </div>
-
-          <!-- Resumen numérico -->
-          <div class="cart-resumen">
-            <div class="res-row"><span>Subtotal</span><span id="subtotalVal">$0,00</span></div>
-            <div class="res-row" id="discRow" style="display:none;"><span style="color:var(--color-alert);">Descuento</span><span id="discVal" style="color:var(--color-alert);">-$0,00</span></div>
+          <div class="cart-resumen pv-res">
+            <div class="res-row" id="pvSubRow"><span>Subtotal</span><span id="subtotalVal">$0,00</span></div>
+            <div class="res-row" id="discRow" style="display:none;"><span>Descuento</span><span id="discVal">-$0,00</span></div>
             <div class="res-row" id="netoRow" style="display:none;"><span>Neto</span><span id="netoVal">$0,00</span></div>
             <div class="res-row" id="ivaRow" style="display:none;"><span>IVA</span><span id="ivaVal">$0,00</span></div>
-            <div class="res-total">
+            <div class="res-total pv-total">
               <span>TOTAL</span>
               <span id="totalVal">$0,00</span>
             </div>
           </div>
-
-          <!-- Botón vender -->
-          <button class="btn-confirm" id="btnConfirm" disabled onclick="openCobroModal()">
-            <i class="bi bi-cash-coin"></i> Cobrar <kbd class="btn-kbd">F10</kbd>
-          </button>
-          <div class="cobrar-hint">También con <kbd class="mini-kbd">Enter</kbd> cuando el buscador está vacío</div>
+          <label class="pv-neto">
+            <input type="checkbox" id="chkMostrarNetoPos" onchange="toggleMostrarNetoPos(this)"> Mostrar precio sin IVA
+          </label>
+          <div class="pv-acciones">
+            <button type="button" class="pv-espera" onclick="_kb('F7')" title="Poner esta venta en espera y empezar otra (F7)">En espera</button>
+            <button class="btn-confirm pv-cobrar" id="btnConfirm" disabled onclick="openCobroModal()">
+              Cobrar <kbd class="btn-kbd">F10</kbd>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1755,7 +1735,7 @@
       <button type="button" onclick="_kb('F9')"><kbd>F9</kbd> Precio</button>
       <button type="button" onclick="_kb('F10')"><kbd>F10</kbd> Cobrar</button>
       <span style="margin-left:auto;font-size:12px;opacity:.75;white-space:nowrap;padding-right:6px;"><kbd>Ctrl</kbd>+<kbd>Supr</kbd> limpiar venta</span>
-      <% if (config && config.empresa_logo) { %><img class="kb-logo" src="<%= config.empresa_logo %>" alt=""><% } %>
+      <% if (config && config.empresa_logo) { %><img class="kb-logo" src="<%= (typeof empresa_logo_url !== 'undefined' && empresa_logo_url) || config.empresa_logo %>" alt=""><% } %>
     </div>
   </div>
 </div>
@@ -2063,7 +2043,8 @@ AxPadron.auto({ doc: 'afipCuit', nombre: 'afipReceptorNombre', onResultado: func
   if (b && b.style.display !== 'none') selTipo(d.tipoSugerido);
 }});
 </script>
-<script>const PRESUPUESTO_ORIGEN = <%- JSON.stringify(typeof presupuestoOrigen !== 'undefined' ? presupuestoOrigen : null) %>;</script>
+<script>const PRESUPUESTO_ORIGEN = <%- JSON.stringify(typeof presupuestoOrigen !== 'undefined' ? presupuestoOrigen : null) %>;
+const PRESUPUESTO_CLIENTE = <%- JSON.stringify(typeof presupuestoCliente !== 'undefined' ? presupuestoCliente : null) %>;</script>
         <div id="ivaFaltanteWarning" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,.08);border:1.5px solid rgba(245,158,11,.35);color:#b45309;font-size: 13.5px;line-height:1.5;"></div>
 
         <button class="btn-cobrar" id="btnCobrar" onclick="confirmSale()">
@@ -2558,6 +2539,8 @@ let _listaIdx = 0; // índice activo
 
 function getPrecioLista(product) {
   const lista = LISTAS[_listaIdx];
+  // Producto en promo: en la lista normal se cobra el precio de promo (como muestra el catálogo)
+  if (_listaIdx === 0 && Number(product.en_promo) && Number(product.price_promo) > 0) return Number(product.price_promo);
   const val   = product[lista.campo];
   // Si no tiene precio en esa lista → fallback al precio base
   return (val && Number(val) > 0) ? Number(val) : Number(product.price);
@@ -2698,10 +2681,28 @@ async function loadTicketConfig(){
 }
 
 // cat-bar eliminada
-function buildCatBar(){ /* eliminado */ }
+function buildCatBar(){
+  // Chips con las categorías más usadas; "Todos" vuelve a la lista completa
+  const box = document.getElementById('pvCats');
+  if (!box) return;
+  const cuenta = {};
+  (allProducts || []).forEach(p => { const c = (p.category || '').trim(); if (c) cuenta[c] = (cuenta[c] || 0) + 1; });
+  const cats = Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a]).slice(0, 14);
+  if (cats.length < 2) { box.style.display = 'none'; return; }
+  box.style.display = '';
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  box.innerHTML = ['<button type="button" class="pv-cat' + (!catActiva ? ' on' : '') + '" data-cat="">Todos</button>']
+    .concat(cats.map(c => '<button type="button" class="pv-cat' + (catActiva === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + esc(c) + '</button>')).join('');
+  box.onclick = e => {
+    const b = e.target.closest('.pv-cat'); if (!b) return;
+    filterCat(b.dataset.cat || null, b);
+    box.querySelectorAll('.pv-cat').forEach(x => x.classList.toggle('on', x === b));
+    const inp = document.getElementById('barcodeInput'); if (inp) inp.focus();
+  };
+}
 
 function filterCat(cat,btn){
-  catActiva=cat;
+  catActiva=cat||null;
   document.getElementById('barcodeInput').value='';
   renderGrid(cat?allProducts.filter(p=>p.category===cat):allProducts);
 }
@@ -2957,7 +2958,8 @@ function renderCartList(){
     if (!cart.find(i => 'ci-' + CSS.escape(i.sku) === el.id)) el.remove();
   });
 
-  cart.forEach(item => {
+  const _esc = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  cart.forEach((item, idx) => {
     const id = 'ci-' + CSS.escape(item.sku);
     let el = document.getElementById(id);
     if (!el) {
@@ -2965,27 +2967,35 @@ function renderCartList(){
       el.id = id; el.className = 'cart-card';
       grid.appendChild(el);
     }
+    const skuJs = item.sku.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    // Foto del producto (si tiene) o el número de línea
+    const prod = (typeof allProducts !== 'undefined' && allProducts) ? allProducts.find(p => p.sku === item.sku) : null;
+    const img = prod && prod.imagen ? String(prod.imagen) : '';
+    const thumb = img
+      ? `<button type="button" class="pv-thumb" title="Ver foto" aria-label="Ver foto de ${_esc(item.name)}" onclick="event.stopPropagation();abrirZoom(this.dataset.n, this.dataset.i)" data-n="${_esc(item.name)}" data-i="${_esc(img)}"><img src="${_esc(img)}" alt="" loading="lazy"></button>`
+      : `<span class="pv-num">${idx + 1}</span>`;
+    const etiqueta = item.isPromo ? '<span class="pv-tag pv-tag-promo">Promo</span>'
+      : item.isTier ? '<span class="pv-tag pv-tag-tier">x cant.</span>'
+      : item.isMayorista ? '<span class="pv-tag pv-tag-may">Mayor</span>' : '';
+    const unidadTxt = (item.unidad && /litro|kg|metro/i.test(item.unidad)) ? ' el ' + item.unidad.toLowerCase() : ' c/u';
     el.innerHTML = `
-      ${item.isPromo ? '<span class="cart-promo-tag">Promo</span>' : ''}
-      ${item.isTier ? '<span class="cart-promo-tag" style="background:#0f766e;right:8px;">x Cant.</span>' : (item.isMayorista ? '<span class="cart-promo-tag" style="background:#6366f1;right:8px;">Mayor</span>' : '')}
-      <div class="cart-card-top">
-        <div class="cart-card-name">${item.name}</div>
-        <button class="btn-del" onclick="removeItem('${item.sku}')"><i class="bi bi-trash3"></i></button>
+      ${thumb}
+      <div class="pv-info">
+        <div class="cart-card-name" title="${_esc(item.name)}">${_esc(item.name)}${etiqueta}</div>
+        <div class="cart-card-unit"><span class="cart-price-editable" onclick="event.stopPropagation();editarPrecioItem('${_esc(skuJs)}', ${item.price})" title="Tocá para cambiar el precio">${fmt(item.price)}${unidadTxt}${item.precioEditado ? ' <b class="pv-edit" title="Precio modificado a mano">✎</b>' : ''}</span>${(_mostrarNetoPos && item.iva > 0) ? `<span class="pv-neto-u"> · s/IVA ${fmt(item.price / (1 + item.iva / 100))}</span>` : ''}</div>
       </div>
-      <div class="cart-card-unit">Precio unitario: <span class="cart-price-editable" onclick="editarPrecioItem('${item.sku}', ${item.price})" title="Tocá para modificar el precio" style="cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;">${fmt(item.price)}${item.isTier ? ' <span style="color:#0f766e;font-size: 11.5px;font-weight:700;">c/u</span> <span style="color:#0f766e;font-size: 10.5px;font-weight:800;">x CANTIDAD</span>' : (item.isMayorista ? ' <span style="color:#6366f1;font-size: 11.5px;font-weight:700;">c/u</span> <span style="color:#6366f1;font-size: 10.5px;font-weight:800;">MAYOR</span>' : '')}${item.precioEditado ? ' <span style="color:#f59e0b;font-size: 10.5px;font-weight:800;" title="Precio modificado manualmente">✎</span>' : ''}</span>${(_mostrarNetoPos && item.iva > 0) ? `<div style="font-size: 10.5px;color:var(--text-secondary);margin-top:1px;">s/IVA: ${fmt(item.price / (1 + item.iva / 100))}</div>` : ''}</div>
-      <div class="cart-card-bottom">
-        <div class="qty-ctrl">
-          <button class="qty-btn" onclick="chgQty('${item.sku}',-1)"><i class="bi bi-dash"></i></button>
-          <span class="qty-val" onclick="abrirTecladoCantidad('${item.sku}',${item.qty})" title="Tocá para cambiar cantidad" style="cursor:pointer;background:var(--color-primary);color:#fff;border-radius:4px;padding:0 4px;">${item.qty}</span>
-          <button class="qty-btn" onclick="chgQty('${item.sku}',1)"><i class="bi bi-plus"></i></button>
-        </div>
-        <div class="cart-card-price">${fmt(item.price * item.qty)}${item.precioEditado ? '<span style="color:#f59e0b;font-size: 10.5px;font-weight:800;margin-left:3px;" title="Precio modificado">✎</span>' : ''}</div>
-        <button class="btn-edit-price" data-sku="${item.sku.replace(/"/g,'&quot;')}" data-price="${item.price}" title="Editar precio unitario" style="width:20px;height:20px;border:1px solid var(--border-color);background:var(--bg-surface-2);color:var(--text-secondary);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size: 12.5px;flex-shrink:0;padding:0;" onmouseover="this.style.borderColor='var(--color-primary)';this.style.color='var(--color-primary)'" onmouseout="this.style.borderColor='var(--border-color)';this.style.color='var(--text-secondary)'"><i class="bi bi-pencil"></i></button>
-      </div>`;
+      <div class="qty-ctrl">
+        <button class="qty-btn" onclick="event.stopPropagation();chgQty('${_esc(skuJs)}',-1)" aria-label="Restar uno"><i class="bi bi-dash"></i></button>
+        <span class="qty-val" onclick="event.stopPropagation();abrirTecladoCantidad('${_esc(skuJs)}',${item.qty})" title="Tocá para escribir la cantidad">${String(item.qty).replace('.', ',')}</span>
+        <button class="qty-btn" onclick="event.stopPropagation();chgQty('${_esc(skuJs)}',1)" aria-label="Sumar uno"><i class="bi bi-plus"></i></button>
+      </div>
+      <div class="cart-card-price">${fmt(item.price * item.qty)}</div>
+      <button class="btn-del" onclick="event.stopPropagation();removeItem('${_esc(skuJs)}')" title="Quitar" aria-label="Quitar ${_esc(item.name)}"><i class="bi bi-x-lg"></i></button>`;
   });
 
   const total = cart.reduce((s,i) => s+i.qty, 0);
-  document.getElementById('cartSub').textContent = `${cart.length} prod. · ${total} ud.`;
+  const _u = Math.round(total * 1000) / 1000;
+  document.getElementById('cartSub').textContent = `${cart.length} producto${cart.length === 1 ? '' : 's'} · ${String(_u).replace('.', ',')} unidad${_u === 1 ? '' : 'es'}`;
   document.getElementById('cartCount').textContent = total;
   // Actualizar badge del FAB
   const badge = document.getElementById('fabBadge');
@@ -4746,7 +4756,13 @@ function cargarDesdePresupuesto() {
   const sinMatch = [];
   (PRESUPUESTO_ORIGEN.items || []).forEach((it, idx) => {
     const qty = Number(it.cantidad) || 1;
-    const precioPactado = Number(it.precio_unitario) || 0;
+    // Precio final por unidad, igual que en el presupuesto: recargo general, descuento del
+    // ítem y, si el presupuesto suma IVA, el IVA del ítem.
+    const _fAj  = 1 + (Number(PRESUPUESTO_ORIGEN.ajuste_pct) || 0) / 100;
+    const _desc = 1 - (Number(it.descuento_item_pct) || 0) / 100;
+    const _iva  = (PRESUPUESTO_ORIGEN.iva_modo_ef !== 'sin' && PRESUPUESTO_ORIGEN.iva_modo_ef !== 'incluido' && it.pct_iva !== null && it.pct_iva !== undefined && it.pct_iva !== '')
+      ? 1 + (Number(it.pct_iva) || 0) / 100 : 1;
+    const precioPactado = Math.round((Number(it.precio_unitario) || 0) * _fAj * _desc * _iva * 100) / 100;
     const encontrado = it.sku ? allProducts.find(p => p.sku === it.sku) : null;
 
     const product = encontrado || {
@@ -4771,7 +4787,10 @@ function cargarDesdePresupuesto() {
     if (!encontrado) sinMatch.push(it.nombre);
   });
 
-  if (PRESUPUESTO_ORIGEN.cliente_nombre && PRESUPUESTO_ORIGEN.cliente_nombre !== 'Sin nombre') {
+  if (PRESUPUESTO_CLIENTE && PRESUPUESTO_CLIENTE.id > 1) {
+    // Cliente elegido o creado al convertir: queda seleccionado (sirve para fiar / cuenta corriente)
+    selClientePos(PRESUPUESTO_CLIENTE.id, PRESUPUESTO_CLIENTE.nombre, PRESUPUESTO_CLIENTE.telefono || '');
+  } else if (PRESUPUESTO_ORIGEN.cliente_nombre && PRESUPUESTO_ORIGEN.cliente_nombre !== 'Sin nombre') {
     const inp = document.getElementById('posClienteSearch');
     if (inp) inp.value = PRESUPUESTO_ORIGEN.cliente_nombre;
   }
@@ -4780,6 +4799,9 @@ function cargarDesdePresupuesto() {
   updateTotals();
 
   showToast(`Presupuesto ${PRESUPUESTO_ORIGEN.numero} cargado en el carrito`, 'success');
+  if (Number(PRESUPUESTO_ORIGEN.descuento_monto) > 0) {
+    showToast(`El presupuesto tenía un descuento general de $${Number(PRESUPUESTO_ORIGEN.descuento_monto).toLocaleString('es-AR')}: aplicalo al cobrar`, 'warn');
+  }
   if (sinMatch.length) {
     showToast(`⚠ ${sinMatch.length===1?'Este producto ya no está':'Estos productos ya no están'} en Inventario, se cargó igual con el precio del presupuesto: ${sinMatch.join(', ')}`, 'warn');
   }
@@ -6904,5 +6926,169 @@ function buscarVerificador(q) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
+})();
+</script>
+
+<!-- ══════════════════════════════════════════════════════════════
+     PUNTO DE VENTA v3.9 — productos a la izquierda, carrito a la derecha
+     (solo diseño: la lógica de cobro, AFIP, offline y atajos no cambia)
+     ══════════════════════════════════════════════════════════════ -->
+<style id="pos-v39">
+  /* Proporciones: el carrito tiene ancho fijo y usa todo el alto */
+  @media (min-width: 861px) {
+    .pos-wrapper .pos-left  { width: auto !important; flex: 1 1 auto; min-width: 0; }
+    .pos-wrapper .pos-right { width: 440px !important; flex: 0 0 440px; background: var(--bg-card) !important; }
+  }
+  @media (min-width: 861px) and (max-width: 1380px) { .pos-wrapper .pos-right { width: 390px !important; flex-basis: 390px; } }
+  @media (min-width: 861px) and (max-width: 1100px) { .pos-wrapper .pos-right { width: 350px !important; flex-basis: 350px; } }
+
+  /* Cliente */
+  .pv-cli { padding: 12px 14px !important; border-bottom: 1px solid var(--border-color); }
+  .pv-cli-row { display: flex; align-items: center; gap: 10px; }
+  .pv-avatar { width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--bg-body); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; }
+  .pv-avatar.con { background: rgba(27,79,216,.1); color: var(--color-primary); }
+  .pv-cli-txt { flex: 1; min-width: 0; position: relative; }
+  .pv-cli #posClienteSearch, .pv-cli .cart-cliente-inp { width: 100%; border-radius: 0 !important; outline: none; border: none !important; background: transparent !important; padding: 0 !important; height: auto !important; font-size: 15.5px !important; font-weight: 800 !important; color: var(--text-primary) !important; cursor: pointer; box-shadow: none !important; text-overflow: ellipsis; }
+  .pv-cli .cart-cliente-inp::placeholder { color: var(--text-primary); opacity: .75; }
+  .pv-cli-sub { font-size: 12.5px; color: var(--text-secondary); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pv-cli #posClienteSeleccionado { display: none !important; }
+  .pv-btn-sm { height: 36px; padding: 0 10px; border: 1.5px solid var(--border-color); border-radius: 9px; background: var(--bg-card); color: var(--text-secondary); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-body); }
+  .pv-btn-sm:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .pv-btn-ico { width: 36px; padding: 0; justify-content: center; font-size: 16px; }
+
+  /* Barra fina */
+  .pv-bar { display: flex !important; align-items: center; gap: 8px; padding: 8px 14px !important; background: var(--bg-body) !important; border-bottom: 1px solid var(--border-color); flex-shrink: 0; min-height: 0 !important; }
+  .pv-bar-info { flex: 1; min-width: 0; }
+  .pv-bar #cartCount { display: none !important; }
+  .pv-bar .cart-sub { font-size: 13px !important; font-weight: 700; color: var(--text-secondary); margin: 0 !important; white-space: nowrap; }
+  .pv-comp { display: flex; gap: 2px; background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 9px; padding: 2px; }
+  .pv-comp .comp-btn { flex: none !important; padding: 4px 10px !important; border: none !important; border-radius: 7px !important; font-size: 12.5px !important; box-shadow: none !important; background: transparent; }
+  .pv-comp .comp-btn.active { background: var(--color-primary) !important; color: #fff !important; }
+  .pv-vaciar { border: none !important; color: #dc2626 !important; font-weight: 800 !important; padding: 4px 6px !important; }
+
+  /* Productos cargados */
+  .pos-right .cart-list { flex: 1 1 auto !important; min-height: 0 !important; overflow-y: auto !important; padding: 0 !important; background: var(--bg-card) !important; display: block !important; }
+  .pos-right .cart-items-grid { display: flex !important; flex-direction: column; gap: 0 !important; }
+  .pos-right .cart-empty-state { margin: 14px !important; }
+  .pos-right .cart-card { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 8px !important; padding: 8px 10px 8px 12px !important; border: none !important; border-bottom: 1px solid var(--border-color) !important; border-radius: 0 !important; background: var(--bg-card); min-height: 58px; }
+  .pos-right .cart-card:hover { background: var(--bg-hover); }
+  .pos-right .cart-card.cart-sel { background: rgba(27,79,216,.07) !important; box-shadow: inset 3px 0 0 var(--color-primary); }
+  .pos-right .cart-card.pv-nuevo { animation: pvNuevo .9s ease-out; }
+  @keyframes pvNuevo { 0% { background: rgba(16,185,129,.28); } 100% { background: rgba(27,79,216,.07); } }
+  .pv-thumb { width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; border: 1px solid var(--border-color); padding: 0; overflow: hidden; background: #fff; cursor: zoom-in; }
+  .pv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pv-num { width: 40px; height: 40px; flex-shrink: 0; border-radius: 8px; background: var(--bg-body); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; font-family: var(--font-mono); font-weight: 700; font-size: 14px; }
+  .pv-info { flex: 1; min-width: 0; }
+  .pos-right .cart-card-name { font-size: 14px !important; font-weight: 700 !important; line-height: 1.25 !important; white-space: normal !important; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: var(--text-primary); word-break: break-word; }
+  .pos-right .cart-card-unit { font-size: 12.5px !important; color: var(--text-secondary) !important; font-family: var(--font-mono); margin: 2px 0 0 !important; width: auto !important; flex-basis: auto !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cart-price-editable { cursor: pointer; border-bottom: 1px dotted currentColor; }
+  .pv-edit { color: #d97706; }
+  .pv-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 5px; margin-left: 6px; vertical-align: 2px; color: #fff; text-transform: uppercase; }
+  .pv-tag-promo { background: #f59e0b; } .pv-tag-tier { background: #0f766e; } .pv-tag-may { background: #6366f1; }
+  .pos-right .qty-ctrl { flex-shrink: 0; border: 1.5px solid var(--border-color) !important; border-radius: 9px !important; overflow: hidden; background: var(--bg-body); display: inline-flex; }
+  .pos-right .qty-btn { width: 28px !important; height: 32px !important; font-size: 15px !important; color: var(--color-primary) !important; }
+  .pos-right .qty-val { min-width: 34px !important; height: 32px !important; line-height: 32px !important; font-size: 14px !important; background: var(--bg-card) !important; color: var(--text-primary) !important; border-radius: 0 !important; padding: 0 4px !important; cursor: pointer; font-family: var(--font-mono) !important; }
+  .pos-right .cart-card-price { min-width: 84px !important; font-size: 15px !important; font-weight: 800 !important; color: var(--text-primary) !important; text-align: right; font-family: var(--font-mono); flex-shrink: 0; }
+  .pos-right .btn-del { width: 28px !important; height: 28px !important; font-size: 13px !important; border-radius: 7px; flex-shrink: 0; }
+
+  /* Cobro */
+  .pv-foot { padding: 10px 14px 14px !important; gap: 8px !important; background: var(--bg-card) !important; border-top: 1px solid var(--border-color); }
+  .pv-foot-linea { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .pv-res { border: none !important; background: transparent !important; border-radius: 0 !important; }
+  .pv-res .res-row { padding: 2px 0 !important; border: none !important; font-size: 13.5px !important; }
+  .pv-res #pvSubRow #subtotalVal { font-size: 14px !important; font-weight: 700 !important; }
+  .pv-res .res-row:has(#subtotalVal) { padding: 2px 0 !important; }
+  .pv-res #discRow span { color: #dc2626 !important; }
+  .pv-total { background: transparent !important; padding: 4px 0 0 !important; align-items: baseline !important; }
+  .pv-total span:first-child { color: var(--text-primary) !important; font-size: 15px !important; }
+  .pv-total #totalVal { color: var(--color-primary) !important; font-size: 34px !important; font-family: var(--font-mono); font-weight: 800 !important; letter-spacing: -1px !important; }
+  .pv-neto { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+  .pv-neto input { width: 14px; height: 14px; accent-color: var(--color-primary); }
+  .pv-acciones { display: flex; gap: 8px; }
+  .pv-espera { width: 110px; flex-shrink: 0; border: 1.5px solid var(--border-color); border-radius: 14px; background: var(--bg-card); color: var(--text-secondary); font-size: 14px; font-weight: 700; cursor: pointer; font-family: var(--font-body); }
+  .pv-espera:hover { border-color: #f59e0b; color: #b45309; }
+  .pv-cobrar { flex: 1; height: 62px !important; margin: 0 !important; border-radius: 14px !important; background: #12A36D !important; box-shadow: 0 10px 22px rgba(18,163,109,.28) !important; font-size: 21px !important; font-weight: 800 !important; display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .pv-cobrar:disabled { background: #9ca3af !important; box-shadow: none !important; }
+  .pv-cobrar .btn-kbd { background: rgba(255,255,255,.22); }
+
+  /* Categorías */
+  .pv-cats { display: flex; gap: 6px; overflow-x: auto; padding: 8px 14px; border-bottom: 1px solid var(--border-color); background: var(--bg-card); flex-shrink: 0; scrollbar-width: thin; }
+  .pv-cat { flex-shrink: 0; height: 32px; padding: 0 13px; border-radius: 999px; border: 1.5px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); font-size: 13px; font-weight: 700; cursor: pointer; font-family: var(--font-body); white-space: nowrap; }
+  .pv-cat.on { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+
+  [data-theme="dark"] .pos-right .cart-card { background: #12171d; }
+  [data-theme="dark"] .pv-thumb { background: #1f2530; }
+
+  /* Celular / tablet: el carrito ocupa la pantalla y el cobro queda abajo */
+  @media (max-width: 860px) {
+    .pos-right .cart-card { padding: 10px 10px !important; }
+    .pos-right .qty-btn { width: 36px !important; height: 36px !important; }
+    .pos-right .qty-val { height: 36px !important; line-height: 36px !important; }
+    .pv-btn-sm .mini-kbd { display: none; }
+    .pos-right .cart-card-price { min-width: 78px !important; }
+  }
+  @media (max-width: 860px) {
+    body.cart-abierto .pv-cli { padding-right: 70px !important; }   /* lugar para el botón flotante */
+    .pv-bar { flex-wrap: wrap; }
+    .pv-bar .cart-sub { white-space: normal !important; font-size: 12.5px !important; }
+  }
+  @media (max-width: 560px) {
+    /* Fila en dos renglones: foto + nombre arriba; cantidad y subtotal abajo */
+    .pos-right .cart-card { flex-wrap: wrap !important; row-gap: 6px !important; }
+    .pos-right .pv-info { flex: 1 1 calc(100% - 90px); }
+    .pos-right .cart-card .qty-ctrl { margin-left: 48px; }
+    .pos-right .cart-card-price { flex: 1; }
+    .pos-right .cart-card-name { -webkit-line-clamp: 3; }
+    .pv-btn-sm:not(.pv-btn-ico) { display: none; }
+  }
+  @media (max-width: 420px) {
+    .pv-comp .comp-btn { padding: 4px 7px !important; }
+    .pos-right .cart-card { gap: 8px !important; }
+    .pv-thumb, .pv-num { width: 34px; height: 34px; }
+    .pos-right .cart-card-price { min-width: 70px !important; font-size: 14px !important; }
+  }
+</style>
+<script>
+(function () {
+  // Cliente: iniciales y teléfono en la tarjeta compacta
+  function pintarCliente() {
+    const inp = document.getElementById('posClienteSearch');
+    const av = document.getElementById('pvAvatar');
+    const sub = document.getElementById('pvCliSub');
+    if (!inp || !av || !sub) return;
+    const con = typeof clienteId !== 'undefined' && Number(clienteId) > 1 && inp.value.trim();
+    if (con) {
+      const ini = inp.value.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+      av.textContent = ini || '?'; av.classList.add('con');
+      const nom = (document.getElementById('posClienteNombre') || {}).textContent || '';
+      const tel = nom.includes(' · ') ? nom.split(' · ').slice(1).join(' · ') : '';
+      sub.textContent = tel || 'Cliente elegido';
+    } else {
+      av.innerHTML = '<i class="bi bi-person"></i>'; av.classList.remove('con');
+      sub.textContent = 'Tocá para elegir un cliente';
+    }
+  }
+  const _sel = window.selClientePos;
+  if (typeof _sel === 'function') window.selClientePos = function () { const r = _sel.apply(this, arguments); pintarCliente(); return r; };
+  ['limpiarClientePos', 'clearCart'].forEach(fn => {
+    const orig = window[fn];
+    if (typeof orig === 'function') window[fn] = function () { const r = orig.apply(this, arguments); setTimeout(pintarCliente, 0); return r; };
+  });
+  // Por si otra parte del sistema cambia el cliente sin pasar por las funciones de arriba
+  setInterval(pintarCliente, 1500);
+
+  // Último producto agregado: se marca un momento
+  const _add = window.addToCart;
+  if (typeof _add === 'function') {
+    window.addToCart = function (product) {
+      const r = _add.apply(this, arguments);
+      try {
+        const el = document.getElementById('ci-' + CSS.escape(product.sku));
+        if (el) { el.classList.remove('pv-nuevo'); void el.offsetWidth; el.classList.add('pv-nuevo'); }
+      } catch (e) {}
+      return r;
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pintarCliente); else pintarCliente();
 })();
 </script>

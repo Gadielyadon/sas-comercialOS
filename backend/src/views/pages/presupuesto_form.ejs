@@ -1,1336 +1,535 @@
 <%- include('../partials/head', { title: title }) %>
 <script src="/js/axui.js"></script>
-
+<link rel="stylesheet" href="/css/carga-items.css?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>">
+<%
+  const P = presupuesto || null;
+  const ivaModoIni = P ? (P.iva_modo_ef || 'sin') : null;     // null = nuevo: se usa el último que eligió
+  const pctsItems = P ? (P.items || []).map(i => i.pct_iva).filter(x => x !== null && x !== undefined && Number(x) > 0) : [];
+  const ivaPctIni = P && P.iva_pct ? Number(P.iva_pct) : (pctsItems.length ? Number(pctsItems[0]) : 21);
+  const condPago = ['Contado','Transferencia','Cuenta corriente','30 días','60 días','A convenir','Cheque','Tarjeta'];
+%>
 <style>
   .page-body { padding: 0; max-width: 100%; }
-  .form-grid { display: flex; flex-direction: column; gap: 0; }
+  .pf { padding: 20px 24px 8px; max-width: 1280px; margin: 0 auto; }
+  @media (min-width: 1100px) { .pf { padding: 26px 36px 8px; } }
+  .pf-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 16px; margin-bottom: 16px; }
+  .pf-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border-color); flex-wrap: wrap; }
+  .pf-tit { font-size: 16px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+  .pf-tit .n { width: 26px; height: 26px; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+  .pf-sub { font-size: 13px; color: var(--text-muted); }
+  .pf-body { padding: 16px 18px; }
+  .pf-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .pf-grid .w2 { grid-column: span 2; }
+  .pf-f label { display: block; font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--text-secondary); margin-bottom: 4px; }
+  .pf-f input, .pf-f select, .pf-f textarea { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border-color); border-radius: 10px; background: var(--bg-body); color: var(--text-primary); font-size: 15.5px; outline: none; font-family: var(--font-body); }
+  .pf-f input:focus, .pf-f select:focus, .pf-f textarea:focus { border-color: var(--color-primary); background: var(--bg-card); }
+  .pf-buscar input { padding-left: 38px; background-image: none; }
+  .pf-buscar { position: relative; }
+  .pf-buscar > i { position: absolute; left: 13px; top: 37px; color: var(--text-muted); }
 
-  /* Zona principal — ocupa todo */
-  .zona-principal { flex: 1; padding: 20px 24px; }
-  @media (min-width: 900px) { .zona-principal { padding: 28px 40px; } }
-  @media (min-width: 1400px) { .zona-principal { padding: 32px 56px; } }
+  /* Segmentados (IVA, lista) */
+  .pf-seg { display: inline-flex; border: 1.5px solid var(--border-color); border-radius: 10px; overflow: hidden; background: var(--bg-body); }
+  .pf-seg button { border: none; background: none; padding: 8px 13px; font-size: 14px; font-weight: 700; color: var(--text-secondary); cursor: pointer; font-family: var(--font-body); white-space: nowrap; }
+  .pf-seg button + button { border-left: 1.5px solid var(--border-color); }
+  .pf-seg button.on { background: var(--color-primary); color: #fff; }
+  .pf-opts { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+  .pf-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--text-secondary); }
+  .pf-opt select { padding: 7px 8px; border: 1.5px solid var(--border-color); border-radius: 8px; background: var(--bg-body); color: var(--text-primary); font-size: 14px; font-weight: 700; }
+  .pf-hint { margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 13.5px; line-height: 1.6; background: rgba(245, 158, 11, .1); color: #92400e; display: none; }
+  .pf-hint button { margin-left: 6px; border: none; background: #f59e0b; color: #fff; font-weight: 800; border-radius: 8px; padding: 5px 10px; cursor: pointer; }
 
-  /* Barra de totales — sticky abajo en mobile, barra lateral en desktop grande */
-  .totales-bar {
-    background: var(--bg-card);
-    border-top: 2px solid var(--border-color);
-    padding: 14px 20px;
-    position: sticky;
-    bottom: 0;
-    z-index: 100;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    flex-wrap: wrap;
-    box-shadow: 0 -4px 20px rgba(0,0,0,.08);
-  }
-  .totales-bar-nums { display: flex; gap: 20px; align-items: center; flex: 1; flex-wrap: wrap; }
-  .totales-bar-item { display: flex; flex-direction: column; }
-  .totales-bar-label { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); }
-  .totales-bar-val   { font-size: 18px; font-weight: 800; color: var(--text-primary); font-family: var(--font-mono); }
-  .totales-bar-total { font-size: 22px; font-weight: 900; color: var(--color-primary); }
-  .totales-bar-actions { display: flex; gap: 10px; align-items: center; flex-shrink: 0; }
-  .btn-guardar-bar {
-    padding: 12px 28px; border: none; border-radius: var(--radius-sm);
-    background: var(--color-primary); color: #fff; font-size: 16px;
-    font-weight: 700; cursor: pointer; display: flex; align-items: center;
-    gap: 8px; transition: opacity .15s; white-space: nowrap;
-  }
-  .btn-guardar-bar:hover { opacity: .88; }
-  .btn-desc-toggle {
-    padding: 9px 14px; border: 1.5px solid var(--border-color);
-    border-radius: var(--radius-sm); background: transparent;
-    color: var(--text-secondary); font-size: 14px; font-weight: 600;
-    cursor: pointer; white-space: nowrap; transition: all .15s;
-  }
-  .btn-desc-toggle:hover { border-color: var(--color-action); color: var(--color-action); }
+  /* Tabla de ítems */
+  .pf-tabla { width: 100%; border-collapse: collapse; }
+  .pf-tabla th { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--text-secondary); text-align: left; padding: 9px 8px; border-bottom: 2px solid var(--border-color); background: var(--bg-body); }
+  .pf-tabla th.r, .pf-tabla td.r { text-align: right; }
+  .pf-tabla td { padding: 6px 8px; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+  .pf-tabla tr:last-child td { border-bottom: none; }
+  .pf-in { width: 100%; padding: 8px 9px; border: 1.5px solid transparent; border-radius: 8px; background: transparent; color: var(--text-primary); font-size: 15px; font-family: var(--font-body); outline: none; }
+  .pf-in:hover { border-color: var(--border-color); }
+  .pf-in:focus { border-color: var(--color-primary); background: var(--bg-body); }
+  .pf-in.num { text-align: right; font-family: var(--font-mono); }
+  .pf-nom-meta { font-size: 12px; color: var(--text-muted); padding: 0 9px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pf-sub-cel { font-family: var(--font-mono); font-weight: 800; font-size: 15.5px; color: var(--color-primary); white-space: nowrap; }
+  .pf-x { border: none; background: none; color: var(--text-muted); font-size: 18px; width: 36px; height: 36px; border-radius: 8px; cursor: pointer; }
+  .pf-x:hover { background: rgba(239, 68, 68, .1); color: #dc2626; }
+  .pf-vacio { text-align: center; padding: 30px 16px; color: var(--text-muted); font-size: 15px; }
+  .col-iva { display: none; }
+  .con-iva .col-iva { display: table-cell; }
+  .col-desc { width: 78px; }
 
-  /* Desc panel popup */
-  .desc-popup {
-    display: none; position: fixed; bottom: 80px; right: 20px;
-    background: var(--bg-card); border: 1.5px solid var(--border-color);
-    border-radius: var(--radius-md); padding: 16px; width: 300px;
-    box-shadow: var(--shadow-lg); z-index: 110;
-  }
-  .desc-popup.open { display: block; }
-  @media (max-width: 600px) { .desc-popup { right: 10px; left: 10px; width: auto; bottom: 90px; } }
+  /* Barra de totales */
+  .pf-bar { position: sticky; bottom: 0; z-index: 100; background: var(--bg-card); border-top: 1px solid var(--border-color); box-shadow: 0 -6px 22px rgba(15, 27, 51, .08); padding: 12px 24px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .pf-nums { display: flex; gap: 22px; align-items: center; flex: 1; flex-wrap: wrap; }
+  .pf-num span { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--text-secondary); }
+  .pf-num b { font-family: var(--font-mono); font-size: 17px; color: var(--text-primary); }
+  .pf-num.total b { font-size: 23px; color: var(--color-primary); }
+  .pf-num small { display: block; font-size: 11.5px; color: #b45309; font-weight: 700; }
+  .pf-acc { display: flex; gap: 8px; }
+  .pf-btn { padding: 11px 16px; border-radius: 10px; border: 1.5px solid var(--border-color); background: var(--bg-card); color: var(--text-secondary); font-size: 14.5px; font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-body); }
+  .pf-btn.pri { background: var(--color-primary); border-color: var(--color-primary); color: #fff; padding: 11px 24px; font-size: 15.5px; }
+  .pf-pop { display: none; position: fixed; bottom: 86px; right: 24px; width: 320px; z-index: 120; background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: 14px; padding: 16px; box-shadow: 0 20px 50px rgba(0,0,0,.2); }
+  .pf-pop.open { display: block; }
+  .pf-copia { margin-bottom: 14px; padding: 11px 14px; border-radius: 12px; background: rgba(27, 79, 216, .07); border: 1.5px solid rgba(27, 79, 216, .2); color: var(--text-primary); font-size: 14.5px; }
 
-  /* Secciones */
-  .section-card { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; margin-bottom: 18px; }
-  .section-head { padding: 14px 20px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; }
-  .section-title { font-size: 15px; font-weight: 700; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
-  .section-body { padding: 20px; }
+  /* Catálogo / memoria */
+  .pf-modal { display: none; position: fixed; inset: 0; z-index: 2000; background: rgba(15, 23, 42, .55); align-items: flex-start; justify-content: center; padding: 16px; overflow-y: auto; }
+  .pf-modal.open { display: flex; }
+  .pf-modal-box { width: 100%; max-width: 640px; background: var(--bg-card); border-radius: 16px; margin: auto 0; overflow: hidden; }
+  .pf-lista-it { display: flex; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--border-color); }
+  .pf-lista-it .t { flex: 1; min-width: 0; }
+  .pf-lista-it .t b { display: block; font-size: 14.5px; }
+  .pf-lista-it .t small { color: var(--text-muted); font-size: 12.5px; }
 
-  /* Campos */
-  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-  .field-row.triple { grid-template-columns: 1fr 1fr 1fr; }
-  .field { display: flex; flex-direction: column; gap: 5px; }
-  .field label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); }
-  .field input, .field select, .field textarea {
-    padding: 9px 12px; border: 1.5px solid var(--border-color);
-    border-radius: var(--radius-sm); background: var(--bg-body);
-    color: var(--text-primary); font-size: 15.5px; outline: none;
-    font-family: var(--font-body); transition: border-color .15s;
+  @media (max-width: 900px) { .pf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 700px) {
+    .pf { padding: 10px 8px 8px; }
+    .pf-head { padding: 12px 14px; }
+    .pf-body { padding: 12px 14px; }
+    .pf-grid { grid-template-columns: minmax(0, 1fr); }
+    .pf-grid .w2 { grid-column: auto; }
+    .pf-opts { margin-left: 0; width: 100%; gap: 10px; }
+    .pf-opt { width: 100%; flex-wrap: wrap; }
+    .pf-opt .pf-seg { flex: 1; display: flex; min-width: 0; }
+    .pf-opt .pf-seg button { flex: 1; padding: 9px 4px; font-size: 13.5px; }
+    .pf-f input, .pf-f select, .pf-f textarea { font-size: 16px; }
+    .pf-tabla thead { display: none; }
+    .pf-tabla, .pf-tabla tbody { display: block; }
+    .pf-tabla tr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 12px 4px; border-bottom: 1px solid var(--border-color); position: relative; }
+    .pf-tabla td { display: block; border: none !important; padding: 0 !important; }
+    .pf-tabla td.c-nom, .pf-tabla td[colspan] { grid-column: 1 / -1; padding-right: 40px !important; }
+    .pf-tabla td[data-l]::before { content: attr(data-l); display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-secondary); margin-bottom: 2px; }
+    .pf-tabla td.c-sub { grid-column: 1 / -1; text-align: right; }
+    .pf-tabla td.c-x { position: absolute; top: 8px; right: 0; }
+    .pf-tabla .pf-in { border-color: var(--border-color); min-height: 42px; font-size: 16px; }
+    .pf-tabla td.col-iva { display: none; }
+    .con-iva .pf-tabla td.col-iva { display: block; }
+    .pf-tabla tr.pf-vacio-tr { display: block; }
+    .pf-bar { padding: 10px 12px; gap: 8px; }
+    body.ax-con-bnav .pf-bar { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+    .pf-nums { gap: 14px; }
+    .pf-acc { width: 100%; }
+    .pf-acc .pf-btn.pri { flex: 1; justify-content: center; min-height: 48px; }
+    .pf-pop { left: 10px; right: 10px; width: auto; bottom: 150px; }
   }
-  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--color-action); }
-
-  /* Buscador dropdown */
-  .prod-search-wrap { position: relative; margin-bottom: 12px; }
-  .prod-search-wrap input { width: 100%; padding: 11px 14px 11px 38px; border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-body); color: var(--text-primary); font-size: 16px; outline: none; transition: border-color .15s; }
-  .prod-search-wrap input:focus { border-color: var(--color-action); }
-  .prod-search-wrap i.search-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 17px; }
-  .prod-dropdown { position: absolute; top: 100%; left: 0; right: 0; background: var(--bg-card); border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); box-shadow: var(--shadow-md); z-index: 50; max-height: 280px; overflow-y: auto; display: none; }
-  .prod-dropdown.open { display: block; }
-  .prod-item { padding: 11px 16px; cursor: pointer; border-bottom: 1px solid var(--border-color); transition: background .1s; }
-  .prod-item:last-child { border-bottom: none; }
-  .prod-item:hover { background: var(--bg-body); }
-  .prod-item-name { font-size: 16px; font-weight: 600; color: var(--text-primary); }
-  .prod-item-meta { font-size: 13.5px; color: var(--text-muted); display: flex; gap: 8px; margin-top: 3px; flex-wrap: wrap; }
-  .prod-item-precio { font-size: 16px; font-weight: 700; color: #10b981; white-space: nowrap; }
-  .badge-tipo { font-size: 11.5px; padding: 2px 8px; border-radius: 20px; font-weight: 700; }
-
-  /* Item de dropdown resaltado por teclado */
-  .prod-item.kb-focus {
-    background: var(--color-primary) !important;
-    outline: none;
-  }
-  .prod-item.kb-focus .prod-item-name,
-  .prod-item.kb-focus .prod-item-meta,
-  .prod-item.kb-focus .prod-item-meta span { color: #fff !important; }
-  .prod-item.kb-focus .prod-item-precio { color: #a7f3d0 !important; }
-  .prod-item.kb-focus .badge-tipo { background: rgba(255,255,255,.2) !important; color: #fff !important; }
-  .badge-sistema  { background: rgba(99,102,241,.1); color: #6366f1; }
-  .badge-catalogo { background: rgba(245,158,11,.1); color: #f59e0b; }
-
-  /* ══════════════════════════════════════════════
-     TABLA DE ÍTEMS — más grande y cómoda
-  ══════════════════════════════════════════════ */
-  .items-table { width: 100%; border-collapse: collapse; }
-  .items-table thead th {
-    padding: 11px 14px; font-size: 12.5px; font-weight: 800;
-    text-transform: uppercase; letter-spacing: .6px;
-    color: var(--text-secondary); background: var(--bg-body);
-    border-bottom: 2px solid var(--border-color); text-align: left;
-  }
-  .items-table thead th.col-right { text-align: right; }
-  .items-table thead th.col-center { text-align: center; width: 44px; }
-  .items-table tbody td {
-    padding: 10px 12px; border-bottom: 1px solid var(--border-color);
-    vertical-align: middle;
-  }
-  .items-table tbody tr:last-child td { border-bottom: none; }
-  .items-table tbody tr:hover td { background: rgba(0,180,216,.025); }
-
-  /* Inputs dentro de la tabla — más grandes y visibles */
-  .item-input {
-    width: 100%; padding: 9px 11px;
-    border: 1.5px solid transparent; border-radius: 7px;
-    background: transparent; color: var(--text-primary);
-    font-size: 16px; font-family: var(--font-body);
-    outline: none; transition: all .15s;
-  }
-  .item-input:hover { border-color: var(--border-color); }
-  .item-input:focus { border-color: var(--color-action); background: var(--bg-body); }
-  .item-input.mono { font-family: var(--font-mono); text-align: right; font-size: 16px; }
-  .subtotal-cell {
-    font-family: var(--font-mono); font-size: 17px; font-weight: 800;
-    color: var(--color-primary); text-align: right; padding-right: 14px; white-space: nowrap;
-  }
-  .btn-remove-item {
-    background: none; border: none; color: var(--text-muted);
-    cursor: pointer; padding: 7px 9px; border-radius: 7px;
-    font-size: 18px; transition: all .15s; display: flex; align-items: center;
-  }
-  .btn-remove-item:hover { background: rgba(239,68,68,.1); color: #ef4444; }
-  .empty-items { text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 16px; }
-
-  /* Tabs */
-  .tabs-busq { display: flex; gap: 5px; margin-bottom: 14px; }
-  .tab-btn {
-    flex: 1; padding: 9px 8px; border: 1.5px solid var(--border-color);
-    border-radius: 8px; background: transparent; color: var(--text-secondary);
-    font-size: 14px; font-weight: 700; cursor: pointer; transition: all .15s;
-    display: flex; align-items: center; justify-content: center; gap: 5px;
-  }
-  .tab-btn:hover { border-color: var(--color-primary); color: var(--color-primary); }
-  .tab-btn.active { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
-
-  /* Panel lateral */
-  .totales-panel { display: none; } /* reemplazado por totales-bar */
-  .total-row-item { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--border-color); font-size: 15.5px; }
-  .total-row-item:last-child { border-bottom: none; }
-  .total-final { font-size: 24px; font-weight: 800; color: var(--color-primary); font-family: var(--font-mono); }
-  .descuento-toggle { font-size: 13.5px; color: var(--color-action); cursor: pointer; font-weight: 600; text-decoration: underline; }
-  .descuento-fields { display: none; gap: 10px; margin-top: 10px; }
-  .descuento-fields.open { display: flex; }
-  .btn-guardar { width: 100%; padding: 14px; border: none; border-radius: var(--radius-sm); background: var(--color-primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: opacity .15s; margin-top: 14px; }
-  .btn-guardar:hover { opacity: .88; }
-  .btn-secondary { width: 100%; padding: 10px; border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); background: transparent; color: var(--text-secondary); font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 8px; text-align: center; text-decoration: none; display: block; transition: all .15s; }
-  .btn-secondary:hover { border-color: var(--color-action); color: var(--color-action); }
-
-  /* ══════════════════════════════════════════════
-     CATÁLOGO PROPIO — gestión inline
-  ══════════════════════════════════════════════ */
-  .catalogo-panel { border: 1.5px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; }
-  .catalogo-header {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 10px 14px; background: var(--bg-body);
-    border-bottom: 1px solid var(--border-color);
-  }
-  .catalogo-header span { font-size: 13.5px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .5px; }
-  .catalogo-list { max-height: 260px; overflow-y: auto; }
-  .catalogo-item {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 14px; border-bottom: 1px solid var(--border-color);
-    transition: background .1s; cursor: pointer;
-  }
-  .catalogo-item:last-child { border-bottom: none; }
-  .catalogo-item:hover { background: rgba(0,180,216,.04); }
-  .catalogo-item-info { flex: 1; min-width: 0; }
-  .catalogo-item-nombre { font-size: 15.5px; font-weight: 700; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .catalogo-item-desc { font-size: 13px; color: var(--text-muted); margin-top: 1px; }
-  .catalogo-item-precio { font-size: 16px; font-weight: 800; color: #10b981; white-space: nowrap; font-family: var(--font-mono); }
-  .catalogo-item-acciones { display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
-  .catalogo-item:hover .catalogo-item-acciones { opacity: 1; }
-  .btn-cat-accion { background: none; border: none; width: 28px; height: 28px; border-radius: 6px; cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
-  .btn-cat-agregar { color: var(--color-primary); }
-  .btn-cat-agregar:hover { background: rgba(31,60,136,.1); }
-  .btn-cat-editar  { color: var(--text-muted); }
-  .btn-cat-editar:hover  { background: var(--bg-body); color: var(--text-primary); }
-  .btn-cat-eliminar { color: var(--text-muted); }
-  .btn-cat-eliminar:hover { background: rgba(239,68,68,.1); color: #ef4444; }
-
-  .catalogo-form-add {
-    padding: 12px 14px; background: var(--bg-body);
-    border-top: 1px solid var(--border-color);
-  }
-  .catalogo-form-add .row-inputs { display: grid; grid-template-columns: 1fr 90px 80px; gap: 7px; margin-bottom: 7px; }
-  .cat-input {
-    padding: 8px 10px; border: 1.5px solid var(--border-color);
-    border-radius: 7px; background: var(--bg-card); color: var(--text-primary);
-    font-size: 15px; font-family: var(--font-body); outline: none; width: 100%;
-    transition: border-color .15s;
-  }
-  .cat-input:focus { border-color: var(--color-action); }
-  .btn-add-cat {
-    width: 100%; padding: 8px; background: #f59e0b; color: #fff;
-    border: none; border-radius: 7px; font-size: 14px; font-weight: 700;
-    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
-    transition: opacity .15s;
-  }
-  .btn-add-cat:hover { opacity: .88; }
-  .empty-catalogo { padding: 24px; text-align: center; color: var(--text-muted); font-size: 15px; }
-
-  /* Modal edición catálogo */
-  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
-  .modal-overlay.active { display: flex; }
-  .modal-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 14px; width: 100%; max-width: 400px; box-shadow: var(--shadow-lg); }
-  .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
-  .modal-title  { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .modal-close  { background: none; border: none; font-size: 20.5px; color: var(--text-muted); cursor: pointer; }
-  .modal-body   { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-  .modal-footer { padding: 14px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; justify-content: flex-end; }
-  .btn-cancel { padding: 9px 18px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: transparent; color: var(--text-secondary); font-size: 15px; font-weight: 600; cursor: pointer; }
-  .btn-save   { padding: 9px 20px; border-radius: var(--radius-sm); border: none; background: var(--color-primary); color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; }
-  .m-field { display: flex; flex-direction: column; gap: 4px; }
-  .m-field label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-secondary); }
-  .m-field input, .m-field select {
-    padding: 9px 11px; border: 1.5px solid var(--border-color); border-radius: var(--radius-sm);
-    background: var(--bg-body); color: var(--text-primary); font-size: 15.5px; outline: none;
-    transition: border-color .15s;
-  }
-  .m-field input:focus, .m-field select:focus { border-color: var(--color-action); }
 </style>
 
 <div class="app-wrapper">
   <%- include('../partials/sidebar', { active: 'presupuestos', user }) %>
   <div class="main-content">
-    <%- include('../partials/header', { module: presupuesto ? 'Editar ' + presupuesto.numero : 'Nuevo Presupuesto', user }) %>
+    <%- include('../partials/header', { module: P ? 'Editar ' + P.numero : 'Nuevo presupuesto', user }) %>
     <div class="page-body">
-
-      <form method="POST" action="<%= presupuesto ? '/presupuestos/actualizar/' + presupuesto.id : '/presupuestos/crear' %>" id="formPpto">
+      <form method="POST" action="<%= P ? '/presupuestos/actualizar/' + P.id : '/presupuestos/crear' %>" id="formPpto" autocomplete="off">
         <input type="hidden" name="items_json" id="itemsJson">
         <input type="hidden" name="descuento_pct"   id="hdDescPct"   value="0">
         <input type="hidden" name="descuento_monto" id="hdDescMonto" value="0">
-        <input type="hidden" name="ajuste_pct"      id="hdAjustePct" value="<%= presupuesto?.ajuste_pct || 0 %>">
+        <input type="hidden" name="ajuste_pct"      id="hdAjustePct" value="<%= P?.ajuste_pct || 0 %>">
+        <input type="hidden" name="iva_modo"        id="hdIvaModo">
+        <input type="hidden" name="iva_pct"         id="hdIvaPct">
+        <input type="hidden" name="lista_precio"    id="hdLista" value="<%= P?.lista_precio || 'minorista' %>">
+        <input type="hidden" name="cliente_id"      id="hdClienteId" value="<%= P?.cliente_id || '' %>">
 
-        <div class="form-grid">
-          <!-- Zona principal full width -->
-          <div class="zona-principal">
+        <div class="pf">
+          <% if (copia) { %>
+            <div class="pf-copia"><i class="bi bi-files"></i> Es una <b>copia</b>: cambiá lo que haga falta y guardá. El original queda como estaba.</div>
+          <% } %>
 
-            <!-- Datos del cliente -->
-            <div class="section-card">
-              <div class="section-head">
-                <div class="section-title"><i class="bi bi-person-lines-fill"></i> Datos del cliente</div>
+          <!-- 1. Cliente -->
+          <div class="pf-card">
+            <div class="pf-head">
+              <div class="pf-tit"><span class="n">1</span> Cliente</div>
+              <span class="pf-sub">Buscalo o escribilo nuevo: se guarda solo para la próxima.</span>
+            </div>
+            <div class="pf-body">
+              <div class="pf-f pf-buscar ci-wrap">
+                <label for="cliBuscar">Buscar cliente</label>
+                <i class="bi bi-search"></i>
+                <input id="cliBuscar" placeholder="Nombre o CUIT/DNI de un cliente que ya tengas…" autocomplete="off">
+                <div class="ci-drop" id="cliDrop" role="listbox"></div>
               </div>
-              <div class="section-body">
-                <div class="field" style="position:relative;margin-bottom:14px;">
-                  <label><i class="bi bi-search"></i> Buscar cliente cargado</label>
-                  <input type="text" id="pptoClienteBuscar" autocomplete="off"
-                    placeholder="Escribí el nombre o CUIT/DNI para autocompletar…"
-                    oninput="buscarClientePpto(this.value)"
-                    onfocus="if(this.value.trim().length===0) buscarClientePpto('')">
-                  <div id="pptoClienteResultados" style="display:none;position:absolute;top:100%;left:0;right:0;z-index:20;background:var(--bg-surface);border:1.5px solid var(--border-color);border-radius:8px;margin-top:4px;max-height:260px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.12);"></div>
-                  <div style="font-size: 12px;color:var(--text-muted);margin-top:4px;">Completa los campos de abajo con los datos ya guardados en Clientes. Podés editarlos igual para este presupuesto puntual.</div>
-                </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label>Nombre / Razón social *</label>
-                    <input type="text" name="cliente_nombre" id="ppto_cliente_nombre" placeholder="Ej: Juan García" value="<%= presupuesto?.cliente_nombre || '' %>" required>
-                  </div>
-                  <div class="field">
-                    <label>CUIT / DNI</label>
-                    <input type="text" name="cliente_cuit" id="ppto_cliente_cuit" placeholder="20-12345678-9" value="<%= presupuesto?.cliente_cuit || '' %>">
-                  </div>
-                </div>
-                <div class="field-row triple">
-                  <div class="field">
-                    <label>Email</label>
-                    <input type="email" name="cliente_email" id="ppto_cliente_email" placeholder="cliente@email.com" value="<%= presupuesto?.cliente_email || '' %>">
-                  </div>
-                  <div class="field">
-                    <label>Teléfono</label>
-                    <input type="text" name="cliente_tel" id="ppto_cliente_tel" placeholder="0381-4..." value="<%= presupuesto?.cliente_tel || '' %>">
-                  </div>
-                  <div class="field">
-                    <label>Condición IVA del cliente</label>
-                    <% const _condCli = presupuesto?.cliente_cond_iva || 'Consumidor Final'; %>
-                    <select name="cliente_cond_iva" id="ppto_cliente_cond_iva">
-                      <% ['Consumidor Final','Responsable Inscripto','Monotributista','Exento','No Responsable'].forEach(c => { %>
-                      <option value="<%= c %>" <%= _condCli === c ? 'selected' : '' %>><%= c %></option>
-                      <% }) %>
-                    </select>
+              <div class="ci-chip" id="cliChip"><i class="bi bi-person-check-fill"></i> Cliente guardado: <span data-nombre></span><button type="button" data-quitar>Cambiar</button></div>
+              <div class="pf-grid" style="margin-top:12px">
+                <div class="pf-f w2"><label for="ppto_cliente_nombre">Nombre / Razón social *</label>
+                  <input type="text" name="cliente_nombre" id="ppto_cliente_nombre" placeholder="Ej: Municipalidad de Saujil" value="<%= P?.cliente_nombre || '' %>" required></div>
+                <div class="pf-f"><label for="ppto_cliente_cuit">CUIT / DNI</label>
+                  <input type="text" name="cliente_cuit" id="ppto_cliente_cuit" inputmode="numeric" value="<%= P?.cliente_cuit || '' %>"></div>
+                <div class="pf-f"><label for="ppto_cliente_cond_iva">Condición IVA</label>
+                  <select name="cliente_cond_iva" id="ppto_cliente_cond_iva">
+                    <% ['Consumidor Final','Responsable Inscripto','Monotributista','Exento','No Responsable'].forEach(c => { %>
+                    <option <%= (P?.cliente_cond_iva || 'Consumidor Final') === c ? 'selected' : '' %>><%= c %></option>
+                    <% }) %>
+                  </select></div>
+                <div class="pf-f"><label for="ppto_cliente_tel">Teléfono</label>
+                  <input type="text" name="cliente_tel" id="ppto_cliente_tel" inputmode="tel" value="<%= P?.cliente_tel || '' %>"></div>
+                <div class="pf-f"><label for="ppto_cliente_email">Email</label>
+                  <input type="email" name="cliente_email" id="ppto_cliente_email" inputmode="email" value="<%= P?.cliente_email || '' %>"></div>
+                <div class="pf-f"><label for="ppto_cliente_direccion">Dirección</label>
+                  <input type="text" name="cliente_direccion" id="ppto_cliente_direccion" value="<%= P?.cliente_direccion || '' %>"></div>
+                <div class="pf-f"><label for="ppto_cliente_localidad">Localidad</label>
+                  <input type="text" name="cliente_localidad" id="ppto_cliente_localidad" value="<%= P?.cliente_localidad || '' %>"></div>
+              </div>
+              <label class="ci-guardar" id="cliGuardar"><input type="checkbox" name="guardar_cliente" value="1" checked> Guardar este cliente en Clientes</label>
+            </div>
+          </div>
+
+          <!-- 2. Ítems -->
+          <div class="pf-card" id="cardItems">
+            <div class="pf-head">
+              <div class="pf-tit"><span class="n">2</span> Productos y servicios</div>
+              <div class="pf-opts">
+                <div class="pf-opt">Precios
+                  <div class="pf-seg" id="segLista">
+                    <button type="button" data-v="minorista">Minorista</button><button type="button" data-v="mayorista">Mayorista</button>
                   </div>
                 </div>
-                <div class="field-row">
-                  <div class="field">
-                    <label>Dirección</label>
-                    <input type="text" name="cliente_direccion" id="ppto_cliente_direccion" placeholder="Calle y número" value="<%= presupuesto?.cliente_direccion || '' %>">
+                <div class="pf-opt">IVA
+                  <div class="pf-seg" id="segIva">
+                    <button type="button" data-v="sin" title="No se muestra IVA">Sin IVA</button><button type="button" data-v="suma" title="Se suma el IVA al total">Sumar IVA</button><button type="button" data-v="incluido" title="Los precios ya tienen IVA">IVA incluido</button>
                   </div>
-                  <div class="field">
-                    <label>Localidad</label>
-                    <input type="text" name="cliente_localidad" id="ppto_cliente_localidad" placeholder="Ej: San Fernando del Valle" value="<%= presupuesto?.cliente_localidad || '' %>">
-                  </div>
+                  <select id="selIvaPct" aria-label="Alícuota de IVA"><option value="21">21%</option><option value="10.5">10,5%</option><option value="27">27%</option></select>
                 </div>
               </div>
             </div>
+            <div class="pf-body">
+              <div class="pf-hint" id="hintExento"><i class="bi bi-info-circle"></i> El cliente es <b>Exento</b>: ¿hacemos el presupuesto sin IVA? <button type="button" onclick="setIva('sin')">Sí, sin IVA</button></div>
 
-            <!-- Condiciones -->
-            <div class="section-card">
-              <div class="section-head">
-                <div class="section-title"><i class="bi bi-card-checklist"></i> Condiciones</div>
+              <div class="ci-linea" style="margin-top:4px">
+                <div><label for="qCant">Cantidad</label><input id="qCant" class="num" inputmode="decimal" value="1"></div>
+                <div class="ci-c-prod ci-wrap"><label for="qProd">Producto o descripción</label>
+                  <input id="qProd" placeholder="Buscá en Inventario, Catálogo o lo que ya cargaste… o escribí uno nuevo" autocomplete="off">
+                  <div class="ci-drop" id="qDrop" role="listbox"></div></div>
+                <div><label for="qUni">Unidad</label><input id="qUni" list="dlUnidades" placeholder="unidad"></div>
+                <div><label for="qPrecio">Precio unit.</label><input id="qPrecio" class="num" inputmode="decimal" placeholder="0"></div>
+                <button type="button" class="ci-add" id="qAdd"><i class="bi bi-plus-lg"></i> Agregar</button>
               </div>
-              <div class="section-body">
-                <div class="field-row triple">
-                  <div class="field">
-                    <label>Condición de pago</label>
-                    <select name="condicion_pago">
-                      <% ['Contado','30 días','60 días','A convenir','Transferencia','Cheque'].forEach(c => { %>
-                      <option value="<%= c %>" <%= (presupuesto?.condicion_pago || 'Contado') === c ? 'selected' : '' %>><%= c %></option>
-                      <% }) %>
-                    </select>
-                  </div>
-                  <div class="field">
-                    <label>Válido por (días)</label>
-                    <input type="number" name="validez_dias" placeholder="Sin vencimiento" min="1" value="<%= presupuesto?.validez_dias || '' %>">
-                  </div>
-                  <div class="field">
-                    <label>IVA por defecto en ítems</label>
-                    <select name="iva_default" id="ivaDefault" onchange="aplicarIvaATodos(this.value)">
-                      <option value="">Sin IVA</option>
-                      <option value="0" <%= (presupuesto?.iva_default === 0 || presupuesto?.iva_default === '0') ? 'selected' : '' %>>Exento (0%)</option>
-                      <option value="10.5" <%= (presupuesto?.iva_default == 10.5) ? 'selected' : '' %>>10.5%</option>
-                      <option value="21" <%= (presupuesto?.iva_default == 21 || (!presupuesto?.iva_default && presupuesto?.iva_default !== 0)) ? 'selected' : '' %>>21%</option>
-                    </select>
-                  </div>
-                </div>
+              <div class="ci-ayuda">
+                <span><kbd>Tab</kbd>/<kbd>Enter</kbd> pasa al siguiente</span>
+                <span><kbd>↑</kbd><kbd>↓</kbd> elegir de la lista</span>
+                <span><kbd>Enter</kbd> en el precio agrega</span>
+                <a href="#" onclick="abrirListas();return false" style="margin-left:auto;font-weight:700">Catálogo propio e ítems guardados</a>
               </div>
-            </div>
+              <datalist id="dlUnidades"></datalist>
 
-            <!-- Observaciones -->
-            <div class="section-card">
-              <div class="section-head">
-                <div class="section-title"><i class="bi bi-chat-left-text"></i> Observaciones al pie del presupuesto</div>
-                <span style="font-size: 13.5px;color:var(--text-muted);">Aparecen en el documento impreso</span>
-              </div>
-              <div class="section-body">
-                <div class="field-row">
-                  <div class="field">
-                    <label>Condición de pago (detalle)</label>
-                    <textarea name="condicion_pago_obs" rows="2" placeholder="Ej: 50% al inicio, 50% a la entrega. Transferencia bancaria." style="resize:vertical;"><%= presupuesto?.condicion_pago_obs || '' %></textarea>
-                  </div>
-                  <div class="field">
-                    <label>Notas / Aclaraciones</label>
-                    <textarea name="notas" rows="2" placeholder="Ej: El precio incluye mano de obra y materiales." style="resize:vertical;"><%= presupuesto?.notas || '' %></textarea>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- ═══════════════════════════════════════
-                 ÍTEMS DEL PRESUPUESTO — sección grande
-            ═══════════════════════════════════════ -->
-            <div class="section-card">
-              <div class="section-head">
-                <div class="section-title" style="font-size: 16px;"><i class="bi bi-list-ul" style="font-size: 18px;"></i> Ítems del presupuesto</div>
-                <span id="contadorItems" style="font-size: 14px;color:var(--text-muted);font-weight:600;">0 ítems</span>
-              </div>
-
-              <!-- Tabs -->
-              <div style="padding: 16px 20px 0;">
-                <div class="tabs-busq">
-                  <button type="button" class="tab-btn active" onclick="setTab('sistema', this)">
-                    <i class="bi bi-box-seam"></i> Del sistema
-                  </button>
-                  <button type="button" class="tab-btn" onclick="setTab('catalogo', this)">
-                    <i class="bi bi-star-fill"></i> Catálogo propio
-                  </button>
-                  <button type="button" class="tab-btn" onclick="setTab('manual', this)">
-                    <i class="bi bi-pencil-fill"></i> Ingreso manual
-                  </button>
-                </div>
-
-                <!-- Tab: Sistema -->
-                <div id="tabSistema" class="tab-panel">
-                  <div class="prod-search-wrap">
-                    <i class="bi bi-search search-ico"></i>
-                    <input type="text" id="buscadorSistema" placeholder="Buscá un producto del inventario por nombre o SKU..." oninput="buscarSistema(this.value)" autocomplete="off">
-                    <div class="prod-dropdown" id="dropSistema"></div>
-                  </div>
-                </div>
-
-                <!-- Tab: Catálogo propio — con gestión inline -->
-                <div id="tabCatalogo" class="tab-panel" style="display:none">
-                  <div class="catalogo-panel">
-                    <div class="catalogo-header">
-                      <span><i class="bi bi-star-fill" style="color:#f59e0b;margin-right:5px;"></i> Lista de precios de presupuestos</span>
-                      <span id="catContador" style="font-size: 12.5px;color:var(--text-muted);font-weight:600;text-transform:none;letter-spacing:0;"></span>
-                    </div>
-                    <div class="catalogo-list" id="catalogoList">
-                      <!-- Se renderiza con JS -->
-                    </div>
-                    <!-- Formulario agregar nuevo ítem al catálogo -->
-                    <div class="catalogo-form-add">
-                      <div style="font-size: 12px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:8px;">Agregar nuevo ítem al catálogo</div>
-                      <div class="row-inputs">
-                        <input class="cat-input" type="text" id="catNuevoNombre" placeholder="Nombre / descripción del ítem">
-                        <input class="cat-input mono" type="number" id="catNuevoPrecio" placeholder="Precio" min="0" step="any" style="font-family:var(--font-mono);text-align:right;">
-                        <select class="cat-input" id="catNuevoUnidad">
-                          <option value="unidad">unidad</option>
-                          <option value="hora">hora</option>
-                          <option value="servicio">servicio</option>
-                          <option value="m2">m²</option>
-                          <option value="m3">m³</option>
-                          <option value="kg">kg</option>
-                          <option value="lt">lt</option>
-                          <option value="global">global</option>
-                        </select>
-                      </div>
-                      <input class="cat-input" type="text" id="catNuevoDesc" placeholder="Descripción opcional (ej: Incluye materiales)" style="margin-bottom:7px;">
-                      <button type="button" class="btn-add-cat" onclick="guardarNuevoCatalogoItem()">
-                        <i class="bi bi-plus-lg"></i> Agregar al catálogo
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Tab: Manual -->
-                <div id="tabManual" class="tab-panel" style="display:none">
-                  <div style="background:var(--bg-body);border:1.5px solid var(--border-color);border-radius:var(--radius-sm);padding:16px;">
-                    <div style="font-size: 12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:12px;">Ingresar ítem personalizado</div>
-                    <div style="display:grid;grid-template-columns:1fr 100px 130px;gap:10px;margin-bottom:10px;">
-                      <div class="field">
-                        <label>Descripción</label>
-                        <input type="text" id="manualNombre" placeholder="Ej: Servicio de instalación, Mano de obra...">
-                      </div>
-                      <div class="field">
-                        <label>Cantidad</label>
-                        <input type="number" id="manualCantidad" value="1" min="0.01" step="any">
-                      </div>
-                      <div class="field">
-                        <label>Precio unitario</label>
-                        <input type="number" id="manualPrecio" placeholder="0" min="0" step="any">
-                      </div>
-                    </div>
-                    <button type="button" onclick="agregarManual()" style="width:100%;padding:10px;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-sm);font-size: 15.5px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;">
-                      <i class="bi bi-plus-lg"></i> Agregar ítem
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Buscador rápido de los ítems ya cargados en este presupuesto -->
-              <div id="itemFilterWrap" style="padding:14px 20px 0;">
-                <div class="prod-search-wrap" style="margin-bottom:0;">
-                  <i class="bi bi-search search-ico"></i>
-                  <input type="text" id="itemFilter" placeholder="Buscar dentro de los ítems de este presupuesto..." oninput="filtrarItems()" autocomplete="off">
-                </div>
-                <div id="itemFilterInfo" style="font-size: 13px;color:var(--text-muted);margin-top:6px;display:none;"></div>
-              </div>
-
-              <!-- Tabla de ítems agregados -->
-              <div style="overflow-x:auto;margin-top:8px;">
-                <table class="items-table">
-                  <thead>
-                    <tr>
-                      <th style="padding-left:20px;">Descripción</th>
-                      <th class="col-right" style="width:100px;">Cantidad</th>
-                      <th class="col-right" style="width:140px;">Precio unit.</th>
-                      <th class="col-right" style="width:80px;">Desc.%</th>
-                      <th class="col-right" style="width:110px;">IVA</th>
-                      <th class="col-right" style="width:140px;">Subtotal s/IVA</th>
-                      <th class="col-center"></th>
-                    </tr>
-                  </thead>
-                  <tbody id="itemsBody">
-                    <tr id="emptyRow">
-                      <td colspan="6" class="empty-items">
-                        <i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:10px;opacity:.25;"></i>
-                        <span style="font-size: 16px;font-weight:600;color:var(--text-secondary);">Todavía no hay ítems</span><br>
-                        <span style="font-size: 15px;">Usá las pestañas de arriba para agregar productos o servicios</span>
-                      </td>
-                    </tr>
-                  </tbody>
+              <div style="margin-top:14px;overflow-x:auto" id="tablaWrap">
+                <table class="pf-tabla" id="tablaItems" data-sin-scroll>
+                  <thead><tr>
+                    <th style="width:90px" class="r">Cant.</th>
+                    <th style="width:120px">Unidad</th>
+                    <th>Descripción</th>
+                    <th style="width:130px" class="r">Precio unit.</th>
+                    <th class="r col-desc">Desc. %</th>
+                    <th class="col-iva" style="width:96px">IVA</th>
+                    <th style="width:130px" class="r">Subtotal</th>
+                    <th style="width:44px"></th>
+                  </tr></thead>
+                  <tbody id="itemsBody"></tbody>
                 </table>
               </div>
             </div>
-
-          </div><!-- fin zona-principal -->
-
-        </div><!-- fin form-grid -->
-
-        <!-- ══════════════════════════════════════════════════
-             BARRA STICKY DE TOTALES + GUARDAR (mobile & desktop)
-        ══════════════════════════════════════════════════ -->
-        <div class="totales-bar">
-          <div class="totales-bar-nums">
-            <div class="totales-bar-item">
-              <span class="totales-bar-label">Subtotal</span>
-              <span class="totales-bar-val" id="resSubtotal">$0</span>
-            </div>
-            <div class="totales-bar-item" id="descuentoWrap" style="display:none;">
-              <span class="totales-bar-label">Descuento</span>
-              <span class="totales-bar-val" id="resDescuento" style="color:#ef4444;">-$0</span>
-            </div>
-            <div class="totales-bar-item">
-              <span class="totales-bar-label">Total</span>
-              <span class="totales-bar-val totales-bar-total" id="resTotal">$0</span>
-            </div>
           </div>
-          <div class="totales-bar-actions">
-            <button type="button" class="btn-desc-toggle" onclick="toggleDescPopup()">
-              <i class="bi bi-percent"></i> Descuento
-            </button>
-            <a href="/presupuestos" class="btn-desc-toggle" style="text-decoration:none;">
-              <i class="bi bi-x-lg"></i>
-            </a>
-            <button type="submit" class="btn-guardar-bar">
-              <i class="bi bi-<%= presupuesto ? 'check-lg' : 'save' %>"></i>
-              <%= presupuesto ? 'Guardar' : 'Crear presupuesto' %>
-            </button>
+
+          <!-- 3. Condiciones -->
+          <div class="pf-card">
+            <div class="pf-head"><div class="pf-tit"><span class="n">3</span> Condiciones y notas</div><span class="pf-sub">Salen al pie del presupuesto.</span></div>
+            <div class="pf-body">
+              <div class="pf-grid">
+                <div class="pf-f"><label for="selCondPago">Condición de pago</label>
+                  <select name="condicion_pago" id="selCondPago">
+                    <% const cp = P?.condicion_pago || 'Contado'; const lista = condPago.includes(cp) ? condPago : [cp, ...condPago]; %>
+                    <% lista.forEach(c => { %><option <%= cp === c ? 'selected' : '' %>><%= c %></option><% }) %>
+                  </select></div>
+                <div class="pf-f"><label for="inValidez">Válido por (días)</label>
+                  <input type="number" name="validez_dias" id="inValidez" min="1" placeholder="Sin vencimiento" value="<%= P?.validez_dias || '' %>"></div>
+                <div class="pf-f w2"><label for="inCondObs">Detalle del pago</label>
+                  <input type="text" name="condicion_pago_obs" id="inCondObs" placeholder="Ej: 50% al inicio y 50% a la entrega" value="<%= P?.condicion_pago_obs || '' %>"></div>
+                <div class="pf-f" style="grid-column:1/-1"><label for="inNotas">Notas / aclaraciones</label>
+                  <textarea name="notas" id="inNotas" rows="2" placeholder="Ej: El precio incluye mano de obra y materiales."><%= P?.notas || '' %></textarea></div>
+              </div>
+            </div>
           </div>
         </div>
 
+        <!-- Totales + guardar -->
+        <div class="pf-bar">
+          <div class="pf-nums">
+            <div class="pf-num"><span>Subtotal</span><b id="resSub">$0</b><small id="resAjuste"></small></div>
+            <div class="pf-num" id="wrapDesc" style="display:none"><span>Descuento</span><b id="resDesc" style="color:#dc2626">$0</b></div>
+            <div class="pf-num" id="wrapIva" style="display:none"><span id="lblIva">IVA</span><b id="resIva">$0</b></div>
+            <div class="pf-num total"><span>Total</span><b id="resTotal">$0</b></div>
+          </div>
+          <div class="pf-acc">
+            <button type="button" class="pf-btn" id="btnDesc"><i class="bi bi-percent"></i> Descuento</button>
+            <a href="<%= P ? '/presupuestos/ver/' + P.id : '/presupuestos' %>" class="pf-btn" title="Cancelar" aria-label="Cancelar"><i class="bi bi-x-lg"></i></a>
+            <button type="submit" class="pf-btn pri"><i class="bi bi-check-lg"></i> <%= P ? 'Guardar' : 'Crear presupuesto' %></button>
+          </div>
+        </div>
       </form>
 
-      <!-- Popup descuento -->
-      <div class="desc-popup" id="descPopup">
-        <div style="font-size: 12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:12px;">Aplicar descuento</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;">
-          <div class="field">
-            <label>% descuento</label>
-            <input type="number" id="descPct" placeholder="0" min="0" max="100" step="any" oninput="calcularTotales()" style="padding:9px 11px;border:1.5px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);font-size: 16px;outline:none;width:100%;">
-          </div>
-          <div class="field">
-            <label>$ descuento</label>
-            <input type="number" id="descMonto" placeholder="0" min="0" step="any" oninput="calcularTotales()" style="padding:9px 11px;border:1.5px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);font-size: 16px;outline:none;width:100%;">
-          </div>
+      <div class="pf-pop" id="popDesc">
+        <div style="font-weight:800;margin-bottom:10px">Descuento general</div>
+        <div class="pf-grid" style="grid-template-columns:1fr 1fr">
+          <div class="pf-f"><label for="descPct">%</label><input type="number" id="descPct" min="0" max="100" step="any" placeholder="0"></div>
+          <div class="pf-f"><label for="descMonto">$</label><input type="number" id="descMonto" min="0" step="any" placeholder="0"></div>
         </div>
-        <div style="border-top:1px solid var(--border-color);padding-top:12px;margin-bottom:10px;">
-          <div style="font-size: 12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;color:var(--text-secondary);margin-bottom:8px;">Recargo general (%)</div>
-          <div class="field">
-            <label>% que se suma a todos los ítems</label>
-            <input type="number" id="ajustePct" placeholder="0" min="0" step="any" oninput="calcularTotales()" style="padding:9px 11px;border:1.5px solid var(--border-color);border-radius:var(--radius-sm);background:var(--bg-body);color:var(--text-primary);font-size: 16px;outline:none;width:100%;">
-          </div>
-          <div style="font-size: 12px;color:var(--text-muted);margin-top:6px;line-height:1.4;">Queda fundido en el precio de cada ítem. No aparece como línea aparte en el presupuesto impreso.</div>
-        </div>
-        <button type="button" onclick="toggleDescPopup()" style="width:100%;padding:9px;background:var(--color-primary);color:#fff;border:none;border-radius:var(--radius-sm);font-size: 15px;font-weight:700;cursor:pointer;">Listo</button>
+        <div style="font-weight:800;margin:14px 0 6px">Recargo general (%)</div>
+        <div class="pf-f"><input type="number" id="ajustePct" min="0" step="any" placeholder="0" aria-label="Recargo general"></div>
+        <div style="font-size:12px;color:var(--text-muted);margin-top:6px">El recargo se suma al precio de cada ítem; no aparece como línea aparte.</div>
+        <button type="button" class="pf-btn pri" style="width:100%;justify-content:center;margin-top:12px" onclick="document.getElementById('popDesc').classList.remove('open')">Listo</button>
       </div>
-
     </div>
   </div>
 </div>
 
-<!-- Modal editar ítem del catálogo -->
-<div class="modal-overlay" id="modalEditCat">
-  <div class="modal-box">
-    <div class="modal-header">
-      <span class="modal-title"><i class="bi bi-pencil-fill" style="color:#f59e0b"></i> Editar ítem del catálogo</span>
-      <button class="modal-close" onclick="cerrarModalCat()">✕</button>
-    </div>
-    <div class="modal-body">
-      <input type="hidden" id="editCatId">
-      <div class="m-field">
-        <label>Nombre</label>
-        <input type="text" id="editCatNombre" placeholder="Nombre del ítem">
-      </div>
-      <div class="m-field">
-        <label>Descripción</label>
-        <input type="text" id="editCatDesc" placeholder="Descripción opcional">
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
-        <div class="m-field">
-          <label>Precio</label>
-          <input type="number" id="editCatPrecio" placeholder="0" min="0" step="any">
+<!-- Catálogo propio e ítems guardados -->
+<div class="pf-modal" id="modalListas" onclick="if(event.target.id==='modalListas')cerrarListas()">
+  <div class="pf-modal-box" role="dialog" aria-modal="true" aria-labelledby="mlTit">
+    <div class="pf-head"><div class="pf-tit" id="mlTit"><i class="bi bi-journal-bookmark"></i> Tus listas</div>
+      <div class="pf-seg" id="segListas" style="margin-left:auto"><button type="button" data-v="cat" class="on">Catálogo propio</button><button type="button" data-v="mem">Cargados a mano</button></div>
+      <button type="button" class="pf-x" onclick="cerrarListas()" aria-label="Cerrar"><i class="bi bi-x-lg"></i></button></div>
+    <div class="pf-body">
+      <div id="mlCat">
+        <div class="pf-sub" style="margin-bottom:10px">Tus servicios y productos con precio fijo (no están en Inventario). Aparecen en el buscador.</div>
+        <div class="pf-grid" style="grid-template-columns:minmax(0,1fr) 110px 120px auto;align-items:end">
+          <div class="pf-f"><label for="catNom">Nombre</label><input id="catNom" placeholder="Ej: Mano de obra pintura"></div>
+          <div class="pf-f"><label for="catPre">Precio</label><input id="catPre" type="number" step="any" min="0"></div>
+          <div class="pf-f"><label for="catUni">Unidad</label><input id="catUni" list="dlUnidades" placeholder="unidad"></div>
+          <button type="button" class="pf-btn pri" onclick="guardarCat()" style="height:44px" id="catBtn">Agregar</button>
         </div>
-        <div class="m-field">
-          <label>Unidad</label>
-          <select id="editCatUnidad">
-            <option value="unidad">unidad</option>
-            <option value="hora">hora</option>
-            <option value="servicio">servicio</option>
-            <option value="m2">m²</option>
-            <option value="m3">m³</option>
-            <option value="kg">kg</option>
-            <option value="lt">lt</option>
-            <option value="global">global</option>
-          </select>
-        </div>
+        <div id="catLista" style="margin-top:10px;max-height:50vh;overflow-y:auto"></div>
       </div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn-cancel" onclick="cerrarModalCat()">Cancelar</button>
-      <button type="button" class="btn-save" onclick="guardarEditCat()">Guardar cambios</button>
+      <div id="mlMem" style="display:none">
+        <div class="pf-sub" style="margin-bottom:10px">Todo lo que escribiste a mano en presupuestos y remitos queda acá, con el último precio y unidad. Quitá lo que no uses más.</div>
+        <div class="pf-f"><input id="memFiltro" placeholder="Buscar…" aria-label="Buscar en ítems cargados a mano"></div>
+        <div id="memLista" style="margin-top:10px;max-height:50vh;overflow-y:auto"></div>
+      </div>
     </div>
   </div>
 </div>
 
 <%- include('../partials/scripts') %>
 <script src="/js/unidades.js"></script>
+<script src="/js/carga-items.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>"></script>
 <script>
-// ── Helpers ──
-const fmt = n => '$' + (Number(n) || 0).toLocaleString('es-AR', { minimumFractionDigits: 0 });
-const escHTML = s => String(s || '')
-  .replace(/&/g, '&amp;')
-  .replace(/"/g, '&quot;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;');
+const { esc, fmt, num } = AxCarga;
+const $ = id => document.getElementById(id);
+const PRODUCTOS = <%- JSON.stringify(productos) %>;
+let CATALOGO = <%- JSON.stringify(catalogo) %>;
+let MEMORIA = <%- JSON.stringify(memoria) %>;
+const ES_NUEVO = <%= P ? 'false' : 'true' %>;
 
-// ── Buscador de cliente (autocompleta desde la base de Clientes) ──
-let _pptoClienteDebounce = null;
-function buscarClientePpto(q) {
-  clearTimeout(_pptoClienteDebounce);
-  _pptoClienteDebounce = setTimeout(async () => {
-    try {
-      const url = q && q.trim() ? '/api/clientes?q=' + encodeURIComponent(q.trim()) : '/api/clientes';
-      const r = await fetch(url);
-      const list = r.ok ? await r.json() : [];
-      renderPptoClienteResultados(list.slice(0, 8), q);
-    } catch (e) { /* silencioso: si falla, el usuario sigue tipeando a mano */ }
-  }, 200);
+let items = <%- JSON.stringify(P ? (P.items || []).map(i => ({
+  tipo: i.tipo || 'custom', sku: i.sku || null, nombre: i.nombre || i.name || '', descripcion: i.descripcion || '',
+  cantidad: Number(i.cantidad ?? i.qty ?? 1), precio_unitario: Number(i.precio_unitario ?? i.price ?? 0),
+  descuento_item_pct: Number(i.descuento_item_pct || 0),
+  pct_iva: (i.pct_iva !== null && i.pct_iva !== undefined && i.pct_iva !== '') ? Number(i.pct_iva) : null,
+  unidad: i.unidad || ''
+})) : []) %>;
+
+// ── IVA y lista de precios ──
+let ivaModo = <%- JSON.stringify(ivaModoIni) %>;
+let ivaPct = <%= ivaPctIni %>;
+if (ES_NUEVO) {
+  try { const g = JSON.parse(localStorage.getItem('ax_ppto_iva') || 'null'); if (g) { ivaModo = g.modo; ivaPct = g.pct || 21; } } catch (e) {}
+  if (!ivaModo) ivaModo = 'suma';
 }
+let lista = $('hdLista').value === 'mayorista' ? 'mayorista' : 'minorista';
+const precioDe = p => lista === 'mayorista' && Number(p.price_mayorista) > 0 ? Number(p.price_mayorista) : Number(p.precio_presupuesto || p.precio_venta || 0);
 
-function renderPptoClienteResultados(list, q) {
-  const drop = document.getElementById('pptoClienteResultados');
-  if (!list || !list.length) {
-    drop.innerHTML = `<div style="padding:10px 12px;font-size: 13px;color:var(--text-secondary);">Sin clientes guardados${q ? ` para "${escHTML(q)}"` : ''}. Completá los datos manualmente abajo.</div>`;
-    drop.style.display = 'block';
-    return;
-  }
-  drop.innerHTML = list.map(c => {
-    const nom = c.nombre || '';
-    const doc = c.documento || '';
-    return `<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border-color);font-size: 14px;" onmouseenter="this.style.background='rgba(0,0,0,.03)'" onmouseleave="this.style.background=''" onmousedown="elegirClientePpto(${c.id})">
-      <div style="font-weight:700;">${escHTML(nom)}</div>
-      ${doc ? `<div style="font-size: 12px;color:var(--text-secondary);">${escHTML(doc)}</div>` : ''}
-    </div>`;
-  }).join('');
-  drop.style.display = 'block';
+function pintarSeg(id, v) { document.querySelectorAll('#' + id + ' button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
+
+function setIva(modo, sinPreguntar) {
+  ivaModo = modo;
+  pintarSeg('segIva', modo);
+  $('selIvaPct').style.display = modo === 'sin' ? 'none' : '';
+  $('selIvaPct').value = String(ivaPct);
+  if (modo === 'suma') items.forEach(i => { if (i.pct_iva === null || i.pct_iva === undefined) i.pct_iva = ivaPct; });
+  else items.forEach(i => { i.pct_iva = null; });
+  $('cardItems').classList.toggle('con-iva', modo === 'suma');
+  try { localStorage.setItem('ax_ppto_iva', JSON.stringify({ modo, pct: ivaPct })); } catch (e) {}
+  revisarExento();
+  render();
 }
-
-async function elegirClientePpto(id) {
-  document.getElementById('pptoClienteResultados').style.display = 'none';
-  try {
-    const r = await fetch('/api/clientes/' + id);
-    if (!r.ok) return;
-    const c = await r.json();
-    document.getElementById('ppto_cliente_nombre').value    = c.nombre    || '';
-    document.getElementById('ppto_cliente_cuit').value      = c.documento || '';
-    document.getElementById('ppto_cliente_email').value     = c.email     || '';
-    document.getElementById('ppto_cliente_tel').value       = c.telefono  || '';
-    document.getElementById('ppto_cliente_direccion').value = c.direccion || '';
-    document.getElementById('ppto_cliente_localidad').value = c.localidad || '';
-    if (c.cond_iva) document.getElementById('ppto_cliente_cond_iva').value = c.cond_iva;
-    document.getElementById('pptoClienteBuscar').value = c.nombre || '';
-  } catch (e) { /* si falla la carga, no rompe el formulario */ }
+$('segIva').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setIva(b.dataset.v); });
+$('selIvaPct').addEventListener('change', () => {
+  ivaPct = Number($('selIvaPct').value);
+  if (ivaModo === 'suma') items.forEach(i => { if (Number(i.pct_iva) !== 0) i.pct_iva = ivaPct; });   // los exentos quedan exentos
+  try { localStorage.setItem('ax_ppto_iva', JSON.stringify({ modo: ivaModo, pct: ivaPct })); } catch (e) {}
+  render();
+});
+function revisarExento() {
+  const ex = $('ppto_cliente_cond_iva').value === 'Exento' && ivaModo !== 'sin';
+  $('hintExento').style.display = ex ? 'block' : 'none';
 }
+$('ppto_cliente_cond_iva').addEventListener('change', revisarExento);
 
-document.addEventListener('click', (e) => {
-  const drop = document.getElementById('pptoClienteResultados');
-  const buscar = document.getElementById('pptoClienteBuscar');
-  if (drop && !drop.contains(e.target) && e.target !== buscar) drop.style.display = 'none';
+$('segLista').addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.v === lista) return;
+  const conSku = items.filter(i => i.sku && PRODUCTOS.some(p => p.sku === i.sku));
+  if (conSku.length && !(await axConfirm(`¿Cambiar los precios de ${conSku.length} producto${conSku.length > 1 ? 's' : ''} de Inventario a la lista ${b.dataset.v}?`, { title: 'Lista de precios', okText: 'Cambiar' }))) return;
+  lista = b.dataset.v; $('hdLista').value = lista; pintarSeg('segLista', lista);
+  conSku.forEach(i => { const p = PRODUCTOS.find(x => x.sku === i.sku); if (p) i.precio_unitario = precioDe(p); });
+  render();
 });
 
-// ── Datos del servidor ──
-const PRODUCTOS_SISTEMA = <%- JSON.stringify(productos) %>;
-let CATALOGO = <%- JSON.stringify(catalogo) %>;
+// ── Unidades sugeridas ──
+$('dlUnidades').innerHTML = AxUnidades.UNIDADES.map(u => `<option value="${esc(u.v)}">`).join('');
 
-// ── Estado de ítems del presupuesto ──
-let items = [];
+// ── Carga rápida ──
+const carga = AxCarga.CargaRapida({
+  cant: 'qCant', prod: 'qProd', uni: 'qUni', precio: 'qPrecio', btn: 'qAdd', drop: 'qDrop', conPrecio: true,
+  fuentes: () => ({ productos: PRODUCTOS, catalogo: CATALOGO, memoria: MEMORIA }),
+  precioDe,
+  onAgregar(it) {
+    it.descuento_item_pct = 0;
+    it.pct_iva = ivaModo === 'suma' ? ivaPct : null;
+    items.push(it);
+    render();
+    const w = $('tablaWrap'); if (w) w.scrollIntoView({ block: 'nearest' });
+  },
+  onBorrarMemoria: borrarMemoria,
+});
 
-<% if (presupuesto && presupuesto.items && presupuesto.items.length) { %>
-items = <%- JSON.stringify(presupuesto.items.map(i => ({
-  id: i.id,
-  nombre: i.nombre,
-  descripcion: i.descripcion,
-  cantidad: i.cantidad,
-  precio_unitario: i.precio_unitario,
-  tipo: i.tipo,
-  sku: i.sku,
-  pct_iva: (i.pct_iva !== null && i.pct_iva !== undefined) ? Number(i.pct_iva) : null,
-  descuento_item_pct: Number(i.descuento_item_pct || 0),
-  unidad: i.unidad || null
-}))) %>;
-<% } %>
+// ── Tabla ──
+function precioAj(i) { return Number(i.precio_unitario || 0) * (1 + (num($('ajustePct').value) || 0) / 100); }
+function subItem(i) { return Number(i.cantidad || 0) * precioAj(i) * (1 - Number(i.descuento_item_pct || 0) / 100); }
 
-// ─────────────────────────────────────────────────────────────
-// TABS
-// ─────────────────────────────────────────────────────────────
-function setTab(tab, btn) {
-  ['sistema','catalogo','manual'].forEach(t => {
-    document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none';
-  });
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  if (tab === 'catalogo') renderCatalogo();
-}
-
-// ─────────────────────────────────────────────────────────────
-// BUSCADOR SISTEMA
-// ─────────────────────────────────────────────────────────────
-function buscarSistema(q) {
-  const drop = document.getElementById('dropSistema');
-  if (!drop) return;
-
-  if (!q.trim()) {
-    drop.classList.remove('open');
-    drop.innerHTML = '';
-    kbState.index = -1;
-    return;
-  }
-
-  const qq = q.toLowerCase();
-  const results = PRODUCTOS_SISTEMA.filter(p =>
-    String(p.name || '').toLowerCase().includes(qq) ||
-    String(p.sku || '').toLowerCase().includes(qq)
-  ).slice(0, 12);
-
-  drop.innerHTML = !results.length
-    ? '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size: 15.5px;">Sin resultados</div>'
-    : results.map(p => {
-        const safeObj = encodeURIComponent(JSON.stringify(p));
-        return `
-        <div class="prod-item" data-obj="${safeObj}" data-fuente="sistema">
-          <div style="display:flex;justify-content:space-between;align-items:start;gap:12px;">
-            <div style="flex:1;min-width:0;">
-              <div class="prod-item-name">${escHTML(p.name)}</div>
-              <div class="prod-item-meta">
-                <span class="badge-tipo badge-sistema">Sistema</span>
-                <span>SKU: ${escHTML(p.sku || '')}</span>
-                ${p.category ? `<span>${escHTML(p.category)}</span>` : ''}
-                <span>Stock: ${Number(p.stock || 0)}</span>
-              </div>
-            </div>
-            <div style="text-align:right;flex-shrink:0;">
-              <div class="prod-item-precio">${fmt(p.precio_presupuesto)}</div>
-              ${Number(p.precio_presupuesto) !== Number(p.precio_venta)
-                ? `<div style="font-size: 12.5px;color:var(--text-muted);text-decoration:line-through;">${fmt(p.precio_venta)}</div>`
-                : ''}
-            </div>
-          </div>
-        </div>`;
-      }).join('');
-
-  drop.querySelectorAll('.prod-item').forEach(el => {
-    el.addEventListener('click', () => {
-      const obj = JSON.parse(decodeURIComponent(el.dataset.obj));
-      agregarDesde(el.dataset.fuente, obj);
-    });
-  });
-
-  drop.classList.add('open');
-  kbState.index = -1;
-}
-
-// ─────────────────────────────────────────────────────────────
-// CATÁLOGO PROPIO — render de lista
-// ─────────────────────────────────────────────────────────────
-function renderCatalogo() {
-  const list = document.getElementById('catalogoList');
-  const contador = document.getElementById('catContador');
-  if (!list || !contador) return;
-
-  contador.textContent = CATALOGO.length + ' ítem' + (CATALOGO.length !== 1 ? 's' : '');
-
-  if (!CATALOGO.length) {
-    list.innerHTML = '<div class="empty-catalogo"><i class="bi bi-star" style="font-size:28px;display:block;margin-bottom:8px;opacity:.25;"></i>El catálogo está vacío.<br>Agregá ítems abajo para empezar.</div>';
-    return;
-  }
-
-  list.innerHTML = CATALOGO.map(c => `
-    <div class="catalogo-item">
-      <div class="catalogo-item-info" onclick='agregarDesde("catalogo", ${JSON.stringify(c)})'>
-        <div class="catalogo-item-nombre">${escHTML(c.nombre)}</div>
-        <div class="catalogo-item-desc">${c.descripcion ? escHTML(c.descripcion) + ' · ' : ''}${escHTML(c.unidad || 'unidad')}</div>
-      </div>
-      <div class="catalogo-item-precio">${fmt(c.precio)}</div>
-      <div class="catalogo-item-acciones">
-        <button type="button" class="btn-cat-accion btn-cat-agregar" title="Agregar al presupuesto"
-          onclick='agregarDesde("catalogo", ${JSON.stringify(c)})'>
-          <i class="bi bi-plus-lg"></i>
-        </button>
-        <button type="button" class="btn-cat-accion btn-cat-editar" title="Editar"
-          onclick='abrirEditCat(${JSON.stringify(c)})'>
-          <i class="bi bi-pencil"></i>
-        </button>
-        <button type="button" class="btn-cat-accion btn-cat-eliminar" title="Eliminar"
-          onclick="eliminarCatItem(${c.id}, ${JSON.stringify(c.nombre)})">
-          <i class="bi bi-trash"></i>
-        </button>
-      </div>
-    </div>
-  `).join('');
-}
-
-// ─────────────────────────────────────────────────────────────
-// CATÁLOGO — CRUD via API
-// ─────────────────────────────────────────────────────────────
-async function guardarNuevoCatalogoItem() {
-  const nombre = document.getElementById('catNuevoNombre').value.trim();
-  const precio = parseFloat(document.getElementById('catNuevoPrecio').value) || 0;
-  const unidad = document.getElementById('catNuevoUnidad').value;
-  const desc   = document.getElementById('catNuevoDesc').value.trim();
-
-  if (!nombre) {
-    document.getElementById('catNuevoNombre').focus();
-    return;
-  }
-
-  try {
-    const r = await fetch('/presupuestos/api/catalogo', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, precio, unidad, descripcion: desc })
-    });
-
-    const nuevo = await r.json();
-    if (!r.ok) throw new Error(nuevo?.error || 'Error al guardar en el catálogo');
-
-    CATALOGO.push(nuevo);
-    renderCatalogo();
-
-    document.getElementById('catNuevoNombre').value = '';
-    document.getElementById('catNuevoPrecio').value = '';
-    document.getElementById('catNuevoDesc').value = '';
-    document.getElementById('catNuevoNombre').focus();
-  } catch (e) {
-    axAlert(e.message || 'Error al guardar en el catálogo');
-  }
-}
-
-function abrirEditCat(item) {
-  document.getElementById('editCatId').value = item.id;
-  document.getElementById('editCatNombre').value = item.nombre || '';
-  document.getElementById('editCatDesc').value = item.descripcion || '';
-  document.getElementById('editCatPrecio').value = item.precio || 0;
-  document.getElementById('editCatUnidad').value = item.unidad || 'unidad';
-  document.getElementById('modalEditCat').classList.add('active');
-}
-
-function cerrarModalCat() {
-  document.getElementById('modalEditCat').classList.remove('active');
-}
-
-async function guardarEditCat() {
-  const id = document.getElementById('editCatId').value;
-  const nombre = document.getElementById('editCatNombre').value.trim();
-  const precio = parseFloat(document.getElementById('editCatPrecio').value) || 0;
-  const unidad = document.getElementById('editCatUnidad').value;
-  const desc = document.getElementById('editCatDesc').value.trim();
-
-  if (!nombre) return;
-
-  try {
-    const r = await fetch(`/presupuestos/api/catalogo/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nombre, precio, unidad, descripcion: desc })
-    });
-
-    const actualizado = await r.json();
-    if (!r.ok) throw new Error(actualizado?.error || 'Error al actualizar');
-
-    const idx = CATALOGO.findIndex(c => c.id == id);
-    if (idx !== -1) CATALOGO[idx] = actualizado;
-
-    renderCatalogo();
-    cerrarModalCat();
-  } catch (e) {
-    axAlert(e.message || 'Error al actualizar');
-  }
-}
-
-async function eliminarCatItem(id, nombre) {
-  if (!(await axConfirm(`¿Eliminar "${nombre}" del catálogo?`, {title:'Eliminar',okText:'Eliminar',danger:true}))) return;
-
-  try {
-    const r = await fetch(`/presupuestos/api/catalogo/${id}`, { method: 'DELETE' });
-    const out = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(out?.error || 'Error al eliminar');
-
-    CATALOGO = CATALOGO.filter(c => c.id !== id);
-    renderCatalogo();
-  } catch (e) {
-    axAlert(e.message || 'Error al eliminar');
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// AGREGAR ÍTEMS AL PRESUPUESTO
-// ─────────────────────────────────────────────────────────────
-function getIvaDefault() {
-  const v = document.getElementById('ivaDefault')?.value;
-  if (v === '' || v === null || v === undefined) return null;
-  return parseFloat(v);
-}
-
-function agregarDesde(fuente, prod) {
-  const pct = getIvaDefault();
-
-  if (fuente === 'sistema') {
-    items.push({
-      tipo: 'producto',
-      sku: prod.sku || null,
-      nombre: prod.name || '',
-      descripcion: prod.category || '',
-      cantidad: 1,
-      precio_unitario: Number(prod.precio_presupuesto || 0),
-      pct_iva: pct
-    });
-
-    const buscador = document.getElementById('buscadorSistema');
-    const drop = document.getElementById('dropSistema');
-    if (buscador) buscador.value = '';
-    if (drop) {
-      drop.classList.remove('open');
-      drop.innerHTML = '';
-    }
-  } else {
-    items.push({
-      tipo: 'servicio',
-      sku: null,
-      nombre: prod.nombre || '',
-      descripcion: prod.descripcion || '',
-      cantidad: 1,
-      precio_unitario: Number(prod.precio || 0),
-      pct_iva: pct
-    });
-  }
-
-  renderItems();
-}
-
-function agregarManual() {
-  const nombre = document.getElementById('manualNombre').value.trim();
-  if (!nombre) {
-    document.getElementById('manualNombre').focus();
-    return;
-  }
-
-  const cantidad = parseFloat(document.getElementById('manualCantidad').value) || 1;
-  const precio = parseFloat(document.getElementById('manualPrecio').value) || 0;
-  const pct = getIvaDefault();
-
-  items.push({
-    tipo: 'custom',
-    sku: null,
-    nombre,
-    descripcion: '',
-    cantidad,
-    precio_unitario: precio,
-    pct_iva: pct
-  });
-
-  document.getElementById('manualNombre').value = '';
-  document.getElementById('manualPrecio').value = '';
-  document.getElementById('manualCantidad').value = '1';
-
-  renderItems();
-}
-
-function quitarItem(i) {
-  items.splice(i, 1);
-  renderItems();
-}
-
-// ─────────────────────────────────────────────────────────────
-// RENDER TABLA ÍTEMS
-// ─────────────────────────────────────────────────────────────
-function renderItems() {
-  const tbody = document.getElementById('itemsBody');
-  const contador = document.getElementById('contadorItems');
-
-  if (contador) {
-    contador.textContent = items.length + ' ítem' + (items.length !== 1 ? 's' : '');
-  }
-
-  if (!tbody) return;
-
+function render() {
+  const tb = $('itemsBody');
   if (!items.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-items">
-      <i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:10px;opacity:.25;"></i>
-      <span style="font-size: 16px;font-weight:600;color:var(--text-secondary);">Todavía no hay ítems</span><br>
-      <span style="font-size: 15px;">Usá las pestañas de arriba para agregar productos o servicios</span>
-    </td></tr>`;
-    calcularTotales();
-    return;
+    tb.innerHTML = '<tr class="pf-vacio-tr"><td colspan="8" class="pf-vacio"><i class="bi bi-cart" style="font-size:30px;display:block;opacity:.3;margin-bottom:6px"></i>Todavía no hay ítems. Escribí la cantidad, el producto y el precio arriba.</td></tr>';
+    totales(); return;
   }
-
-  tbody.innerHTML = items.map((item, i) => {
-    const desc    = Number(item.descuento_item_pct || 0);
-    const base    = Number(item.cantidad || 0) * Number(item.precio_unitario || 0);
-    const sub     = base * (1 - desc / 100);
-    const pct     = item.pct_iva;
-    const ivaSelVal = (pct === null || pct === undefined) ? '' : String(pct);
-
-    const badge = item.tipo === 'producto'
-      ? '<span class="badge-tipo badge-sistema" style="font-size: 11.5px;">Producto</span>'
-      : item.tipo === 'servicio'
-        ? '<span class="badge-tipo badge-catalogo" style="font-size: 11.5px;">Catálogo</span>'
-        : '';
-
-    const searchStr = [item.nombre, item.sku, item.descripcion].filter(Boolean).join(' ').toLowerCase();
-
-    const unidadOpts = '<option value="">Unidad</option>' + AxUnidades.UNIDADES.map(u =>
-      `<option value="${u.v}" ${item.unidad === u.v ? 'selected' : ''}>${u.v}</option>`).join('');
-
-    return `<tr data-search="${escHTML(searchStr)}">
-      <td style="padding-left:20px;min-width:200px;">
-        <input class="item-input" type="text" value="${escHTML(item.nombre)}"
-          oninput="items[${i}].nombre=this.value" placeholder="Descripción del ítem">
-        <div style="display:flex;gap:6px;margin-top:3px;align-items:center;flex-wrap:wrap;">
-          ${badge}
-          ${item.sku ? `<span style="font-size: 12.5px;color:var(--text-muted);">SKU: ${escHTML(item.sku)}</span>` : ''}
-          ${item.descripcion ? `<span style="font-size: 12.5px;color:var(--text-muted);">${escHTML(item.descripcion)}</span>` : ''}
-        </div>
-      </td>
-      <td>
-        <input class="item-input mono" type="number" value="${Number(item.cantidad || 0)}" min="0.01" step="any"
-          oninput="items[${i}].cantidad=parseFloat(this.value)||0;calcularTotales()"
-          onchange="renderItems()">
-        <select class="item-input" title="Unidad de medida" style="margin-top:4px;font-size:13px;padding:4px 6px;"
-          onchange="items[${i}].unidad=this.value||null">${unidadOpts}</select>
-      </td>
-      <td>
-        <input class="item-input mono" type="number" value="${Number(item.precio_unitario || 0)}" min="0" step="any"
-          oninput="items[${i}].precio_unitario=parseFloat(this.value)||0;calcularTotales()"
-          onchange="renderItems()">
-      </td>
-      <td>
-        <input class="item-input mono" type="number" value="${desc || ''}" min="0" max="100" step="any"
-          placeholder="0"
-          style="width:64px;color:${desc > 0 ? '#f59e0b' : 'var(--text-primary)'};"
-          oninput="items[${i}].descuento_item_pct=parseFloat(this.value)||0;calcularTotales()"
-          onchange="renderItems()">
-      </td>
-      <td>
-        <select class="item-input" style="font-size: 15px;padding:6px 8px;"
-          onchange="items[${i}].pct_iva=this.value===''?null:parseFloat(this.value);renderItems()">
-          <option value="" ${ivaSelVal === '' ? 'selected' : ''}>Sin IVA</option>
-          <option value="0" ${ivaSelVal === '0' ? 'selected' : ''}>Exento</option>
-          <option value="10.5" ${ivaSelVal === '10.5' ? 'selected' : ''}>10.5%</option>
-          <option value="21" ${ivaSelVal === '21' ? 'selected' : ''}>21%</option>
-        </select>
-      </td>
-      <td class="subtotal-cell">
-        ${desc > 0 ? `<div style="font-size: 12.5px;color:var(--text-muted);text-decoration:line-through;font-weight:400;">${fmt(base)}</div>` : ''}
-        ${fmt(sub)}
-      </td>
-      <td style="text-align:center;padding-right:8px;">
-        <button type="button" class="btn-remove-item" onclick="quitarItem(${i})">
-          <i class="bi bi-x-lg"></i>
-        </button>
-      </td>
+  const ivaOpts = v => [[21, '21%'], [10.5, '10,5%'], [27, '27%'], [0, 'Exento']].map(([x, t]) => `<option value="${x}" ${Number(v) === x ? 'selected' : ''}>${t}</option>`).join('');
+  tb.innerHTML = items.map((i, k) => {
+    const badge = i.tipo === 'producto' ? '<span class="ci-b ci-b-inv">Inventario</span>' : i.tipo === 'servicio' ? '<span class="ci-b ci-b-cat">Catálogo</span>' : '<span class="ci-b ci-b-mem">A mano</span>';
+    return `<tr>
+      <td data-l="Cantidad"><input class="pf-in num" inputmode="decimal" value="${esc(i.cantidad)}" data-k="${k}" data-c="cantidad" aria-label="Cantidad"></td>
+      <td data-l="Unidad"><input class="pf-in" list="dlUnidades" value="${esc(i.unidad || '')}" placeholder="unidad" data-k="${k}" data-c="unidad" aria-label="Unidad"></td>
+      <td class="c-nom"><input class="pf-in" value="${esc(i.nombre)}" data-k="${k}" data-c="nombre" aria-label="Descripción" style="font-weight:700">
+        <div class="pf-nom-meta">${badge}${i.sku ? esc(i.sku) : ''}${i.descripcion ? ' · ' + esc(i.descripcion) : ''}</div></td>
+      <td data-l="Precio unit." class="r"><input class="pf-in num" inputmode="decimal" value="${esc(i.precio_unitario)}" data-k="${k}" data-c="precio_unitario" aria-label="Precio unitario"></td>
+      <td data-l="Desc. %" class="r col-desc"><input class="pf-in num" inputmode="decimal" value="${i.descuento_item_pct ? esc(i.descuento_item_pct) : ''}" placeholder="0" data-k="${k}" data-c="descuento_item_pct" aria-label="Descuento %"></td>
+      <td data-l="IVA" class="col-iva"><select class="pf-in" data-k="${k}" data-c="pct_iva" aria-label="IVA del ítem">${ivaOpts(i.pct_iva ?? ivaPct)}</select></td>
+      <td class="r c-sub"><span class="pf-sub-cel" id="sub${k}">${fmt(subItem(i))}</span></td>
+      <td class="c-x"><button type="button" class="pf-x" data-quitar="${k}" aria-label="Quitar ${esc(i.nombre)}"><i class="bi bi-x-lg"></i></button></td>
     </tr>`;
   }).join('');
-
-  calcularTotales();
-  filtrarItems(); // re-aplica el buscador si hay algo escrito
+  totales();
 }
-
-// ─────────────────────────────────────────────────────────────
-// BUSCADOR RÁPIDO DE ÍTEMS DEL PRESUPUESTO
-// ─────────────────────────────────────────────────────────────
-function filtrarItems() {
-  const input = document.getElementById('itemFilter');
-  const info  = document.getElementById('itemFilterInfo');
-  if (!input) return;
-  const q = input.value.trim().toLowerCase();
-  const filas = document.querySelectorAll('#itemsBody tr[data-search]');
-
-  if (!q) {
-    filas.forEach(tr => { tr.style.display = ''; });
-    if (info) info.style.display = 'none';
-    return;
-  }
-
-  let visibles = 0;
-  filas.forEach(tr => {
-    const match = (tr.dataset.search || '').includes(q);
-    tr.style.display = match ? '' : 'none';
-    if (match) visibles++;
-  });
-
-  if (info) {
-    info.style.display = '';
-    info.textContent = visibles === 0
-      ? 'Sin coincidencias en este presupuesto.'
-      : `${visibles} ítem${visibles !== 1 ? 's' : ''} coincide${visibles !== 1 ? 'n' : ''}.`;
-  }
-}
-
-// ─────────────────────────────────────────────────────────────
-// TOTALES
-// ─────────────────────────────────────────────────────────────
-function calcularTotales() {
-  // Recargo general: sube el precio unitario de cada ítem, fundido en él
-  const ajustePct = parseFloat(document.getElementById('ajustePct')?.value) || 0;
-  const factorAjuste = 1 + (ajustePct / 100);
-
-  const subtotal = items.reduce((s, i) => {
-    const base = Number(i.cantidad) * Number(i.precio_unitario) * factorAjuste;
-    const desc = Number(i.descuento_item_pct || 0);
-    return s + base * (1 - desc / 100);
-  }, 0);
-
-  const totalIva = items.reduce((s, i) => {
-    const base = Number(i.cantidad) * Number(i.precio_unitario) * factorAjuste;
-    const desc = Number(i.descuento_item_pct || 0);
-    const baseConDesc = base * (1 - desc / 100);
-    const pct = (i.pct_iva !== null && i.pct_iva !== undefined) ? Number(i.pct_iva) : 0;
-    return s + baseConDesc * pct / 100;
-  }, 0);
-
-  const dPct = parseFloat(document.getElementById('descPct')?.value) || 0;
-  const dMonto = parseFloat(document.getElementById('descMonto')?.value) || 0;
-  const descuento = dMonto > 0 ? dMonto : (subtotal * dPct / 100);
-  const total = Math.max(0, subtotal - descuento + totalIva);
-
-  const hdAjuste = document.getElementById('hdAjustePct');
-  if (hdAjuste) hdAjuste.value = ajustePct;
-
-  // Nota "incl. recargo" solo visible en el editor (no en el presupuesto impreso)
-  const subEl = document.getElementById('resSubtotal');
-  subEl.textContent = fmt(subtotal);
-  let hintEl = document.getElementById('ajusteHint');
-  if (!hintEl && subEl) {
-    hintEl = document.createElement('span');
-    hintEl.id = 'ajusteHint';
-    hintEl.style.cssText = 'font-size: 11.5px;color:#f59e0b;font-weight:700;display:block;margin-top:2px;';
-    subEl.parentElement.appendChild(hintEl);
-  }
-  if (hintEl) hintEl.textContent = ajustePct > 0 ? ('incl. +' + ajustePct + '% recargo') : '';
-
-  document.getElementById('resTotal').textContent = fmt(total);
-
-  let ivaWrap = document.getElementById('ivaWrap');
-  if (!ivaWrap) {
-    const bar = document.getElementById('resSubtotal')?.closest('.totales-bar-nums');
-    if (bar) {
-      const div = document.createElement('div');
-      div.className = 'totales-bar-item';
-      div.id = 'ivaWrap';
-      div.innerHTML = '<span class="totales-bar-label">IVA</span><span class="totales-bar-val" id="resIva" style="color:#6b7280;">$0</span>';
-      div.style.display = 'none';
-      bar.insertBefore(div, document.getElementById('descuentoWrap') || bar.lastChild);
-      ivaWrap = div;
-    }
-  }
-
-  if (ivaWrap) {
-    if (totalIva > 0) {
-      ivaWrap.style.display = '';
-      document.getElementById('resIva').textContent = '+ ' + fmt(totalIva);
-    } else {
-      ivaWrap.style.display = 'none';
-    }
-  }
-
-  const hdPct = document.getElementById('hdDescPct');
-  const hdMonto = document.getElementById('hdDescMonto');
-  if (hdPct) hdPct.value = dPct;
-  if (hdMonto) hdMonto.value = dMonto > 0 ? dMonto : (subtotal * dPct / 100);
-
-  const descWrap = document.getElementById('descuentoWrap');
-  const resDesc = document.getElementById('resDescuento');
-  if (descuento > 0) {
-    if (descWrap) descWrap.style.display = '';
-    if (resDesc) resDesc.textContent = '- ' + fmt(descuento);
-  } else {
-    if (descWrap) descWrap.style.display = 'none';
-  }
-}
-
-function toggleDescPopup() {
-  document.getElementById('descPopup')?.classList.toggle('open');
-}
-function toggleDescuento() { toggleDescPopup(); }
-
-// ─────────────────────────────────────────────────────────────
-// SUBMIT
-// ─────────────────────────────────────────────────────────────
-document.getElementById('formPpto').addEventListener('submit', function(e) {
-  if (!items.length) {
-    e.preventDefault();
-    axAlert('Agregá al menos un ítem al presupuesto.');
-    return;
-  }
-  calcularTotales(); // refresca hidden de descuento/recargo antes de enviar
-  document.getElementById('itemsJson').value = JSON.stringify(items);
+$('itemsBody').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.c) return;
+  const i = items[Number(t.dataset.k)], c = t.dataset.c;
+  if (c === 'nombre' || c === 'unidad') i[c] = t.value;
+  else if (c === 'pct_iva') i.pct_iva = Number(t.value);
+  else { const v = num(t.value); i[c] = Number.isFinite(v) ? v : 0; }
+  const s = $('sub' + t.dataset.k); if (s) s.textContent = fmt(subItem(i));
+  totales();
 });
+$('itemsBody').addEventListener('change', e => { if (e.target.dataset.c === 'pct_iva') totales(); });
+$('itemsBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('pf-in')) { e.preventDefault(); carga.foco(); } });
+$('itemsBody').addEventListener('click', e => { const b = e.target.closest('[data-quitar]'); if (b) { items.splice(Number(b.dataset.quitar), 1); render(); } });
 
-// Cerrar dropdowns y popups afuera
-document.addEventListener('click', e => {
-  if (!e.target.closest('.prod-search-wrap')) {
-    document.querySelectorAll('.prod-dropdown').forEach(d => d.classList.remove('open'));
-  }
+// ── Totales ──
+function totales() {
+  const aj = num($('ajustePct').value) || 0;
+  const sub = items.reduce((s, i) => s + subItem(i), 0);
+  const iva = ivaModo === 'suma' ? items.reduce((s, i) => s + subItem(i) * (Number(i.pct_iva) || 0) / 100, 0) : 0;
+  const dPct = num($('descPct').value) || 0, dMon = num($('descMonto').value) || 0;
+  const desc = dMon > 0 ? dMon : sub * dPct / 100;
+  const total = Math.max(0, sub - desc + iva);
+  $('resSub').textContent = fmt(sub);
+  $('resAjuste').textContent = aj > 0 ? 'incl. +' + aj + '% recargo' : '';
+  $('wrapDesc').style.display = desc > 0 ? '' : 'none'; $('resDesc').textContent = '- ' + fmt(desc);
+  if (ivaModo === 'suma' && iva > 0) { $('wrapIva').style.display = ''; $('lblIva').textContent = 'IVA'; $('resIva').textContent = '+ ' + fmt(iva); }
+  else if (ivaModo === 'incluido' && total > 0) { $('wrapIva').style.display = ''; $('lblIva').textContent = 'IVA incluido'; $('resIva').textContent = fmt(total - total / (1 + ivaPct / 100)); }
+  else $('wrapIva').style.display = 'none';
+  $('resTotal').textContent = fmt(total);
+  $('hdDescPct').value = dPct; $('hdDescMonto').value = dMon > 0 ? dMon : desc; $('hdAjustePct').value = aj;
+}
+['descPct', 'descMonto', 'ajustePct'].forEach(id => $(id).addEventListener('input', () => { if (id === 'ajustePct') render(); else totales(); }));
+$('btnDesc').addEventListener('click', () => $('popDesc').classList.toggle('open'));
+document.addEventListener('click', e => { if (!e.target.closest('#popDesc') && !e.target.closest('#btnDesc')) $('popDesc').classList.remove('open'); });
 
-  if (!e.target.closest('#descPopup') && !e.target.closest('.btn-desc-toggle')) {
-    document.getElementById('descPopup')?.classList.remove('open');
-  }
-
-  if (e.target === document.getElementById('modalEditCat')) {
-    cerrarModalCat();
-  }
+// ── Cliente ──
+const busca = AxCarga.BuscaCliente({
+  buscar: 'cliBuscar', drop: 'cliDrop', idHidden: 'hdClienteId', guardarBox: 'cliGuardar', chip: 'cliChip',
+  campos: { nombre: 'ppto_cliente_nombre', cuit: 'ppto_cliente_cuit', tel: 'ppto_cliente_tel', email: 'ppto_cliente_email',
+            direccion: 'ppto_cliente_direccion', localidad: 'ppto_cliente_localidad', cond_iva: 'ppto_cliente_cond_iva' },
+  onElegir: () => { revisarExento(); carga.foco(); },
 });
+busca.iniciar();
 
-// ─────────────────────────────────────────────────────────────
-// NAVEGACIÓN POR TECLADO EN DROPDOWNS
-// ─────────────────────────────────────────────────────────────
-const kbState = {
-  dropId: null,
-  index: -1
-};
-
-function getDropItems(dropId) {
-  return document.querySelectorAll(`#${dropId} .prod-item`);
+// ── Catálogo propio y memoria ──
+function abrirListas() { $('modalListas').classList.add('open'); pintarCat(); pintarMem(); }
+function cerrarListas() { $('modalListas').classList.remove('open'); }
+$('segListas').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  pintarSeg('segListas', b.dataset.v);
+  $('mlCat').style.display = b.dataset.v === 'cat' ? '' : 'none';
+  $('mlMem').style.display = b.dataset.v === 'mem' ? '' : 'none';
+});
+let catEditando = null;
+function pintarCat() {
+  $('catLista').innerHTML = CATALOGO.length ? CATALOGO.map(c => `<div class="pf-lista-it">
+      <div class="t"><b>${esc(c.nombre)}</b><small>${fmt(c.precio)}${AxUnidades.nombre(c.unidad, 1) ? ' · ' + esc(AxUnidades.nombre(c.unidad, 1)) : ''}${c.descripcion ? ' · ' + esc(c.descripcion) : ''}</small></div>
+      <button type="button" class="pf-btn" onclick="editarCat(${c.id})">Editar</button>
+      <button type="button" class="pf-x" onclick="borrarCat(${c.id})" aria-label="Eliminar ${esc(c.nombre)}"><i class="bi bi-trash3"></i></button></div>`).join('')
+    : '<div class="pf-vacio">Todavía no cargaste nada en tu catálogo.</div>';
+}
+function editarCat(id) {
+  const c = CATALOGO.find(x => x.id === id); if (!c) return;
+  catEditando = id; $('catNom').value = c.nombre; $('catPre').value = c.precio; $('catUni').value = AxUnidades.normalizar(c.unidad); $('catBtn').textContent = 'Guardar'; $('catNom').focus();
+}
+async function guardarCat() {
+  const nombre = $('catNom').value.trim(); if (!nombre) return $('catNom').focus();
+  const body = JSON.stringify({ nombre, precio: num($('catPre').value) || 0, unidad: AxUnidades.normalizar($('catUni').value) });
+  const r = await fetch('/presupuestos/api/catalogo' + (catEditando ? '/' + catEditando : ''), { method: catEditando ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, body });
+  if (!r.ok) return axAlert('No se pudo guardar.');
+  const it = await r.json();
+  if (catEditando) CATALOGO = CATALOGO.map(c => c.id === catEditando ? it : c); else CATALOGO.push(it);
+  catEditando = null; $('catNom').value = ''; $('catPre').value = ''; $('catUni').value = ''; $('catBtn').textContent = 'Agregar';
+  pintarCat();
+}
+async function borrarCat(id) {
+  if (!(await axConfirm('¿Eliminar este ítem del catálogo?', { title: 'Eliminar', okText: 'Eliminar', danger: true }))) return;
+  const r = await fetch('/presupuestos/api/catalogo/' + id, { method: 'DELETE' });
+  if (r.ok) { CATALOGO = CATALOGO.filter(c => c.id !== id); pintarCat(); }
+}
+function pintarMem() {
+  const q = AxCarga.norm($('memFiltro').value);
+  const l = MEMORIA.filter(m => m.id && (!q || AxCarga.norm(m.nombre).includes(q))).slice(0, 300);
+  $('memLista').innerHTML = l.length ? l.map(m => `<div class="pf-lista-it">
+      <div class="t"><b>${esc(m.nombre)}</b><small>${m.precio != null ? fmt(m.precio) : 'sin precio'}${AxUnidades.nombre(m.unidad, 1) ? ' · ' + esc(AxUnidades.nombre(m.unidad, 1)) : ''}${m.usos > 1 ? ' · usado ' + m.usos + ' veces' : ''}</small></div>
+      <button type="button" class="pf-x" onclick="borrarMemoria(${m.id}, pintarMem)" aria-label="Quitar ${esc(m.nombre)}"><i class="bi bi-trash3"></i></button></div>`).join('')
+    : '<div class="pf-vacio">No hay ítems guardados' + (q ? ' con eso' : ' todavía') + '.</div>';
+}
+$('memFiltro').addEventListener('input', pintarMem);
+async function borrarMemoria(id, luego) {
+  if (!id) return;
+  const r = await fetch('/presupuestos/api/memoria/' + id, { method: 'DELETE' });
+  if (r.ok) { MEMORIA = MEMORIA.filter(m => m.id !== id); if (luego) luego(); }
 }
 
-function kbHighlight(dropId, index) {
-  const list = getDropItems(dropId);
-  list.forEach((el, i) => el.classList.toggle('kb-focus', i === index));
-  if (list[index]) list[index].scrollIntoView({ block: 'nearest' });
-  kbState.index = index;
-  kbState.dropId = dropId;
-}
-
-function kbSelect(dropId) {
-  const list = getDropItems(dropId);
-  if (kbState.index >= 0 && list[kbState.index]) {
-    list[kbState.index].click();
-    kbState.index = -1;
-  }
-}
-
-function attachKbNav(inputId, dropId) {
-  const input = document.getElementById(inputId);
-  if (!input) return;
-
-  input.addEventListener('keydown', e => {
-    const drop = document.getElementById(dropId);
-    const isOpen = drop?.classList.contains('open');
-    const list = getDropItems(dropId);
-    const count = list.length;
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      if (!isOpen || count === 0) return;
-      const next = kbState.dropId === dropId ? Math.min(kbState.index + 1, count - 1) : 0;
-      kbHighlight(dropId, next);
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      if (!isOpen || count === 0) return;
-      const prev = kbState.dropId === dropId ? Math.max(kbState.index - 1, 0) : 0;
-      kbHighlight(dropId, prev);
-    } else if (e.key === 'Enter') {
-      if (isOpen && kbState.dropId === dropId && kbState.index >= 0) {
-        e.preventDefault();
-        kbSelect(dropId);
-      }
-    } else if (e.key === 'Escape') {
-      drop?.classList.remove('open');
-      kbState.index = -1;
-      input.blur();
-    } else {
-      kbState.index = -1;
-      if (kbState.dropId === dropId) {
-        getDropItems(dropId).forEach(el => el.classList.remove('kb-focus'));
-      }
-    }
-  });
-}
-
-attachKbNav('buscadorSistema', 'dropSistema');
-
-// Enter en input manual también agrega
-document.getElementById('manualNombre')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); agregarManual(); }
+// ── Guardar ──
+$('formPpto').addEventListener('submit', e => {
+  if (!items.length) { e.preventDefault(); axAlert('Agregá al menos un ítem al presupuesto.'); carga.foco(); return; }
+  items.forEach(i => { i.unidad = AxUnidades.normalizar(i.unidad) || null; i.nombre = String(i.nombre || '').trim() || 'Ítem'; });
+  totales();
+  $('hdIvaModo').value = ivaModo;
+  $('hdIvaPct').value = ivaModo === 'sin' ? '' : ivaPct;
+  $('itemsJson').value = JSON.stringify(items.map(i => ({ ...i, pct_iva: ivaModo === 'suma' ? (i.pct_iva ?? ivaPct) : null })));
 });
-document.getElementById('manualPrecio')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); agregarManual(); }
-});
-document.getElementById('manualCantidad')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); agregarManual(); }
-});
-
-// Enter en catálogo nuevo
-document.getElementById('catNuevoNombre')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); document.getElementById('catNuevoPrecio')?.focus(); }
-});
-document.getElementById('catNuevoPrecio')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); guardarNuevoCatalogoItem(); }
-});
-
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    cerrarModalCat();
-    document.getElementById('descPopup')?.classList.remove('open');
-    document.querySelectorAll('.prod-dropdown').forEach(d => d.classList.remove('open'));
-    kbState.index = -1;
-  }
+  if (e.key === 'Escape') { $('popDesc').classList.remove('open'); cerrarListas(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); $('formPpto').requestSubmit(); }
 });
 
-// Init
-renderItems();
-
-<% if (presupuesto && (presupuesto.descuento_pct > 0 || presupuesto.descuento_monto > 0)) { %>
-document.getElementById('descPct').value = '<%= presupuesto.descuento_pct || 0 %>';
-document.getElementById('descMonto').value = '<%= presupuesto.descuento_monto || 0 %>';
+// ── Inicio ──
+<% if (P && (P.descuento_pct > 0 || P.descuento_monto > 0)) { %>
+$('descPct').value = '<%= Number(P.descuento_pct || 0) || '' %>';
+$('descMonto').value = '<%= Number(P.descuento_pct || 0) > 0 ? '' : Number(P.descuento_monto || 0) %>';
 <% } %>
-<% if (presupuesto && presupuesto.ajuste_pct > 0) { %>
-document.getElementById('ajustePct').value = '<%= presupuesto.ajuste_pct || 0 %>';
-<% } %>
-calcularTotales();
-
-renderCatalogo();
-
-// ─────────────────────────────────────────────────────────────
-// Aplicar IVA por defecto a TODOS los ítems existentes
-// ─────────────────────────────────────────────────────────────
-function aplicarIvaATodos(valor) {
-  const pct = (valor === '' || valor === null || valor === undefined) ? null : parseFloat(valor);
-  items.forEach(item => { item.pct_iva = pct; });
-  renderItems();
-}
-
+<% if (P && P.ajuste_pct > 0) { %>$('ajustePct').value = '<%= P.ajuste_pct %>';<% } %>
+pintarSeg('segLista', lista);
+setIva(ivaModo);
+if (ES_NUEVO) $('cliBuscar').focus(); else carga.foco();
 </script>

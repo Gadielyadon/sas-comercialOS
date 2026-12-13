@@ -41,7 +41,8 @@ function requireAdmin(req, res, next) {
 }
 
 /* ── Verifica permisos de sección para empleados ── */
-function requirePermiso(seccion) {
+// Acepta una o varias secciones: alcanza con tener alguna.
+function requirePermiso(...secciones) {
   return (req, res, next) => {
     const user = req.session?.user;
     if (!user) return res.redirect('/login');
@@ -58,9 +59,9 @@ function requirePermiso(seccion) {
     }
 
     // Sin permisos definidos → acceso libre (empleado nuevo)
-    if (permisos.length === 0 || permisos.includes(seccion)) return next();
+    if (permisos.length === 0 || secciones.some(sc => permisos.includes(sc))) return next();
 
-    if (req.originalUrl.startsWith('/api/')) {
+    if (req.originalUrl.startsWith('/api/') || req.originalUrl.includes('/api/') || (req.headers.accept || '').includes('application/json')) {
       return res.status(403).json({ error: 'Acceso denegado' });
     }
     return res.status(403).render('pages/403', {
@@ -107,6 +108,18 @@ function requireAccion(accion) {
 
 /* ── Inyecta user y permisos en todas las vistas ── */
 function injectUser(req, res, next) {
+  // Rol y permisos frescos de la base: si el administrador los cambió, aplican ya.
+  if (req.session?.user?.id) {
+    try {
+      const f = require('../services/auth.service').permisosActuales(req.session.user.id);
+      if (f && f.activo) {
+        const u = req.session.user;
+        const cambio = u.role !== f.role || JSON.stringify(u.permisosArray) !== JSON.stringify(f.permisosArray)
+          || JSON.stringify(u.accionesArray) !== JSON.stringify(f.accionesArray);
+        if (cambio) req.session.user = { ...u, role: f.role, permisos: f.permisos, acciones: f.acciones, permisosArray: f.permisosArray, accionesArray: f.accionesArray };
+      }
+    } catch (_) {}
+  }
   const user = req.session?.user || null;
   res.locals.currentUser = user;
   if (user) {

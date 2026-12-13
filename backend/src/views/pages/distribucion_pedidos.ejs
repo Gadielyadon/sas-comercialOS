@@ -1,0 +1,288 @@
+<%- include('../partials/head', { title }) %>
+<script src="/js/axui.js"></script>
+<style>
+.dp-head { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+.dp-head h1 { font-size:24px; font-weight:900; margin:0; color:var(--text-primary); letter-spacing:-.4px; }
+.dp-head p { margin:2px 0 0; color:var(--text-secondary); font-size:14px; }
+.dp-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.dp-btn { display:inline-flex; align-items:center; gap:7px; height:42px; padding:0 16px; border-radius:11px; border:1px solid var(--border-color); background:var(--bg-card); color:var(--text-primary); font-weight:700; font-size:14px; cursor:pointer; text-decoration:none; font-family:var(--font-body); white-space:nowrap; }
+.dp-btn:hover { border-color:var(--color-primary); color:var(--color-primary); }
+.dp-btn.pri { background:var(--color-primary); border-color:var(--color-primary); color:#fff; }
+.dp-btn.pri:hover { color:#fff; filter:brightness(1.08); }
+.dp-btn.sm { height:34px; padding:0 11px; font-size:13px; border-radius:9px; }
+.dp-btn.ok { background:#059669; border-color:#059669; color:#fff; }
+.dp-btn.bad { color:#dc2626; }
+.dp-kpis { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:12px; }
+.dp-kpi { background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; padding:14px 16px; cursor:pointer; transition:.15s; }
+.dp-kpi:hover { border-color:var(--color-primary); }
+.dp-kpi.on { border-color:var(--color-primary); box-shadow:0 0 0 3px rgba(27,79,216,.12); }
+.dp-kpi .l { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.6px; color:var(--text-secondary); }
+.dp-kpi .v { font-size:26px; font-weight:900; color:var(--text-primary); margin-top:2px; font-variant-numeric:tabular-nums; }
+.dp-kpi .s { font-size:12.5px; color:var(--text-muted); }
+.dp-filtros { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; padding:12px; }
+.dp-filtros input, .dp-filtros select { height:42px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-surface-2, var(--bg-card)); color:var(--text-primary); padding:0 12px; font-size:15px; font-family:var(--font-body); }
+.dp-filtros .q { flex:1; min-width:180px; }
+.dp-chk { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:14px; color:var(--text-secondary); cursor:pointer; user-select:none; }
+.dp-chk input { width:18px; height:18px; }
+.dp-lista { background:var(--bg-card); border:1px solid var(--border-color); border-radius:14px; overflow:hidden; }
+.dp-row { display:grid; grid-template-columns:34px 70px minmax(180px,1.6fr) 110px 90px 120px 120px minmax(150px,auto); gap:10px; align-items:center; padding:12px 14px; border-bottom:1px solid var(--border-color); }
+.dp-row:last-child { border-bottom:0; }
+.dp-row.h { background:var(--table-head-bg, var(--color-primary)); color:var(--table-head-color, #fff); font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.5px; padding:10px 14px; }
+.dp-row:not(.h):hover { background:var(--bg-hover); }
+.dp-cli b { display:block; color:var(--text-primary); font-size:15px; }
+.dp-cli small { color:var(--text-secondary); font-size:12.5px; }
+.dp-num { font-weight:800; color:var(--color-primary); }
+.dp-tot { font-weight:800; font-variant-numeric:tabular-nums; color:var(--text-primary); text-align:right; }
+.dp-bdg { display:inline-flex; align-items:center; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:800; white-space:nowrap; }
+.e-pendiente { background:#fef3c7; color:#b45309; } .e-preparado { background:#dbeafe; color:#1d4ed8; } .e-en_reparto { background:#ede9fe; color:#6d28d9; }
+.e-entregado { background:#d1fae5; color:#047857; } .e-no_entregado { background:#fee2e2; color:#b91c1c; } .e-cancelado { background:#e5e7eb; color:#4b5563; }
+[data-theme="dark"] .e-pendiente { background:rgba(245,158,11,.18); color:#fbbf24; } [data-theme="dark"] .e-preparado { background:rgba(59,130,246,.18); color:#93c5fd; }
+[data-theme="dark"] .e-en_reparto { background:rgba(139,92,246,.2); color:#c4b5fd; } [data-theme="dark"] .e-entregado { background:rgba(16,185,129,.18); color:#6ee7b7; }
+[data-theme="dark"] .e-no_entregado { background:rgba(239,68,68,.18); color:#fca5a5; } [data-theme="dark"] .e-cancelado { background:rgba(148,163,184,.18); color:#cbd5e1; }
+.dp-acts { display:flex; gap:6px; justify-content:flex-end; flex-wrap:wrap; }
+.dp-bulk { position:sticky; bottom:12px; z-index:20; display:none; align-items:center; gap:10px; flex-wrap:wrap; background:#0f1b33; color:#fff; border-radius:14px; padding:10px 14px; box-shadow:0 12px 30px rgba(0,0,0,.3); }
+.dp-bulk.on { display:flex; }
+.dp-bulk .dp-btn { background:rgba(255,255,255,.1); border-color:transparent; color:#fff; }
+.dp-empty { padding:50px 20px; text-align:center; color:var(--text-secondary); }
+.dp-empty i { font-size:40px; display:block; margin-bottom:8px; opacity:.5; }
+.dp-modal-bg { position:fixed; inset:0; background:rgba(8,14,30,.55); z-index:3000; display:none; align-items:flex-end; justify-content:center; }
+.dp-modal-bg.on { display:flex; }
+.dp-modal { background:var(--bg-card); width:100%; max-width:620px; max-height:90vh; border-radius:20px 20px 0 0; display:flex; flex-direction:column; overflow:hidden; }
+.dp-modal-h { display:flex; align-items:center; gap:10px; padding:16px 18px; border-bottom:1px solid var(--border-color); }
+.dp-modal-h h3 { flex:1; margin:0; font-size:19px; font-weight:900; color:var(--text-primary); }
+.dp-modal-b { padding:16px 18px; overflow-y:auto; }
+.dp-modal-f { padding:12px 18px; border-top:1px solid var(--border-color); display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+.dp-it { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--border-color); color:var(--text-primary); }
+.dp-it span:first-child { flex:1; }
+@media (min-width: 700px) { .dp-modal-bg { align-items:center; } .dp-modal { border-radius:20px; } }
+@media (max-width: 1100px) { .dp-kpis { grid-template-columns:repeat(3, minmax(0,1fr)); } }
+@media (max-width: 900px) {
+  .dp-row.h { display:none; }
+  .dp-row { grid-template-columns:28px 1fr auto; grid-template-areas:"chk cli tot" "chk meta meta" "chk acts acts"; gap:6px 10px; padding:14px 12px; }
+  .dp-row > .c-chk { grid-area:chk; align-self:start; padding-top:3px; }
+  .dp-row > .c-num { display:none; }
+  .dp-row > .c-cli { grid-area:cli; min-width:0; }
+  .dp-row > .c-tot { grid-area:tot; align-self:start; }
+  .dp-row > .c-ent, .dp-row > .c-it, .dp-row > .c-est { grid-area:auto; display:none; }
+  .dp-row > .c-meta { grid-area:meta; display:flex !important; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--text-secondary); }
+  .dp-row > .c-acts { grid-area:acts; justify-content:flex-start; }
+  .dp-kpis { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .dp-actions { width:100%; }
+  .dp-actions .dp-btn { flex:1; justify-content:center; }
+  .dp-filtros > * { flex:1 1 140px; }
+}
+.c-meta { display:none !important; }
+</style>
+
+<div class="app-wrapper">
+  <%- include('../partials/sidebar', { active, user }) %>
+  <div class="main-content">
+    <%- include('../partials/header', { module, user }) %>
+    <main class="page-body">
+
+      <div class="dp-head">
+        <div><h1>Pedidos de clientes</h1><p>Pedidos tomados por los vendedores, para preparar y repartir.</p></div>
+        <div class="dp-actions">
+          <a class="dp-btn" id="lnkCarga" href="/distribucion/hoja-carga" target="_blank"><i class="bi bi-box-seam"></i> Hoja de carga</a>
+          <% if (typeof moduloOn === 'function' && moduloOn('hoja_ruta')) { %><a class="dp-btn" id="lnkRuta" href="/movil/ruta"><i class="bi bi-signpost-split"></i> Hoja de ruta</a><% } %>
+          <a class="dp-btn pri" href="/movil/pedido"><i class="bi bi-plus-lg"></i> Nuevo pedido</a>
+        </div>
+      </div>
+
+      <div class="dp-kpis" id="kpis"></div>
+
+      <div class="dp-filtros">
+        <input type="date" id="fFecha" value="<%= hoy %>" title="Fecha de entrega">
+        <label class="dp-chk"><input type="checkbox" id="fAbiertos"> Todos los abiertos</label>
+        <select id="fEstado">
+          <option value="">Todos los estados</option>
+          <option value="pendiente">Pendientes</option><option value="preparado">Preparados</option><option value="en_reparto">En reparto</option>
+          <option value="entregado">Entregados</option><option value="no_entregado">No entregados</option><option value="cancelado">Cancelados</option>
+        </select>
+        <select id="fZona"><option value="">Todas las zonas</option></select>
+        <input class="q" id="fQ" type="search" placeholder="Buscar cliente, dirección o N° de pedido">
+      </div>
+
+      <div class="dp-lista" id="lista"><div class="dp-empty"><i class="bi bi-hourglass-split"></i>Cargando…</div></div>
+
+      <div class="dp-bulk" id="bulk">
+        <b id="bulkN"></b><span style="flex:1"></span>
+        <button class="dp-btn sm" data-bulk="preparado"><i class="bi bi-box2-heart"></i> Preparado</button>
+        <button class="dp-btn sm" data-bulk="en_reparto"><i class="bi bi-truck"></i> En reparto</button>
+        <button class="dp-btn sm" data-bulk="pendiente">Pendiente</button>
+        <button class="dp-btn sm" data-bulk="cancelado" style="color:#fca5a5">Cancelar</button>
+      </div>
+
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<div class="dp-modal-bg" id="modal"><div class="dp-modal">
+  <div class="dp-modal-h"><h3 id="mTit">Pedido</h3><button class="dp-btn sm" id="mX"><i class="bi bi-x-lg"></i></button></div>
+  <div class="dp-modal-b" id="mBody"></div>
+  <div class="dp-modal-f" id="mFoot"></div>
+</div></div>
+
+<%- include('../partials/scripts') %>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmt = n => '$' + Number(n || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const EST = { pendiente: 'Pendiente', preparado: 'Preparado', en_reparto: 'En reparto', entregado: 'Entregado', no_entregado: 'No entregado', cancelado: 'Cancelado' };
+  const ES_ADMIN = <%- JSON.stringify(String((user && user.role) || '').toLowerCase() === 'admin') %>;
+  const sel = new Set();
+  let datos = [];
+
+  async function api(url, opts = {}) {
+    const o = { method: opts.method || 'GET', headers: { Accept: 'application/json' } };
+    if (opts.body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opts.body); }
+    const r = await fetch(url, o);
+    let d = null; try { d = await r.json(); } catch (_) {}
+    if (!r.ok) throw new Error((d && d.error) || 'Error ' + r.status);
+    return d;
+  }
+  const toast = (m, t) => (window.showToast ? showToast(m, t === 'err' ? 'error' : t) : alert(m));
+
+  function filtros() {
+    const p = new URLSearchParams();
+    if ($('fAbiertos').checked) p.set('estado', $('fEstado').value || 'abiertos');
+    else { if ($('fFecha').value) p.set('fecha', $('fFecha').value); if ($('fEstado').value) p.set('estado', $('fEstado').value); }
+    if ($('fZona').value) p.set('zona', $('fZona').value);
+    if ($('fQ').value.trim()) p.set('q', $('fQ').value.trim());
+    return p.toString();
+  }
+
+  async function cargar() {
+    const f = $('fFecha').value;
+    $('lnkCarga').href = '/distribucion/hoja-carga?fecha=' + f + ($('fZona').value ? '&zona=' + encodeURIComponent($('fZona').value) : '');
+    if ($('lnkRuta')) $('lnkRuta').href = '/movil/ruta?fecha=' + f;
+    $('fFecha').disabled = $('fAbiertos').checked;
+    try {
+      const [lista, res] = await Promise.all([api('/distribucion/api/pedidos?' + filtros()), api('/distribucion/api/resumen?fecha=' + f)]);
+      datos = lista; sel.clear();
+      pintarKpis(res); pintar();
+    } catch (e) { $('lista').innerHTML = `<div class="dp-empty"><i class="bi bi-exclamation-circle"></i>${esc(e.message)}</div>`; }
+  }
+
+  function pintarKpis(r) {
+    const n = e => (r.porEstado[e] || { n: 0, total: 0 });
+    const k = [['pendiente', 'Pendientes'], ['preparado', 'Preparados'], ['en_reparto', 'En reparto'], ['entregado', 'Entregados']];
+    $('kpis').innerHTML = k.map(([e, l]) => `<div class="dp-kpi ${$('fEstado').value === e && !$('fAbiertos').checked ? 'on' : ''}" data-e="${e}"><div class="l">${l}</div><div class="v">${n(e).n}</div><div class="s">${fmt(n(e).total)}</div></div>`).join('')
+      + `<div class="dp-kpi ${$('fAbiertos').checked ? 'on' : ''}" data-e="abiertos" style="${r.atrasados ? 'border-color:#fca5a5' : ''}"><div class="l">${r.atrasados ? 'Atrasados' : 'Abiertos'}</div><div class="v" style="${r.atrasados ? 'color:#dc2626' : ''}">${r.atrasados || r.abiertos}</div><div class="s">${r.atrasados ? 'de días anteriores' : 'en total'}</div></div>`;
+  }
+  $('kpis').addEventListener('click', e => {
+    const k = e.target.closest('[data-e]'); if (!k) return;
+    if (k.dataset.e === 'abiertos') { $('fAbiertos').checked = !$('fAbiertos').checked; $('fEstado').value = ''; }
+    else { $('fAbiertos').checked = false; $('fEstado').value = $('fEstado').value === k.dataset.e ? '' : k.dataset.e; }
+    cargar();
+  });
+
+  function acciones(p) {
+    const a = [];
+    a.push(`<button class="dp-btn sm" data-a="ver" title="Ver detalle"><i class="bi bi-eye"></i></button>`);
+    if (['pendiente', 'preparado', 'no_entregado'].includes(p.estado)) a.push(`<a class="dp-btn sm" href="/movil/pedido?editar=${p.id}" title="Editar"><i class="bi bi-pencil"></i></a>`);
+    if (p.estado === 'pendiente') a.push(`<button class="dp-btn sm" data-a="preparado"><i class="bi bi-box2-heart"></i> Preparado</button>`);
+    if (!['entregado', 'cancelado'].includes(p.estado)) a.push(`<a class="dp-btn sm ok" href="/movil/vender?pedido=${p.id}" title="Entregar y cobrar"><i class="bi bi-cash-coin"></i> Cobrar</a>`);
+    if (p.estado === 'entregado' && p.sale_id) a.push(`<span class="dp-bdg e-entregado">Venta #${p.sale_id}</span>`);
+    a.push(`<a class="dp-btn sm" href="/distribucion/pedidos/${p.id}/imprimir" target="_blank" title="Imprimir"><i class="bi bi-printer"></i></a>`);
+    return a.join('');
+  }
+
+  function pintar() {
+    // Zonas disponibles
+    const zs = [...new Set(datos.map(p => p.zona).filter(Boolean))].sort();
+    const zSel = $('fZona').value;
+    const zonasConocidas = new Set([...$('fZona').options].map(o => o.value));
+    zs.forEach(z => { if (!zonasConocidas.has(z)) { const o = document.createElement('option'); o.value = z; o.textContent = z; $('fZona').appendChild(o); } });
+    $('fZona').value = zSel;
+
+    if (!datos.length) {
+      $('lista').innerHTML = `<div class="dp-empty"><i class="bi bi-inbox"></i>No hay pedidos con estos filtros.<br><br><a class="dp-btn pri" href="/movil/pedido"><i class="bi bi-plus-lg"></i> Tomar un pedido</a></div>`;
+      pintarBulk(); return;
+    }
+    $('lista').innerHTML = `<div class="dp-row h"><span><input type="checkbox" id="chkAll"></span><span>N°</span><span>Cliente</span><span>Entrega</span><span>Productos</span><span style="text-align:right">Total</span><span>Estado</span><span></span></div>`
+      + datos.map(p => `<div class="dp-row" data-id="${p.id}">
+        <span class="c-chk"><input type="checkbox" data-chk ${sel.has(p.id) ? 'checked' : ''}></span>
+        <span class="c-num dp-num">#${p.id}</span>
+        <span class="c-cli dp-cli"><b>${esc(p.cliente_nombre)}</b><small>${esc([p.direccion, p.zona ? 'Zona ' + p.zona : ''].filter(Boolean).join(' · ') || '—')}${p.vendedor ? ' · ' + esc(p.vendedor) : ''}</small></span>
+        <span class="c-ent">${esc(p.fecha_entrega || '')}</span>
+        <span class="c-it">${p.n_items} · ${String(+p.n_unidades).replace('.', ',')} u.</span>
+        <span class="c-tot dp-tot">${fmt(p.total)}</span>
+        <span class="c-est"><span class="dp-bdg e-${p.estado}">${EST[p.estado] || p.estado}</span></span>
+        <span class="c-meta"><b style="color:var(--color-primary)">#${p.id}</b><span class="dp-bdg e-${p.estado}">${EST[p.estado] || p.estado}</span>${esc(p.fecha_entrega || '')} · ${p.n_items} prod.</span>
+        <span class="c-acts dp-acts">${acciones(p)}</span>
+      </div>`).join('');
+    const all = $('chkAll');
+    if (all) all.onchange = () => { datos.forEach(p => all.checked ? sel.add(p.id) : sel.delete(p.id)); pintar(); };
+    pintarBulk();
+  }
+
+  function pintarBulk() {
+    $('bulk').classList.toggle('on', sel.size > 0);
+    $('bulkN').textContent = sel.size + ' seleccionado' + (sel.size === 1 ? '' : 's');
+  }
+
+  $('lista').addEventListener('change', e => {
+    if (!e.target.matches('[data-chk]')) return;
+    const id = Number(e.target.closest('.dp-row').dataset.id);
+    e.target.checked ? sel.add(id) : sel.delete(id); pintarBulk();
+  });
+  $('lista').addEventListener('click', async e => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const id = Number(b.closest('.dp-row').dataset.id);
+    if (b.dataset.a === 'ver') return ver(id);
+    try { await api(`/distribucion/api/pedidos/${id}/estado`, { method: 'POST', body: { estado: b.dataset.a } }); toast('Pedido #' + id + ' actualizado', 'success'); cargar(); }
+    catch (er) { toast(er.message, 'err'); }
+  });
+  $('bulk').addEventListener('click', async e => {
+    const b = e.target.closest('[data-bulk]'); if (!b || !sel.size) return;
+    let motivo = null;
+    if (b.dataset.bulk === 'cancelado') { motivo = prompt('Motivo de la cancelación (opcional):', ''); if (motivo === null) return; }
+    try {
+      const r = await api('/distribucion/api/pedidos/estado-masivo', { method: 'POST', body: { ids: [...sel], estado: b.dataset.bulk, motivo } });
+      toast(`${r.ok.length} pedidos actualizados${r.fallas.length ? ` · ${r.fallas.length} no se pudieron (ya entregados)` : ''}`, r.fallas.length ? 'warn' : 'success');
+      cargar();
+    } catch (er) { toast(er.message, 'err'); }
+  });
+
+  async function ver(id) {
+    $('mTit').textContent = 'Pedido #' + id; $('mBody').innerHTML = 'Cargando…'; $('mFoot').innerHTML = '';
+    $('modal').classList.add('on');
+    try {
+      const p = await api('/distribucion/api/pedidos/' + id);
+      const c = p.cliente || {};
+      $('mBody').innerHTML = `
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><span class="dp-bdg e-${p.estado}">${EST[p.estado]}</span><span class="dp-bdg e-preparado">Entrega ${esc(p.fecha_entrega || '')}</span>${p.vendedor ? `<span class="dp-bdg e-en_reparto">${esc(p.vendedor)}</span>` : ''}<span class="dp-bdg e-cancelado">Lista ${esc(p.lista_precio || 'minorista')}</span></div>
+        <div style="font-size:17px;font-weight:800;color:var(--text-primary)">${esc(p.cliente_nombre)}</div>
+        <div style="color:var(--text-secondary);font-size:14px">${esc([c.direccion, c.localidad, c.telefono].filter(Boolean).join(' · '))}${Number(c.saldo) > 0 ? ` · <b style="color:#dc2626">Debe ${fmt(c.saldo)}</b>` : ''}</div>
+        ${p.observaciones ? `<div style="margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg-hover);color:var(--text-primary)"><i class="bi bi-chat-left-text"></i> ${esc(p.observaciones)}</div>` : ''}
+        ${p.motivo ? `<div style="margin-top:10px;color:#dc2626;font-weight:700">Motivo: ${esc(p.motivo)}</div>` : ''}
+        <div style="margin-top:12px">${p.items.map(i => `<div class="dp-it"><span>${esc(i.nombre)}<br><small style="color:var(--text-secondary)">${String(+i.cantidad).replace('.', ',')} × ${fmt(i.precio)}</small></span><b>${fmt(i.subtotal)}</b></div>`).join('')}</div>
+        <div class="dp-it" style="border:0;font-size:19px"><span><b>Total</b></span><b>${fmt(p.total)}</b></div>
+        <div style="color:var(--text-muted);font-size:12.5px">Creado ${esc(p.created_at)}${p.entregado_at ? ' · Entregado ' + esc(p.entregado_at) : ''}</div>`;
+      const abierto = !['entregado', 'cancelado'].includes(p.estado);
+      $('mFoot').innerHTML = (abierto ? `<button class="dp-btn bad" data-m="cancelado"><i class="bi bi-x-circle"></i> Cancelar pedido</button>` : '')
+        + (ES_ADMIN && !p.sale_id ? `<button class="dp-btn bad" data-m="borrar"><i class="bi bi-trash3"></i> Borrar</button>` : '')
+        + `<a class="dp-btn" href="/distribucion/pedidos/${p.id}/imprimir" target="_blank"><i class="bi bi-printer"></i> Imprimir</a>`
+        + (['pendiente', 'preparado', 'no_entregado'].includes(p.estado) ? `<a class="dp-btn" href="/movil/pedido?editar=${p.id}"><i class="bi bi-pencil"></i> Editar</a>` : '')
+        + (abierto ? `<a class="dp-btn ok" href="/movil/vender?pedido=${p.id}"><i class="bi bi-cash-coin"></i> Entregar y cobrar</a>` : '');
+      $('mFoot').onclick = async ev => {
+        const b = ev.target.closest('[data-m]'); if (!b) return;
+        try {
+          if (b.dataset.m === 'borrar') { if (!confirm('¿Borrar el pedido #' + p.id + '? No se puede deshacer.')) return; await api('/distribucion/api/pedidos/' + p.id, { method: 'DELETE' }); }
+          else { const m = prompt('Motivo de la cancelación (opcional):', ''); if (m === null) return; await api(`/distribucion/api/pedidos/${p.id}/estado`, { method: 'POST', body: { estado: 'cancelado', motivo: m } }); }
+          $('modal').classList.remove('on'); cargar();
+        } catch (er) { toast(er.message, 'err'); }
+      };
+    } catch (e) { $('mBody').textContent = e.message; }
+  }
+  $('mX').onclick = () => $('modal').classList.remove('on');
+  $('modal').addEventListener('click', e => { if (e.target === $('modal')) $('modal').classList.remove('on'); });
+
+  ['fFecha', 'fAbiertos', 'fEstado', 'fZona'].forEach(id => $(id).addEventListener('change', cargar));
+  let t; $('fQ').addEventListener('input', () => { clearTimeout(t); t = setTimeout(cargar, 250); });
+  cargar();
+})();
+</script>

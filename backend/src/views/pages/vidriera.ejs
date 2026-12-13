@@ -207,7 +207,7 @@
           <span class="badge-oferta">OFERTA</span>
           <% if (p.agotado) { %><span class="badge-agotado">AGOTADO</span><% } %>
           <div class="prod-img" style="<%= p.agotado ? 'opacity:.45;' : '' %>">
-            <% if (p.imagen) { %><img src="<%= p.imagen %>" alt=""><% } else { %><i class="bi bi-box"></i><% } %>
+            <% if (p.imagen) { %><img src="<%= p.imagen %>" alt="" loading="lazy" decoding="async"><% } else { %><i class="bi bi-box"></i><% } %>
           </div>
           <div class="prod-body">
             <div class="prod-nombre"><%= p.nombre %></div>
@@ -242,7 +242,7 @@
             <% if (p.en_promo && p.precio_promo) { %><span class="badge-oferta">OFERTA</span><% } %>
             <% if (p.agotado) { %><span class="badge-agotado">AGOTADO</span><% } %>
             <div class="prod-img" style="<%= p.agotado ? 'opacity:.45;' : '' %>">
-              <% if (p.imagen) { %><img src="<%= p.imagen %>" alt=""><% } else { %><i class="bi bi-box"></i><% } %>
+              <% if (p.imagen) { %><img src="<%= p.imagen %>" alt="" loading="lazy" decoding="async"><% } else { %><i class="bi bi-box"></i><% } %>
             </div>
             <div class="prod-body">
               <div class="prod-nombre"><%= p.nombre %></div>

@@ -49,10 +49,27 @@
   .empty-state i { font-size: 48px; display: block; margin-bottom: 12px; opacity: .3; }
 
   @media (max-width: 700px) {
-    #tablaRemitos thead th:nth-child(3), #tablaRemitos thead th:nth-child(5),
-    #tablaRemitos tbody td:nth-child(3), #tablaRemitos tbody td:nth-child(5) { display: none; }
-    .acciones-cell { gap: 3px; }
-    .btn-accion { padding: 5px 8px; font-size: 15px; }
+    .search-wrap, .search-wrap input { width: 100%; }
+    .toolbar-left { width: 100%; flex-wrap: wrap; }
+    .toolbar-left .filter-select { flex: 1; }
+    .btn-nuevo { width: 100%; justify-content: center; min-height: 48px; }
+    /* Celular: cada remito es una tarjeta */
+    .card-table { overflow-x: visible; }
+    #tablaRemitos { min-width: 0 !important; }
+    #tablaRemitos thead { display: none; }
+    #tablaRemitos, #tablaRemitos tbody { display: block; width: 100%; }
+    #tablaRemitos tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 12px; border-bottom: 1px solid var(--border-color); }
+    #tablaRemitos tbody td { padding: 0 !important; border: none !important; font-size: 14.5px; min-width: 0; }
+    #tablaRemitos td.c-num { grid-column: 1; }
+    #tablaRemitos td.c-est { grid-column: 2; grid-row: 1; text-align: right; }
+    #tablaRemitos td.c-cli { grid-column: 1 / -1; word-break: break-word; }
+    #tablaRemitos td.c-fecha { grid-column: 1; font-size: 13px !important; }
+    #tablaRemitos td.c-items { grid-column: 2; text-align: right; font-size: 13px !important; }
+    #tablaRemitos td.c-pres { display: none; }
+    #tablaRemitos td.c-acc { grid-column: 1 / -1; margin-top: 8px; }
+    .acciones-cell { gap: 6px; }
+    .acciones-cell .btn-accion, .acciones-cell form { flex: 1; }
+    .acciones-cell .btn-accion { justify-content: center; padding: 10px 6px; font-size: 16px; min-height: 44px; width: 100%; }
   }
 </style>
 
@@ -114,7 +131,7 @@
           </a>
         </div>
         <% } else { %>
-        <table class="data-table" id="tablaRemitos">
+        <table class="data-table" id="tablaRemitos" data-sin-scroll>
           <thead>
             <tr>
               <th>N°</th>
@@ -129,21 +146,21 @@
           <tbody>
             <% lista.forEach(r => { %>
             <tr data-cliente="<%= (r.cliente_nombre||'').toLowerCase() %>" data-numero="<%= r.numero.toLowerCase() %>" data-estado="<%= r.estado %>">
-              <td style="font-family:var(--font-mono);font-weight:700;color:var(--color-primary)"><%= r.numero %></td>
-              <td>
+              <td class="c-num" style="font-family:var(--font-mono);font-weight:700;color:var(--color-primary);white-space:nowrap"><%= r.numero %></td>
+              <td class="c-cli">
                 <strong><%= r.cliente_nombre || 'Sin nombre' %></strong>
                 <% if (r.cliente_cuit) { %><div style="font-size: 13px;color:var(--text-muted)">CUIT: <%= r.cliente_cuit %></div><% } %>
               </td>
-              <td style="color:var(--text-secondary);font-size: 15px">
+              <td class="c-fecha" style="color:var(--text-secondary);font-size: 15px">
                 <%= new Date(r.created_at).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'2-digit'}) %>
               </td>
-              <td style="color:var(--text-muted);font-size: 15px"><%= r.cant_items %> ítem<%= r.cant_items !== 1 ? 's' : '' %></td>
-              <td style="font-size: 14px;color:var(--text-secondary)">
+              <td class="c-items" style="color:var(--text-muted);font-size: 15px"><%= r.cant_items %> ítem<%= r.cant_items !== 1 ? 's' : '' %></td>
+              <td class="c-pres" style="font-size: 14px;color:var(--text-secondary)">
                 <% if (r.presupuesto_numero) { %>
                   <a href="/presupuestos/ver/<%= r.presupuesto_id %>" style="color:var(--color-primary);text-decoration:none;font-weight:600;"><%= r.presupuesto_numero %></a>
                 <% } else { %>—<% } %>
               </td>
-              <td>
+              <td class="c-est">
                 <span class="badge-estado badge-<%= r.estado %>">
                   <% if(r.estado==='Entregado'){%><i class="bi bi-check-circle-fill"></i><%}%>
                   <% if(r.estado==='Emitido'){%><i class="bi bi-send-fill"></i><%}%>
@@ -151,9 +168,10 @@
                   <%= r.estado %>
                 </span>
               </td>
-              <td>
+              <td class="c-acc">
                 <div class="acciones-cell">
                   <a href="/remitos/ver/<%= r.id %>" class="btn-accion ver" title="Ver / Imprimir"><i class="bi bi-printer"></i></a>
+                  <a href="/remitos/pdf/<%= r.id %>" class="btn-accion" title="Descargar PDF"><i class="bi bi-file-earmark-pdf"></i></a>
                   <button class="btn-accion" onclick="abrirEstado(<%= r.id %>, '<%= r.estado %>')" title="Cambiar estado"><i class="bi bi-arrow-repeat"></i></button>
                   <form method="POST" action="/remitos/eliminar/<%= r.id %>" style="margin:0" onsubmit="return axConfirmForm(event,'¿Eliminar este remito?',{title:'Eliminar',okText:'Eliminar',danger:true})">
                     <button type="submit" class="btn-accion danger" title="Eliminar"><i class="bi bi-trash"></i></button>

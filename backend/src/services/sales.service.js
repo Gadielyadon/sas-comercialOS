@@ -117,7 +117,9 @@ function toBoolInt(value, fallback = 0) {
 
 function isManualDeptoItem(item) {
   const sku = String(item?.sku || '');
-  return sku.startsWith('DEPTO-') || sku.startsWith('BAL-') || item?.isDepto === true;
+  // PPTO-: ítem de un presupuesto que no está en Inventario (servicio, mano de obra…):
+  // se vende igual, sin tocar stock.
+  return sku.startsWith('DEPTO-') || sku.startsWith('BAL-') || sku.startsWith('PPTO-') || item?.isDepto === true;
 }
 
 const HAS_PRODUCTS_SUCURSAL = columnExists('products', 'sucursal_id');
@@ -621,7 +623,7 @@ function anularVenta({ sale_id, motivo, usuario }) {
     // Devolver stock — a existencias (fuente de verdad por sucursal), que además
     // espeja products.stock. Simétrico con cómo la venta descuenta el stock.
     for (const item of items) {
-      if (!item.sku) continue;
+      if (!item.sku || isManualDeptoItem(item)) continue;   // ítems sin stock (departamento, balanza, presupuesto)
       try {
         const suc = Number(sale.sucursal_id || 1);
         existencias.adjustStock(item.sku, suc, Number(item.qty), {

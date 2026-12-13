@@ -1,0 +1,284 @@
+<%- include('../partials/movil_head', { title, conMapa: true }) %>
+<style>
+  .dm-layout { display: flex; flex-direction: column; }
+  .dm-map { height: 48vh; min-height: 280px; border-bottom: 1px solid var(--mv-line); z-index: 1; }
+  .dm-panel { padding: 12px; }
+  .dm-dias { display: flex; gap: 6px; flex-wrap: wrap; }
+  .dm-dias button { width: 46px; height: 42px; border-radius: 11px; border: 1.5px solid var(--mv-line); background: var(--mv-card2); font-weight: 800; color: var(--mv-sub); cursor: pointer; }
+  .dm-dias button.on { background: var(--mv-blue); border-color: var(--mv-blue); color: #fff; }
+  .dm-pick { position: absolute; z-index: 500; left: 50%; top: 12px; transform: translateX(-50%); background: #0f1b33; color: #fff; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 14px; display: none; box-shadow: 0 8px 20px rgba(0,0,0,.3); white-space: nowrap; }
+  .dm-pick.on { display: block; }
+  .dm-zdot { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dm-li-ub { font-size: 18px; flex-shrink: 0; }
+  @media (min-width: 1000px) {
+    .dm-layout { flex-direction: row-reverse; height: calc(100vh - var(--mv-top)); }
+    .dm-map { flex: 1; height: auto; border-bottom: 0; border-left: 1px solid var(--mv-line); }
+    .dm-panel { width: 400px; overflow-y: auto; flex-shrink: 0; }
+  }
+</style>
+<header class="mv-top">
+  <a class="mv-ib" href="javascript:history.length>1?history.back():location.href='/movil'" aria-label="Volver"><i class="bi bi-arrow-left"></i></a>
+  <h1>Mapa de clientes<small id="subT">Zonas, ubicación y días de visita</small></h1>
+  <button class="mv-ib" id="btnAuto" title="Ubicar por dirección a los que no tienen ubicación"><i class="bi bi-magic"></i></button>
+</header>
+
+<div class="dm-layout">
+  <div style="position:relative" class="dm-map" id="mapWrap">
+    <div id="mapa" style="position:absolute;inset:0"></div>
+    <div class="dm-pick" id="pickMsg"><i class="bi bi-hand-index"></i> Tocá el mapa donde está el cliente</div>
+  </div>
+  <div class="dm-panel">
+    <div class="mv-search-box"><i class="bi bi-search"></i><input id="q" type="search" placeholder="Buscar cliente o dirección" autocomplete="off"></div>
+    <div class="mv-chips" id="fZonas"></div>
+    <div class="mv-chips" id="fOtros">
+      <button class="mv-chip" data-f="sinub"><i class="bi bi-geo"></i> Sin ubicación</button>
+      <button class="mv-chip" data-f="deuda"><i class="bi bi-exclamation-circle"></i> Con deuda</button>
+      <button class="mv-chip" data-f="sindia">Sin día de visita</button>
+    </div>
+    <div class="mv-chips" id="fDias"></div>
+    <div class="mv-muted" id="cuenta" style="font-size:13px;margin:8px 4px"></div>
+    <div id="lista"></div>
+  </div>
+</div>
+
+<!-- Ficha de reparto -->
+<div class="mv-sheet full" id="shCli">
+  <div class="mv-sheet-h"><h3 id="fcNom">Cliente</h3><button class="mv-x" data-cerrar><i class="bi bi-x-lg"></i></button></div>
+  <div class="mv-sheet-b" id="fcBody"></div>
+  <div class="mv-sheet-f"><button class="mv-btn pri block" id="fcGuardar"><i class="bi bi-check2-circle"></i> Guardar</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/js/movil/core.js?v=<%= assetVersion %>"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), esc = AX.esc, fmt = AX.fmt;
+  const DIAS = [['lun', 'Lu'], ['mar', 'Ma'], ['mie', 'Mi'], ['jue', 'Ju'], ['vie', 'Vi'], ['sab', 'Sá'], ['dom', 'Do']];
+  const PALETA = ['#1B4FD8', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#4d7c0f', '#c2410c', '#0f766e', '#9333ea', '#be123c'];
+  const DIR_EMPRESA = <%- JSON.stringify(empresaDireccion || '') %>;
+  const S = { clientes: [], zona: null, dia: null, f: new Set(), q: '', sel: null, pick: false, nuevaUb: null };
+  const colorZona = z => { if (!z) return '#64748b'; let h = 0; for (const c of z) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; };
+
+  // ── Mapa ──────────────────────────────────────────────────────
+  let map = null, capa = null, selMarker = null;
+  if (window.L) {
+    map = L.map('mapa').setView([-34.6, -58.4], 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+    capa = L.layerGroup().addTo(map);
+    map.on('click', e => { if (S.pick) fijarUbicacion(e.latlng.lat, e.latlng.lng, true); });
+  } else {
+    $('mapa').innerHTML = '<div class="mv-empty"><i class="bi bi-wifi-off"></i>No se pudo cargar el mapa (sin internet)</div>';
+  }
+  function icono(c) {
+    const deuda = Number(c.saldo || 0) > 0.009;
+    return L.divIcon({ className: '', iconSize: [28, 28], iconAnchor: [14, 28], popupAnchor: [0, -26],
+      html: `<div class="mv-pin" style="width:28px;height:28px;background:${colorZona(c.zona)};${deuda ? 'outline:3px solid #ef4444;outline-offset:1px;' : ''}"><span>${esc((c.nombre || '?')[0].toUpperCase())}</span></div>` });
+  }
+
+  // ── Datos ─────────────────────────────────────────────────────
+  async function cargar() {
+    try {
+      S.clientes = await AX.api('/distribucion/api/clientes');
+      S.clientes.forEach(c => c._n = AX.norm([c.nombre, c.direccion, c.localidad, c.zona, c.documento, c.telefono].join(' ')));
+      pintarFiltros(); pintar(true);
+      const pre = Number(new URLSearchParams(location.search).get('cliente'));
+      if (pre) { const c = S.clientes.find(x => x.id === pre); if (c) abrir(c); }
+    } catch (e) { $('lista').innerHTML = `<div class="mv-empty"><i class="bi bi-wifi-off"></i>${esc(e.message)}</div>`; }
+  }
+
+  function filtrados() {
+    const t = AX.norm(S.q).split(/\s+/).filter(Boolean);
+    return S.clientes.filter(c =>
+      (S.zona === null || (S.zona === '' ? !c.zona : c.zona === S.zona)) &&
+      (!S.dia || String(c.dias_visita || '').split(',').includes(S.dia)) &&
+      (!S.f.has('sinub') || c.lat == null) &&
+      (!S.f.has('deuda') || Number(c.saldo || 0) > 0.009) &&
+      (!S.f.has('sindia') || !c.dias_visita) &&
+      (!t.length || t.every(w => c._n.includes(w))));
+  }
+
+  function pintarFiltros() {
+    const zonas = {}; let sinZona = 0;
+    S.clientes.forEach(c => { if (c.zona) zonas[c.zona] = (zonas[c.zona] || 0) + 1; else sinZona++; });
+    $('fZonas').innerHTML = `<button class="mv-chip ${S.zona === null ? 'on' : ''}" data-z="*">Todas las zonas</button>`
+      + Object.keys(zonas).sort().map(z => `<button class="mv-chip ${S.zona === z ? 'on' : ''}" data-z="${esc(z)}"><span class="dm-zdot" style="background:${colorZona(z)}"></span> ${esc(z)} (${zonas[z]})</button>`).join('')
+      + (sinZona ? `<button class="mv-chip ${S.zona === '' ? 'on' : ''}" data-z="">Sin zona (${sinZona})</button>` : '');
+    $('fDias').innerHTML = `<button class="mv-chip ${!S.dia ? 'on' : ''}" data-d="">Todos los días</button>` + DIAS.map(([k, l]) => `<button class="mv-chip ${S.dia === k ? 'on' : ''}" data-d="${k}">${l}</button>`).join('');
+  }
+
+  function pintar(ajustar) {
+    const ls = filtrados();
+    const sinUb = ls.filter(c => c.lat == null).length;
+    $('cuenta').textContent = `${ls.length} cliente${ls.length === 1 ? '' : 's'}${sinUb ? ` · ${sinUb} sin ubicación` : ''}`;
+    $('lista').innerHTML = ls.slice(0, 300).map(c => {
+      const saldo = Number(c.saldo || 0);
+      const dias = String(c.dias_visita || '').split(',').filter(Boolean).map(d => (DIAS.find(x => x[0] === d) || [d, d])[1]).join(' ');
+      return `<div class="mv-li ${S.sel && S.sel.id === c.id ? 'on' : ''}" data-id="${c.id}">
+        <div class="av" style="background:${colorZona(c.zona)}22;color:${colorZona(c.zona)}">${esc((c.nombre || '?')[0].toUpperCase())}</div>
+        <div class="info"><div class="t">${esc(c.nombre)}</div><div class="d">${esc([c.zona ? 'Zona ' + c.zona : 'Sin zona', dias, c.direccion].filter(Boolean).join(' · '))}</div></div>
+        ${saldo > 0.009 ? `<span class="mv-badge bad">${AX.fmt0(saldo)}</span>` : ''}
+        <i class="bi ${c.lat != null ? 'bi-geo-alt-fill' : 'bi-geo'} dm-li-ub" style="color:${c.lat != null ? 'var(--mv-ok)' : 'var(--mv-mut)'}"></i></div>`;
+    }).join('') || '<div class="mv-empty"><i class="bi bi-people"></i>No hay clientes con ese filtro</div>';
+    if (!map) return;
+    capa.clearLayers();
+    const pts = [];
+    ls.forEach(c => {
+      if (c.lat == null || c.lng == null) return;
+      pts.push([c.lat, c.lng]);
+      L.marker([c.lat, c.lng], { icon: icono(c) }).addTo(capa)
+        .bindTooltip(esc(c.nombre), { direction: 'top', offset: [0, -24] })
+        .on('click', () => abrir(c));
+    });
+    if (ajustar && pts.length) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 });
+    else if (ajustar && !pts.length && DIR_EMPRESA) geocodificar(DIR_EMPRESA).then(r => r && map.setView([r.lat, r.lng], 13)).catch(() => {});
+  }
+
+  // ── Filtros ───────────────────────────────────────────────────
+  let _qT; $('q').addEventListener('input', () => { clearTimeout(_qT); _qT = setTimeout(() => { S.q = $('q').value; pintar(false); }, 150); });
+  $('fZonas').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; S.zona = b.dataset.z === '*' ? null : b.dataset.z; pintarFiltros(); pintar(true); });
+  $('fDias').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return; S.dia = b.dataset.d || null; pintarFiltros(); pintar(true); });
+  $('fOtros').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; const k = b.dataset.f; S.f.has(k) ? S.f.delete(k) : S.f.add(k); b.classList.toggle('on', S.f.has(k)); pintar(true); });
+  $('lista').addEventListener('click', e => { const li = e.target.closest('[data-id]'); if (!li) return; const c = S.clientes.find(x => x.id === Number(li.dataset.id)); if (c) abrir(c); });
+
+  // ── Geocodificación (OpenStreetMap Nominatim, gratis, 1 por segundo) ──
+  async function geocodificar(dir) {
+    const url = 'https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ar&accept-language=es&q=' + encodeURIComponent(dir);
+    const r = await fetch(url, { headers: { Accept: 'application/json' } });
+    if (!r.ok) throw new Error('El buscador de direcciones no respondió');
+    const d = await r.json();
+    return d && d[0] ? { lat: Number(d[0].lat), lng: Number(d[0].lon), nombre: d[0].display_name } : null;
+  }
+
+  // ── Ficha de reparto ──────────────────────────────────────────
+  function abrir(c) {
+    S.sel = c; S.nuevaUb = null; S.pick = false; $('pickMsg').classList.remove('on');
+    $('fcNom').textContent = c.nombre;
+    const zonas = [...new Set(S.clientes.map(x => x.zona).filter(Boolean))].sort();
+    const dias = String(c.dias_visita || '').split(',');
+    const saldo = Number(c.saldo || 0);
+    $('fcBody').innerHTML = `
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${saldo > 0.009 ? `<span class="mv-badge bad">Debe ${fmt(saldo)}</span>` : saldo < -0.009 ? `<span class="mv-badge ok">A favor ${fmt(-saldo)}</span>` : '<span class="mv-badge ok">Sin deuda</span>'}
+        ${c.pedidos_abiertos ? `<span class="mv-badge blue">${c.pedidos_abiertos} pedido(s) abiertos</span>` : ''}
+        ${c.ultima_compra ? `<span class="mv-badge violet">Última compra ${esc(String(c.ultima_compra).slice(0, 10))}</span>` : ''}
+      </div>
+      <div class="mv-btns" style="margin-top:12px;grid-template-columns:repeat(3,1fr)">
+        <a class="mv-btn sm pri" href="/movil/pedido?cliente=${c.id}"><i class="bi bi-clipboard-plus"></i> Pedido</a>
+        ${c.telefono ? `<a class="mv-btn sm" href="${esc(AX.wa(c.telefono))}" target="_blank"><i class="bi bi-whatsapp"></i> WhatsApp</a>` : '<span></span>'}
+        <a class="mv-btn sm" target="_blank" id="fcIr" href="#"><i class="bi bi-sign-turn-right"></i> Ir</a>
+      </div>
+      <div class="mv-field"><label>Dirección</label><input class="mv-input" id="fcDir" value="${esc(c.direccion || '')}" placeholder="Calle y número"></div>
+      <div class="mv-field"><label>Localidad</label><input class="mv-input" id="fcLoc" value="${esc(c.localidad || '')}" placeholder="Ciudad / barrio"></div>
+      <div class="mv-field"><label>Teléfono</label><input class="mv-input" id="fcTel" type="tel" value="${esc(c.telefono || '')}"></div>
+      <div class="mv-field"><label>Ubicación en el mapa</label>
+        <div id="fcUb" class="mv-muted" style="font-size:14px;margin-bottom:8px"></div>
+        <div class="mv-btns" style="grid-template-columns:1fr 1fr 1fr">
+          <button class="mv-btn sm" id="fcPick"><i class="bi bi-hand-index"></i> En el mapa</button>
+          <button class="mv-btn sm" id="fcGeo"><i class="bi bi-search"></i> Por dirección</button>
+          <button class="mv-btn sm" id="fcGps"><i class="bi bi-crosshair"></i> Estoy acá</button>
+        </div></div>
+      <div class="mv-field"><label>Zona</label><input class="mv-input" id="fcZona" list="dlZonas" value="${esc(c.zona || '')}" placeholder="Ej: Norte, Centro, Ruta 3…">
+        <datalist id="dlZonas">${zonas.map(z => `<option value="${esc(z)}">`).join('')}</datalist></div>
+      <div class="mv-field"><label>Días de visita / entrega</label><div class="dm-dias" id="fcDias">${DIAS.map(([k, l]) => `<button type="button" data-d="${k}" class="${dias.includes(k) ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="mv-field"><label>Lista de precios</label>
+        <select class="mv-input" id="fcLista"><option value="">La de siempre (minorista)</option>
+          ${['minorista', 'mayorista', 'tarjeta'].map(k => `<option value="${k}" ${c.lista_precio === k ? 'selected' : ''}>${AX.precios.LISTAS[k].label}</option>`).join('')}</select></div>
+      <div class="mv-field"><label>Orden en el recorrido</label><input class="mv-input" id="fcOrden" type="number" inputmode="numeric" value="${c.orden_ruta ?? ''}" placeholder="1, 2, 3…"></div>
+      <div class="mv-field"><label>Notas para el repartidor</label><textarea class="mv-input" id="fcNotas" placeholder="Ej: entrar por el portón, horario de 8 a 12">${esc(c.notas_reparto || '')}</textarea></div>`;
+    pintarUb();
+    $('fcDias').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) b.classList.toggle('on'); });
+    $('fcPick').onclick = () => {
+      if (!map) return;
+      S.pick = true; $('pickMsg').classList.add('on');
+      AX.sheet.cerrar('shCli'); AX.toast('Tocá el mapa donde está el cliente');
+      if (window.innerWidth < 1000) document.getElementById('mapWrap').scrollIntoView({ behavior: 'smooth' });
+    };
+    $('fcGeo').onclick = async () => {
+      const dir = [$('fcDir').value, $('fcLoc').value].filter(Boolean).join(', ');
+      if (!dir.trim()) { AX.toast('Escribí la dirección primero', 'warn'); return; }
+      $('fcGeo').disabled = true;
+      try {
+        const r = await geocodificar(dir);
+        if (!r) AX.toast('No se encontró esa dirección. Probá agregando la ciudad, o marcala en el mapa.', 'warn');
+        else { fijarUbicacion(r.lat, r.lng, false); AX.toast('Ubicación encontrada. Revisá que sea correcta en el mapa.', 'ok'); }
+      } catch (e) { AX.toast(e.message, 'err'); }
+      $('fcGeo').disabled = false;
+    };
+    $('fcGps').onclick = () => {
+      if (!navigator.geolocation) { AX.toast('Este equipo no tiene GPS', 'err'); return; }
+      $('fcGps').disabled = true;
+      navigator.geolocation.getCurrentPosition(p => { $('fcGps').disabled = false; fijarUbicacion(p.coords.latitude, p.coords.longitude, false); AX.toast('Ubicación tomada del GPS (precisión ' + Math.round(p.coords.accuracy) + ' m)', 'ok'); },
+        e => { $('fcGps').disabled = false; AX.toast(e.code === 1 ? 'No diste permiso de ubicación' : 'No se pudo obtener la ubicación', 'err'); },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    };
+    if (map && c.lat != null) map.setView([c.lat, c.lng], Math.max(map.getZoom(), 15));
+    pintar(false);
+    AX.sheet.abrir('shCli');
+  }
+
+  function ubActual() { return S.nuevaUb || (S.sel && S.sel.lat != null ? { lat: S.sel.lat, lng: S.sel.lng } : null); }
+  function pintarUb() {
+    const u = ubActual(), c = S.sel;
+    $('fcUb').innerHTML = u ? `<i class="bi bi-geo-alt-fill" style="color:var(--mv-ok)"></i> ${u.lat.toFixed(5)}, ${u.lng.toFixed(5)}${S.nuevaUb ? ' <b style="color:var(--mv-warn)">(sin guardar)</b>' : ''}` : '<i class="bi bi-geo"></i> Todavía no tiene ubicación';
+    const ir = $('fcIr');
+    if (ir) ir.href = u ? `https://www.google.com/maps/dir/?api=1&destination=${u.lat},${u.lng}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([c.direccion, c.localidad].filter(Boolean).join(', ') || c.nombre);
+  }
+
+  function fijarUbicacion(lat, lng, desdeMapa) {
+    S.nuevaUb = { lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6 };
+    S.pick = false; $('pickMsg').classList.remove('on');
+    if (map) {
+      if (selMarker) selMarker.remove();
+      selMarker = L.marker([lat, lng], { draggable: true }).addTo(map).bindTooltip('Arrastralo para ajustar').openTooltip();
+      selMarker.on('dragend', ev => { const p = ev.target.getLatLng(); S.nuevaUb = { lat: p.lat, lng: p.lng }; pintarUb(); });
+      map.setView([lat, lng], Math.max(map.getZoom(), 16));
+    }
+    pintarUb();
+    if (desdeMapa) AX.sheet.abrir('shCli');
+  }
+
+  $('fcGuardar').addEventListener('click', async () => {
+    const c = S.sel; if (!c) return;
+    const body = {
+      direccion: $('fcDir').value, localidad: $('fcLoc').value, telefono: $('fcTel').value,
+      zona: $('fcZona').value.trim(), lista_precio: $('fcLista').value || null,
+      dias_visita: [...$('fcDias').querySelectorAll('.on')].map(b => b.dataset.d).join(','),
+      orden_ruta: $('fcOrden').value, notas_reparto: $('fcNotas').value,
+    };
+    if (S.nuevaUb) { body.lat = S.nuevaUb.lat; body.lng = S.nuevaUb.lng; }
+    const b = $('fcGuardar'); b.disabled = true;
+    try {
+      const r = await AX.api(`/distribucion/api/clientes/${c.id}/reparto`, { method: 'PUT', body });
+      Object.assign(c, r); c._n = AX.norm([c.nombre, c.direccion, c.localidad, c.zona, c.documento, c.telefono].join(' '));
+      S.nuevaUb = null; if (selMarker) { selMarker.remove(); selMarker = null; }
+      AX.toast('Guardado', 'ok'); AX.sheet.cerrar('shCli');
+      pintarFiltros(); pintar(false);
+    } catch (e) { AX.toast(e.message, 'err'); }
+    b.disabled = false;
+  });
+  $('shCli').addEventListener('cerrada', () => { if (!S.pick && selMarker && !S.nuevaUb) { selMarker.remove(); selMarker = null; } });
+
+  // ── Ubicar automáticamente por dirección a los que no tienen ubicación ──
+  $('btnAuto').addEventListener('click', async () => {
+    const pend = S.clientes.filter(c => c.lat == null && (c.direccion || '').trim());
+    if (!pend.length) { AX.toast('No hay clientes con dirección y sin ubicación', 'ok'); return; }
+    if (!await AX.confirmar(`Se van a buscar en el mapa ${pend.length} clientes por su dirección (tarda ~1 segundo cada uno). Después conviene revisar que hayan quedado bien.`, { titulo: 'Ubicar automáticamente', si: 'Empezar' })) return;
+    let ok = 0, no = 0;
+    for (const c of pend) {
+      $('subT').textContent = `Ubicando ${ok + no + 1} de ${pend.length}…`;
+      try {
+        const r = await geocodificar([c.direccion, c.localidad].filter(Boolean).join(', '));
+        if (r) { const u = await AX.api(`/distribucion/api/clientes/${c.id}/reparto`, { method: 'PUT', body: { lat: r.lat, lng: r.lng } }); Object.assign(c, u); ok++; }
+        else no++;
+      } catch (_) { no++; }
+      await new Promise(res => setTimeout(res, 1100));   // política de uso del buscador: 1 por segundo
+    }
+    $('subT').textContent = 'Zonas, ubicación y días de visita';
+    AX.toast(`Listo: ${ok} ubicados${no ? `, ${no} no encontrados (marcalos a mano)` : ''}`, ok ? 'ok' : 'warn');
+    pintar(true);
+  });
+
+  cargar();
+})();
+</script>
+<%- include('../partials/movil_foot') %>
