@@ -458,10 +458,10 @@
 <script src="/js/compartir-pdf.js"></script>
 <script src="/js/unidades.js"></script>
 <script>
-const presupuesto = <%- JSON.stringify(presupuesto) %>;
+const presupuesto = <%- jsonSeguro(presupuesto) %>;
 // Nombre con el que se guarda el PDF: "Presupuesto Municipalidad de Saujil P-0012"
-const TITULO_DOC = <%- JSON.stringify(nombrePdf.replace(/\.pdf$/i, '')) %>;
-const config      = <%- JSON.stringify(typeof configPublica !== 'undefined' ? configPublica : {}) %>;
+const TITULO_DOC = <%- jsonSeguro(nombrePdf.replace(/\.pdf$/i, '')) %>;
+const config      = <%- jsonSeguro(typeof configPublica !== 'undefined' ? configPublica : {}) %>;
 
 const fmt  = n => '$' + (Number(n)||0).toLocaleString('es-AR', { minimumFractionDigits: 2 });
 const fmt0 = n => '$' + (Number(n)||0).toLocaleString('es-AR', { minimumFractionDigits: 0 });

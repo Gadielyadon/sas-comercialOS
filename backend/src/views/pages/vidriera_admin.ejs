@@ -77,7 +77,7 @@
 
 <script src="/js/axui.js"></script>
 <script>
-const CLAVE = <%- JSON.stringify(clave || '') %>;
+const CLAVE = <%- jsonSeguro(clave || '') %>;
 let portadaBase64 = null;
 
 document.getElementById('logoZone').addEventListener('click', () => document.getElementById('f_portada_file').click());

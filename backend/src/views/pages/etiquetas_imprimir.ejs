@@ -117,16 +117,16 @@
   </div>
 
   <script>
-    const ITEMS = <%- JSON.stringify(items).replace(/</g, '\\u003c') %>;
-    const MOSTRAR_PRECIO = <%- JSON.stringify(typeof mostrarPrecio === 'undefined' ? true : !!mostrarPrecio) %>;
-    const MOSTRAR_MARCA  = <%- JSON.stringify(typeof mostrarMarca === 'undefined' ? true : !!mostrarMarca) %>;
-    const MOSTRAR_CODIGO = <%- JSON.stringify(typeof mostrarCodigo === 'undefined' ? true : !!mostrarCodigo) %>;
-    const CODIGO_TIPO    = <%- JSON.stringify(typeof codigoTipo === 'undefined' ? 'auto' : codigoTipo) %>;
-    const SOLO_CODIGO    = <%- JSON.stringify(typeof soloCodigo === 'undefined' ? false : !!soloCodigo) %>;
-    const MOSTRAR_MAYOR  = <%- JSON.stringify(typeof mostrarMayorista === 'undefined' ? false : !!mostrarMayorista) %>;
-    const MOSTRAR_DECIM  = <%- JSON.stringify(typeof mostrarDecimales === 'undefined' ? true : !!mostrarDecimales) %>;
-    const EMPRESA_NOMBRE = (MOSTRAR_MARCA && !SOLO_CODIGO) ? <%- JSON.stringify(empresaNombre || '').replace(/</g, '\\u003c') %> : '';
-    const EMPRESA_LOGO   = (MOSTRAR_MARCA && !SOLO_CODIGO) ? <%- JSON.stringify(empresaLogo || '').replace(/</g, '\\u003c') %> : '';
+    const ITEMS = <%- jsonSeguro(items).replace(/</g, '\\u003c') %>;
+    const MOSTRAR_PRECIO = <%- jsonSeguro(typeof mostrarPrecio === 'undefined' ? true : !!mostrarPrecio) %>;
+    const MOSTRAR_MARCA  = <%- jsonSeguro(typeof mostrarMarca === 'undefined' ? true : !!mostrarMarca) %>;
+    const MOSTRAR_CODIGO = <%- jsonSeguro(typeof mostrarCodigo === 'undefined' ? true : !!mostrarCodigo) %>;
+    const CODIGO_TIPO    = <%- jsonSeguro(typeof codigoTipo === 'undefined' ? 'auto' : codigoTipo) %>;
+    const SOLO_CODIGO    = <%- jsonSeguro(typeof soloCodigo === 'undefined' ? false : !!soloCodigo) %>;
+    const MOSTRAR_MAYOR  = <%- jsonSeguro(typeof mostrarMayorista === 'undefined' ? false : !!mostrarMayorista) %>;
+    const MOSTRAR_DECIM  = <%- jsonSeguro(typeof mostrarDecimales === 'undefined' ? true : !!mostrarDecimales) %>;
+    const EMPRESA_NOMBRE = (MOSTRAR_MARCA && !SOLO_CODIGO) ? <%- jsonSeguro(empresaNombre || '').replace(/</g, '\\u003c') %> : '';
+    const EMPRESA_LOGO   = (MOSTRAR_MARCA && !SOLO_CODIGO) ? <%- jsonSeguro(empresaLogo || '').replace(/</g, '\\u003c') %> : '';
     const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const wrap = document.getElementById('etiquetasWrap');
 

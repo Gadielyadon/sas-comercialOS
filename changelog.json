@@ -1,6 +1,13 @@
 {
   "novedades": [
     {
+      "id": "v3-9-2-arreglo-agregar",
+      "version": "3.9.2",
+      "fecha": "2026-12-14",
+      "titulo": "Arreglo: agregar ítems en presupuestos y remitos",
+      "detalle": "Si algún producto, ítem del catálogo o cliente tenía en el nombre ciertos caracteres especiales (por ejemplo \"</\" o \"<!--\", comunes al copiar textos de otro lado), el formulario dejaba de agregar ítems. Ahora esos nombres se manejan bien en todo el sistema."
+    },
+    {
       "id": "v3-9-1-ingreso",
       "version": "3.9.1",
       "fecha": "2026-12-13",

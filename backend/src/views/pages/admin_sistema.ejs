@@ -129,8 +129,8 @@
 <% if (autorizado) { %>
 <script>
 (function(){
-  const PRESETS = <%- JSON.stringify(Object.fromEntries(Object.entries(TIPOS).map(([k,t]) => [k, t.modulos]))) %>;
-  let tipo = <%- JSON.stringify(estado.tipo) %>;
+  const PRESETS = <%- jsonSeguro(Object.fromEntries(Object.entries(TIPOS).map(([k,t]) => [k, t.modulos]))) %>;
+  let tipo = <%- jsonSeguro(estado.tipo) %>;
   const btn = document.getElementById('btnGuardar');
   const est = document.getElementById('estado');
 

@@ -878,7 +878,7 @@ function actualizarHintMetodo() {
 cargarMetodosCobro();
 
 /* ── WhatsApp ── */
-const EMPRESA_NOMBRE = <%- JSON.stringify(empresa_nombre || 'nuestro comercio').replace(/</g, '\\u003c') %>;
+const EMPRESA_NOMBRE = <%- jsonSeguro(empresa_nombre || 'nuestro comercio').replace(/</g, '\\u003c') %>;
 
 // Convierte un teléfono argentino escrito de cualquier forma al formato de WhatsApp (549 + área + número).
 // Devuelve null si no se puede interpretar.
@@ -1366,7 +1366,7 @@ function guardarNuevaCat() {
 
 // También cargar categorías que ya existen en los clientes actuales
 (function() {
-  const clientes = <%- JSON.stringify(clientes || []) %>;
+  const clientes = <%- jsonSeguro(clientes || []) %>;
   const existentes = [...new Set(clientes.map(c => c.categoria).filter(Boolean))];
   const guardadas  = _getCats();
   const merged     = [...new Set([...guardadas, ...existentes])].sort();
@@ -1376,7 +1376,7 @@ function guardarNuevaCat() {
 
 // Resumen rápido al cargar
 (function() {
-  const clientes = <%- JSON.stringify(clientes || []) %>;
+  const clientes = <%- jsonSeguro(clientes || []) %>;
   const deudores = clientes.filter(c => c.saldo > 0);
   const totalDeuda = deudores.reduce((a,c) => a + Number(c.saldo), 0);
   const el = document.getElementById('resumenClientes');

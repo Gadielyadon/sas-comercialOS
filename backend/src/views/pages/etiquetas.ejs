@@ -406,8 +406,8 @@
 
 <%- include('../partials/scripts') %>
 <script>
-const ETQ_PRODUCTOS = <%- JSON.stringify(products.map(p => ({ sku: p.sku, name: p.name, estado: p.etq_estado, cat: String(p.category || '').trim() }))).replace(/</g, '\\u003c') %>;
-const ticketFormatoDefault = <%- JSON.stringify(ticketFormato || '58mm') %>;
+const ETQ_PRODUCTOS = <%- jsonSeguro(products.map(p => ({ sku: p.sku, name: p.name, estado: p.etq_estado, cat: String(p.category || '').trim() }))).replace(/</g, '\\u003c') %>;
+const ticketFormatoDefault = <%- jsonSeguro(ticketFormato || '58mm') %>;
 const etqSeleccion = new Map(); // sku -> { nombre, cantidad }
 const etqInfo = new Map(ETQ_PRODUCTOS.map(p => [p.sku, p]));
 const $ = id => document.getElementById(id);
@@ -527,8 +527,8 @@ $('etqSeleccionados').addEventListener('click', e => {
 });
 
 /* ── Formato, tamaño y vista previa ── */
-const ETQ_EMPRESA = <%- JSON.stringify(empresaNombre || '').replace(/</g, '\\u003c') %>;
-const ETQ_USER = <%- JSON.stringify(String((user && (user.id || user.name)) || 'u')).replace(/</g, '\\u003c') %>;
+const ETQ_EMPRESA = <%- jsonSeguro(empresaNombre || '').replace(/</g, '\\u003c') %>;
+const ETQ_USER = <%- jsonSeguro(String((user && (user.id || user.name)) || 'u')).replace(/</g, '\\u003c') %>;
 const ETQ_KEY = 'ax_etq_prefs_' + ETQ_USER;      // cada usuario guarda su propia elección
 const ETQ_PRESETS = {
   A4:  [['50 × 25 mm (chica)', 50, 25], ['60 × 32 mm (mediana)', 60, 32], ['70 × 40 mm (grande)', 70, 40], ['100 × 50 mm (extra grande)', 100, 50]],

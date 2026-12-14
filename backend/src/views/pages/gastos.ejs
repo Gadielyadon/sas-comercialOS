@@ -263,7 +263,7 @@
               </button>
               <% } %>
               <button onclick="abrirModalGastoDesdeBtn(this)"
-                data-rec="<%- JSON.stringify({id:g.id,descripcion:g.descripcion,categoria_id:g.categoria_id,monto_estimado:g.monto_estimado,dia_vencimiento:g.dia_vencimiento,tipo:g.tipo||'fijo',cuotas_total:g.cuotas_total||null,fecha_fin:g.fecha_fin||null,notas:g.notas||null,fecha:g.fecha||null,nro_boleta:g.nro_boleta||null}).replace(/"/g,'&quot;') %>"
+                data-rec="<%- jsonSeguro({id:g.id,descripcion:g.descripcion,categoria_id:g.categoria_id,monto_estimado:g.monto_estimado,dia_vencimiento:g.dia_vencimiento,tipo:g.tipo||'fijo',cuotas_total:g.cuotas_total||null,fecha_fin:g.fecha_fin||null,notas:g.notas||null,fecha:g.fecha||null,nro_boleta:g.nro_boleta||null}).replace(/"/g,'&quot;') %>"
                 style="padding:7px 10px;background:var(--bg-surface-2);color:var(--text-secondary);border:1.5px solid var(--border-color);border-radius:8px;font-size: 13.5px;cursor:pointer;font-family:var(--font-body);transition:.15s;"
                 title="Editar gasto"
                 onmouseover="this.style.borderColor='var(--color-primary)';this.style.color='var(--color-primary)'"
@@ -290,7 +290,7 @@
                 <span style="font-size: 13.5px;font-weight:700;color:var(--color-success);">Pagado</span>
               </label>
               <button onclick="abrirModalGastoDesdeBtn(this)"
-                data-rec="<%- JSON.stringify({id:g.id,descripcion:g.descripcion,categoria_id:g.categoria_id,monto_estimado:g.monto_estimado,dia_vencimiento:g.dia_vencimiento,tipo:g.tipo||'fijo',cuotas_total:g.cuotas_total||null,fecha_fin:g.fecha_fin||null,notas:g.notas||null,fecha:g.fecha||null,nro_boleta:g.nro_boleta||null}).replace(/"/g,'&quot;') %>"
+                data-rec="<%- jsonSeguro({id:g.id,descripcion:g.descripcion,categoria_id:g.categoria_id,monto_estimado:g.monto_estimado,dia_vencimiento:g.dia_vencimiento,tipo:g.tipo||'fijo',cuotas_total:g.cuotas_total||null,fecha_fin:g.fecha_fin||null,notas:g.notas||null,fecha:g.fecha||null,nro_boleta:g.nro_boleta||null}).replace(/"/g,'&quot;') %>"
                 style="padding:6px 9px;background:var(--bg-surface-2);color:var(--text-muted);border:1.5px solid var(--border-color);border-radius:8px;font-size: 13.5px;cursor:pointer;font-family:var(--font-body);transition:.15s;"
                 title="Editar gasto"
                 onmouseover="this.style.borderColor='var(--color-primary)';this.style.color='var(--color-primary)'"

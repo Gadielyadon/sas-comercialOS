@@ -2031,7 +2031,7 @@
             </div>
           </div>
         </div>
-        <script>const TIPO_COMPROBANTE_DEFAULT = <%- JSON.stringify(tipoDefaultMini) %>;</script>
+        <script>const TIPO_COMPROBANTE_DEFAULT = <%- jsonSeguro(tipoDefaultMini) %>;</script>
         <script src="/js/padron.js"></script>
 <script>
 // Autocompletar por CUIT/DNI desde el padrón de ARCA y elegir solo el tipo A/B/C
@@ -2043,8 +2043,8 @@ AxPadron.auto({ doc: 'afipCuit', nombre: 'afipReceptorNombre', onResultado: func
   if (b && b.style.display !== 'none') selTipo(d.tipoSugerido);
 }});
 </script>
-<script>const PRESUPUESTO_ORIGEN = <%- JSON.stringify(typeof presupuestoOrigen !== 'undefined' ? presupuestoOrigen : null) %>;
-const PRESUPUESTO_CLIENTE = <%- JSON.stringify(typeof presupuestoCliente !== 'undefined' ? presupuestoCliente : null) %>;</script>
+<script>const PRESUPUESTO_ORIGEN = <%- jsonSeguro(typeof presupuestoOrigen !== 'undefined' ? presupuestoOrigen : null) %>;
+const PRESUPUESTO_CLIENTE = <%- jsonSeguro(typeof presupuestoCliente !== 'undefined' ? presupuestoCliente : null) %>;</script>
         <div id="ivaFaltanteWarning" style="display:none;margin-top:12px;padding:12px 14px;border-radius:10px;background:rgba(245,158,11,.08);border:1.5px solid rgba(245,158,11,.35);color:#b45309;font-size: 13.5px;line-height:1.5;"></div>
 
         <button class="btn-cobrar" id="btnCobrar" onclick="confirmSale()">
@@ -2411,7 +2411,7 @@ let pmFocusIdx = 0;
 // ══════════════════════════════════════════════════════════
 // Sucursal activa inyectada por el servidor
 const SUCURSAL_ID     = <%- sucursal_id || 1 %>;
-const SUCURSAL_NOMBRE = '<%- (sucursal && sucursal.nombre) ? sucursal.nombre.replace(/'/g, "\'") : "Casa Central" %>';
+const SUCURSAL_NOMBRE = <%- jsonSeguro((sucursal && sucursal.nombre) ? sucursal.nombre : "Casa Central") %>;
 
 const MP_CFG = {
   habilitado: String('<%- (config && config.mp_habilitado) ? config.mp_habilitado : "0" %>') === '1',
@@ -2419,7 +2419,7 @@ const MP_CFG = {
 
 const BALANZA_CFG = {
   habilitada : <%- String(config && config.balanza_habilitada  ? config.balanza_habilitada  : '0') %> === 1
-               || String(<%- JSON.stringify(config && config.balanza_habilitada  ? config.balanza_habilitada  : '0') %>) === '1',
+               || String(<%- jsonSeguro(config && config.balanza_habilitada  ? config.balanza_habilitada  : '0') %>) === '1',
   prefijo    : parseInt('<%- (config && config.balanza_prefijo)  ? config.balanza_prefijo  : 2 %>', 10) || 2,
   modo       : '<%- (config && config.balanza_modo) ? config.balanza_modo : "precio" %>',
   digitos_plu: parseInt('<%- (config && config.balanza_digitos_plu) ? config.balanza_digitos_plu : 5 %>', 10) || 5,

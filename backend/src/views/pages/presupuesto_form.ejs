@@ -311,12 +311,12 @@
 <script>
 const { esc, fmt, num } = AxCarga;
 const $ = id => document.getElementById(id);
-const PRODUCTOS = <%- JSON.stringify(productos) %>;
-let CATALOGO = <%- JSON.stringify(catalogo) %>;
-let MEMORIA = <%- JSON.stringify(memoria) %>;
+const PRODUCTOS = <%- jsonSeguro(productos) %>;
+let CATALOGO = <%- jsonSeguro(catalogo) %>;
+let MEMORIA = <%- jsonSeguro(memoria) %>;
 const ES_NUEVO = <%= P ? 'false' : 'true' %>;
 
-let items = <%- JSON.stringify(P ? (P.items || []).map(i => ({
+let items = <%- jsonSeguro(P ? (P.items || []).map(i => ({
   tipo: i.tipo || 'custom', sku: i.sku || null, nombre: i.nombre || i.name || '', descripcion: i.descripcion || '',
   cantidad: Number(i.cantidad ?? i.qty ?? 1), precio_unitario: Number(i.precio_unitario ?? i.price ?? 0),
   descuento_item_pct: Number(i.descuento_item_pct || 0),
@@ -325,7 +325,7 @@ let items = <%- JSON.stringify(P ? (P.items || []).map(i => ({
 })) : []) %>;
 
 // ── IVA y lista de precios ──
-let ivaModo = <%- JSON.stringify(ivaModoIni) %>;
+let ivaModo = <%- jsonSeguro(ivaModoIni) %>;
 let ivaPct = <%= ivaPctIni %>;
 if (ES_NUEVO) {
   try { const g = JSON.parse(localStorage.getItem('ax_ppto_iva') || 'null'); if (g) { ivaModo = g.modo; ivaPct = g.pct || 21; } } catch (e) {}

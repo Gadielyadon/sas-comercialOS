@@ -21,7 +21,7 @@
       if (!navigator.onLine) return;
       var ultimo = Number(localStorage.getItem('ax_warm_at') || 0);
       if (Date.now() - ultimo < 20 * 60 * 1000) return;                   // como mucho cada 20 min
-      var SID = <%- JSON.stringify(typeof sucursal_id !== 'undefined' && sucursal_id ? sucursal_id : null) %>;
+      var SID = <%- jsonSeguro(typeof sucursal_id !== 'undefined' && sucursal_id ? sucursal_id : null) %>;
       var urls = ['/ventas', '/stock', '/inventario', '/api/payment-methods', '/api/config', '/api/clientes'];
       if (SID) urls.push('/api/products?sucursal_id=' + SID);
       navigator.serviceWorker.ready.then(function (reg) {

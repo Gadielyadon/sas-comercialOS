@@ -131,7 +131,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => '$' + Number(n || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   const EST = { pendiente: 'Pendiente', preparado: 'Preparado', en_reparto: 'En reparto', entregado: 'Entregado', no_entregado: 'No entregado', cancelado: 'Cancelado' };
-  const ES_ADMIN = <%- JSON.stringify(String((user && user.role) || '').toLowerCase() === 'admin') %>;
+  const ES_ADMIN = <%- jsonSeguro(String((user && user.role) || '').toLowerCase() === 'admin') %>;
   const sel = new Set();
   let datos = [];
 

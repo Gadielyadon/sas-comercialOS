@@ -132,7 +132,7 @@
                     <% } %>
                     <!-- Editar y eliminar -->
                     <button class="btn-action btn-action-outline btn-sm" onclick="abrirEditarDesdeBtn(this)"
-                      data-prov="<%- JSON.stringify({id:p.id,nombre:p.nombre,cuit:p.cuit,telefono:p.telefono,email:p.email,rubro:p.rubro,notas:p.notas}).replace(/"/g,'&quot;') %>"
+                      data-prov="<%- jsonSeguro({id:p.id,nombre:p.nombre,cuit:p.cuit,telefono:p.telefono,email:p.email,rubro:p.rubro,notas:p.notas}).replace(/"/g,'&quot;') %>"
                       title="Editar proveedor"><i class="bi bi-pencil"></i></button>
                     <button class="btn-action btn-action-ghost btn-sm" onclick="eliminar(<%= p.id %>)" title="Eliminar proveedor"><i class="bi bi-trash3"></i></button>
                   </div>
@@ -564,7 +564,7 @@ let _filtroActivo='todos';
 
 // ── Resumen ──
 (function(){
-  const proveedores = <%- JSON.stringify(proveedores||[]) %>;
+  const proveedores = <%- jsonSeguro(proveedores||[]) %>;
   const conDeuda = proveedores.filter(p=>p.saldo>0);
   const totalDeuda = conDeuda.reduce((a,p)=>a+Number(p.saldo),0);
   const el = document.getElementById('resumenProveedores');

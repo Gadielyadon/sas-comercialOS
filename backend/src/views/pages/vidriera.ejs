@@ -319,15 +319,15 @@
 <script src="/js/axui.js"></script>
 <script>
 const MOSTRAR_PRECIOS = <%- settings.mostrarPrecios ? 'true' : 'false' %>;
-const WHATSAPP_NUM = <%- JSON.stringify((settings.vidriera_whatsapp || '').replace(/\D/g,'')) %>;
-const MENSAJE_BASE = <%- JSON.stringify(settings.vidriera_mensaje || '') %>;
+const WHATSAPP_NUM = <%- jsonSeguro((settings.vidriera_whatsapp || '').replace(/\D/g,'')) %>;
+const MENSAJE_BASE = <%- jsonSeguro(settings.vidriera_mensaje || '') %>;
 const LS_KEY = 'vidriera_carrito';
 
 // Datos completos de cada producto (para la ficha de detalle), armados server-side
 const PRODUCTOS_DATA = {};
 <% const _todos = [].concat(...catalogo.map(g => g.productos)); %>
 <% _todos.forEach(function(p){ %>
-  PRODUCTOS_DATA[<%- JSON.stringify(String(p.id)) %>] = <%- JSON.stringify({
+  PRODUCTOS_DATA[<%- jsonSeguro(String(p.id)) %>] = <%- jsonSeguro({
     nombre: p.nombre, precio: p.precio, precio_efectivo: p.precio_efectivo,
     en_promo: !!(p.en_promo && p.precio_promo), imagen: p.imagen || null,
     imagenes: (p.imagenes && p.imagenes.length) ? p.imagenes : (p.imagen ? [p.imagen] : []),

@@ -128,8 +128,8 @@ tr.mm-anulada td:last-child, tr.mm-anulada td:nth-child(3) { text-decoration:non
 <%- include('../partials/scripts') %>
 <script>
 'use strict';
-const MOTIVOS = <%- JSON.stringify(motivos) %>;
-const ES_ADMIN = <%- JSON.stringify(String((user && user.role) || '').toLowerCase() === 'admin') %>;
+const MOTIVOS = <%- jsonSeguro(motivos) %>;
+const ES_ADMIN = <%- jsonSeguro(String((user && user.role) || '').toLowerCase() === 'admin') %>;
 const TIPO_LABEL = { merma: 'Merma', consumo_propio: 'Consumo propio' };
 let _datos = { items: [], resumen: {}, porMotivo: [] };
 let _prodSel = null;

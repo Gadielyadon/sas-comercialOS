@@ -169,10 +169,10 @@
 <script>
 const { esc } = AxCarga;
 const $ = id => document.getElementById(id);
-const PRODUCTOS = <%- JSON.stringify(productos || []) %>;
-const CATALOGO = <%- JSON.stringify(catalogo || []) %>;
-let MEMORIA = <%- JSON.stringify(memoria || []) %>;
-let items = <%- JSON.stringify((datosIniciales && datosIniciales.items || []).map(it => ({ sku: it.sku || null, nombre: it.nombre || '', descripcion: it.descripcion || '', cantidad: Number(it.cantidad || 1), unidad: it.unidad || '' }))) %>;
+const PRODUCTOS = <%- jsonSeguro(productos || []) %>;
+const CATALOGO = <%- jsonSeguro(catalogo || []) %>;
+let MEMORIA = <%- jsonSeguro(memoria || []) %>;
+let items = <%- jsonSeguro((datosIniciales && datosIniciales.items || []).map(it => ({ sku: it.sku || null, nombre: it.nombre || '', descripcion: it.descripcion || '', cantidad: Number(it.cantidad || 1), unidad: it.unidad || '' }))) %>;
 
 $('dlUnidades').innerHTML = AxUnidades.UNIDADES.map(u => `<option value="${esc(u.v)}">`).join('');
 

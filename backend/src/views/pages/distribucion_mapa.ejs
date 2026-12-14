@@ -55,7 +55,7 @@
   const $ = id => document.getElementById(id), esc = AX.esc, fmt = AX.fmt;
   const DIAS = [['lun', 'Lu'], ['mar', 'Ma'], ['mie', 'Mi'], ['jue', 'Ju'], ['vie', 'Vi'], ['sab', 'Sá'], ['dom', 'Do']];
   const PALETA = ['#1B4FD8', '#db2777', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#4d7c0f', '#c2410c', '#0f766e', '#9333ea', '#be123c'];
-  const DIR_EMPRESA = <%- JSON.stringify(empresaDireccion || '') %>;
+  const DIR_EMPRESA = <%- jsonSeguro(empresaDireccion || '') %>;
   const S = { clientes: [], zona: null, dia: null, f: new Set(), q: '', sel: null, pick: false, nuevaUb: null };
   const colorZona = z => { if (!z) return '#64748b'; let h = 0; for (const c of z) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; };
 

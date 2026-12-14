@@ -550,7 +550,7 @@
 
 <script>
 let _editSku = null;
-let _allProducts = <%- JSON.stringify(products) %>;
+let _allProducts = <%- jsonSeguro(products) %>;
 const _fmt = n => '$' + Number(n).toLocaleString('es-AR', {minimumFractionDigits:2});
 let _listaInv = 'minorista';
 let _mostrarNeto = localStorage.getItem('axsoft_mostrar_neto') === '1';
@@ -590,7 +590,7 @@ function setListaInventario(lista) {
   renderTable(_allProducts);
 }
 
-const INV_RI = <%- JSON.stringify(esRI) %>;
+const INV_RI = <%- jsonSeguro(esRI) %>;
 const _esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let _filtroStockActivo = 'todos';
 let _sort = { key: null, dir: 1 };
@@ -1382,7 +1382,7 @@ function mostrarIndicadorMargen() {
 }
 // Sucursal activa — inyectada por el servidor
 const SUCURSAL_ID     = <%- typeof sucursal_id !== 'undefined' ? sucursal_id : 1 %>;
-const SUCURSAL_NOMBRE = '<%- typeof sucursal !== "undefined" && sucursal ? sucursal.nombre.replace(/'/g, "\'") : "Casa Central" %>';
+const SUCURSAL_NOMBRE = <%- jsonSeguro(typeof sucursal !== "undefined" && sucursal && sucursal.nombre ? sucursal.nombre : "Casa Central") %>;
 
 document.addEventListener('DOMContentLoaded', () => {
   const chkNeto = document.getElementById('chkMostrarNeto');
@@ -2603,10 +2603,10 @@ s
   </div>
 </div>
 <script>
-const PRECIO_MODO_DEFECTO = <%- JSON.stringify(typeof precioModoDefecto !== 'undefined' ? String(precioModoDefecto) : 'incluido') %>;
-const ES_RI = <%- JSON.stringify(String(condIvaEmpresa || '').toLowerCase().includes('inscripto')) %>;
+const PRECIO_MODO_DEFECTO = <%- jsonSeguro(typeof precioModoDefecto !== 'undefined' ? String(precioModoDefecto) : 'incluido') %>;
+const ES_RI = <%- jsonSeguro(String(condIvaEmpresa || '').toLowerCase().includes('inscripto')) %>;
 (function(){
-  var SUCS = <%- JSON.stringify(sucursales || []) %>;
+  var SUCS = <%- jsonSeguro(sucursales || []) %>;
   var ACT  = <%= sucursal_id || 1 %>;
   window.__VARIAS_SUC__ = SUCS.length > 1;
   var _sku = null;

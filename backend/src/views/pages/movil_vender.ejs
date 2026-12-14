@@ -172,15 +172,15 @@
 
 <script>
 window.MV = {
-  modo: <%- JSON.stringify(MODO) %>,
-  sucursalId: <%- JSON.stringify(sucursal_id) %>,
-  pedidoId: <%- JSON.stringify(pedidoId) %>,
-  editarId: <%- JSON.stringify(editarId) %>,
-  clienteInicial: <%- JSON.stringify(clienteInicial) %>,
-  cfg: <%- JSON.stringify(cfgPublica) %>,
-  acciones: <%- JSON.stringify(acciones) %>,
-  usuario: <%- JSON.stringify({ id: user.id, nombre: user.name || user.nombre || user.username || '' }) %>,
-  moduloMapa: <%- JSON.stringify(!!(locals.modulos && (locals.modulos.mapa_clientes || locals.modulos.hoja_ruta))) %>,
+  modo: <%- jsonSeguro(MODO) %>,
+  sucursalId: <%- jsonSeguro(sucursal_id) %>,
+  pedidoId: <%- jsonSeguro(pedidoId) %>,
+  editarId: <%- jsonSeguro(editarId) %>,
+  clienteInicial: <%- jsonSeguro(clienteInicial) %>,
+  cfg: <%- jsonSeguro(cfgPublica) %>,
+  acciones: <%- jsonSeguro(acciones) %>,
+  usuario: <%- jsonSeguro({ id: user.id, nombre: user.name || user.nombre || user.username || '' }) %>,
+  moduloMapa: <%- jsonSeguro(!!(locals.modulos && (locals.modulos.mapa_clientes || locals.modulos.hoja_ruta))) %>,
 };
 </script>
 <script src="/js/movil/core.js?v=<%= assetVersion %>"></script>

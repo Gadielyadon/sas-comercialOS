@@ -3,6 +3,13 @@ require('dotenv').config();   // ← carga .env automáticamente
 const express = require('express');
 const path    = require('path');
 const app     = express();
+// Datos dentro de <script>: JSON que no puede cortar la etiqueta aunque un nombre traiga "</script>", "<!--", etc.
+app.locals.jsonSeguro = (v, ...rest) => {
+  const t = JSON.stringify(v, ...rest);
+  if (t === undefined) return 'undefined';
+  return t.replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026')
+          .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+};
 
 // ── Versión de assets para cache-busting ──────────────────────
 // Cambia sola cuando cambia el CSS, así los navegadores bajan la

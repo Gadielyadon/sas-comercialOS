@@ -2059,7 +2059,7 @@ async function abrirModalUsuario() {
   setTimeout(() => document.getElementById('u_nombre').focus(), 80);
 }
 
-const _MI_USER_ID = <%- JSON.stringify(user && user.id) %>;
+const _MI_USER_ID = <%- jsonSeguro(user && user.id) %>;
 async function abrirEditarUsuario(u) {
   _uEditId = u.id;
   document.getElementById('uModalTitulo').textContent = 'Editar usuario';
