@@ -1,0 +1,366 @@
+<%- include('../partials/movil_head', { title }) %>
+<style>
+  .ft-prog { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .ft-prog .l1 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .ft-prog .l1 b { font-size: 22px; font-weight: 800; }
+  .ft-prog .l1 span { font-size: 13.5px; color: var(--mv-sub); font-weight: 600; }
+  .ft-bar { height: 10px; border-radius: 99px; background: var(--mv-card2); overflow: hidden; }
+  .ft-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #1B4FD8, #0F6E56); width: 0; transition: width .4s; }
+  .ft-tabs { display: flex; gap: 6px; background: var(--mv-card2); border: 1px solid var(--mv-line); border-radius: 14px; padding: 4px; margin-top: 12px; }
+  .ft-tabs button { flex: 1; height: 42px; border: none; border-radius: 10px; background: transparent; font: inherit; font-weight: 700; font-size: 15px; color: var(--mv-sub); cursor: pointer; }
+  .ft-tabs button.on { background: var(--mv-card); color: var(--mv-blue); box-shadow: var(--mv-shadow); }
+  .ft-search { margin-top: 12px; }
+  .ft-chips { margin-top: 10px; }
+  .ft-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .ft-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--mv-card); border: 1.5px solid var(--mv-line); border-radius: 14px; cursor: pointer; min-height: 72px; text-align: left; width: 100%; font: inherit; color: inherit; }
+  .ft-row:active { transform: scale(.985); }
+  .ft-row .info { flex: 1; min-width: 0; }
+  .ft-row .nm { font-weight: 700; font-size: 15.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .ft-row .cod { font-size: 12.5px; color: var(--mv-sub); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .ft-row .go { width: 44px; height: 44px; border-radius: 12px; background: #EAF0FF; color: var(--mv-blue); display: flex; align-items: center; justify-content: center; font-size: 20px; flex-shrink: 0; }
+  .ft-row.ok .go { background: var(--mv-okbg); color: var(--mv-ok); }
+  .ft-thumb { width: 56px; height: 56px; border-radius: 12px; background: var(--mv-card2); flex-shrink: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--mv-mut); font-size: 22px; border: 1.5px dashed var(--mv-line); }
+  .ft-thumb.con { border-style: solid; }
+  .ft-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .ft-mas { margin: 14px auto 0; display: block; }
+  /* Hoja de la foto (pantalla completa) */
+  .ft-cap { position: fixed; inset: 0; z-index: 200; background: var(--mv-bg); display: none; flex-direction: column; }
+  .ft-cap.open { display: flex; }
+  .ft-cap-h { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px; background: var(--mv-blue); color: #fff; }
+  .ft-cap-h .t { flex: 1; min-width: 0; }
+  .ft-cap-h .t b { display: block; font-size: 16px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ft-cap-h .t small { font-size: 12.5px; opacity: .85; }
+  .ft-cap-b { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; max-width: 560px; width: 100%; margin: 0 auto; }
+  .ft-prev { position: relative; width: 100%; aspect-ratio: 1; border-radius: 18px; overflow: hidden; background: var(--mv-card2); border: 2px dashed var(--mv-line); display: flex; align-items: center; justify-content: center; }
+  .ft-prev img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .ft-prev .vacio { text-align: center; color: var(--mv-sub); font-weight: 700; font-size: 15px; padding: 20px; }
+  .ft-prev .vacio i { display: block; font-size: 44px; margin-bottom: 6px; opacity: .55; }
+  .ft-prev .tag { position: absolute; left: 10px; top: 10px; background: rgba(15,27,51,.72); color: #fff; font-size: 12.5px; font-weight: 700; padding: 4px 10px; border-radius: 99px; }
+  .ft-prev .rot { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; border-radius: 12px; border: none; background: rgba(15,27,51,.72); color: #fff; font-size: 20px; }
+  .ft-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ft-big { height: 64px; border-radius: 16px; border: none; font: inherit; font-weight: 800; font-size: 16.5px; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer; }
+  .ft-big i { font-size: 22px; }
+  .ft-big.cam { background: var(--mv-blue); color: #fff; box-shadow: 0 10px 22px rgba(27,79,216,.28); }
+  .ft-big.gal { background: var(--mv-card); color: var(--mv-blue); border: 1.5px solid var(--mv-line); }
+  .ft-big.save { background: #12A36D; color: #fff; box-shadow: 0 10px 22px rgba(18,163,109,.28); grid-column: 1 / -1; }
+  .ft-big:disabled { opacity: .55; }
+  .ft-nota { font-size: 13px; color: var(--mv-sub); text-align: center; }
+  .ft-cap-f { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--mv-line); background: var(--mv-card); display: flex; gap: 10px; max-width: 560px; width: 100%; margin: 0 auto; }
+  .ft-cap-f button { flex: 1; height: 48px; border-radius: 12px; border: 1.5px solid var(--mv-line); background: var(--mv-card); font: inherit; font-weight: 700; font-size: 15px; color: var(--mv-text); }
+  .ft-cap-f button.sig { background: #EAF0FF; border-color: #C9D8FF; color: var(--mv-blue); }
+  .ft-ok { display: none; align-items: center; gap: 10px; background: var(--mv-okbg); color: var(--mv-ok); border-radius: 14px; padding: 12px 14px; font-weight: 700; font-size: 15px; }
+  .ft-ok.on { display: flex; }
+  /* Historial */
+  .ft-quien { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .ft-quien span { background: var(--mv-card); border: 1px solid var(--mv-line); border-radius: 99px; padding: 6px 12px; font-size: 13.5px; font-weight: 700; }
+  .ft-h { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--mv-card); border: 1.5px solid var(--mv-line); border-radius: 14px; }
+  .ft-h .info { flex: 1; min-width: 0; }
+  .ft-h .nm { font-weight: 700; font-size: 15px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .ft-h .meta { font-size: 12.5px; color: var(--mv-sub); margin-top: 3px; }
+  .ft-h .flecha { color: var(--mv-mut); font-size: 16px; }
+  .ft-h.desh { opacity: .6; }
+  .ft-undo { height: 40px; padding: 0 12px; border-radius: 10px; border: 1.5px solid rgba(220,38,38,.3); background: var(--mv-badbg); color: var(--mv-bad); font: inherit; font-weight: 700; font-size: 13.5px; flex-shrink: 0; }
+  @media (min-width: 900px) { .mv-wrap { max-width: 820px; } }
+</style>
+
+<header class="mv-top">
+  <% if (!soloFotos) { %><a class="mv-ib" href="/movil" aria-label="Volver"><i class="bi bi-arrow-left"></i></a><% } else { %><img src="/img/axsoft-icon.png" alt="" style="width:36px;height:36px;border-radius:10px"><% } %>
+  <h1>Fotos de productos<small><%= empresa || '' %></small></h1>
+  <% if (!soloFotos) { %><a class="mv-ib" href="/dashboard" aria-label="Sistema completo" title="Sistema completo"><i class="bi bi-grid-3x3-gap"></i></a><% } %>
+  <a class="mv-ib" href="/logout" aria-label="Cerrar sesión" title="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></a>
+</header>
+
+<div class="mv-wrap" style="padding-bottom:30px">
+  <div class="mv-card ft-prog">
+    <div class="l1"><b id="ftFaltan">…</b><span id="ftTotal"></span></div>
+    <div class="ft-bar"><i id="ftBar"></i></div>
+  </div>
+
+  <% if (puedeAdministrar) { %>
+  <div class="ft-tabs" role="tablist">
+    <button class="on" data-tab="cargar" role="tab">Cargar fotos</button>
+    <button data-tab="hist" role="tab">Cargadas</button>
+  </div>
+  <% } %>
+
+  <section id="tabCargar">
+    <div class="mv-search ft-search">
+      <div class="mv-search-row">
+        <div class="mv-search-box">
+          <i class="bi bi-search"></i>
+          <input type="search" id="ftQ" placeholder="Buscar por nombre o código" autocomplete="off" enterkeyhint="search">
+        </div>
+        <button class="mv-scan-btn" id="ftScan" aria-label="Escanear código de barras"><i class="bi bi-upc-scan"></i></button>
+      </div>
+    </div>
+    <div class="mv-chips ft-chips" id="ftFiltros">
+      <button class="mv-chip on" data-f="sin">Sin foto</button>
+      <button class="mv-chip" data-f="con">Con foto</button>
+      <button class="mv-chip" data-f="todos">Todos</button>
+    </div>
+    <div class="ft-list" id="ftLista"><div class="mv-empty"><i class="bi bi-hourglass-split"></i>Cargando productos…</div></div>
+    <button class="mv-btn ft-mas mv-hide" id="ftMas">Ver más</button>
+  </section>
+
+  <% if (puedeAdministrar) { %>
+  <section id="tabHist" class="mv-hide">
+    <div class="mv-chips ft-chips" id="ftDias">
+      <button class="mv-chip on" data-d="1">Hoy</button>
+      <button class="mv-chip" data-d="7">Últimos 7 días</button>
+      <button class="mv-chip" data-d="30">Últimos 30 días</button>
+    </div>
+    <div class="ft-quien" id="ftQuien"></div>
+    <div class="ft-list" id="ftHist"></div>
+  </section>
+  <% } %>
+</div>
+
+<!-- Pantalla de la foto -->
+<div class="ft-cap" id="ftCap" aria-modal="true" role="dialog">
+  <div class="ft-cap-h">
+    <button class="mv-ib" id="ftCerrar" aria-label="Volver a la lista"><i class="bi bi-x-lg"></i></button>
+    <div class="t"><b id="ftNom"></b><small id="ftCod"></small></div>
+  </div>
+  <div class="ft-cap-b">
+    <div class="ft-ok" id="ftOk"><i class="bi bi-check-circle-fill"></i><span id="ftOkTxt">¡Foto guardada!</span></div>
+    <div class="ft-prev" id="ftPrev"></div>
+    <div class="ft-btns">
+      <button class="ft-big cam" id="ftCam"><i class="bi bi-camera-fill"></i>Sacar foto</button>
+      <button class="ft-big gal" id="ftGal"><i class="bi bi-images"></i>Galería</button>
+      <button class="ft-big save mv-hide" id="ftGuardar"><i class="bi bi-check-lg"></i>Guardar foto</button>
+    </div>
+    <div class="ft-nota" id="ftNota">Sacá la foto con buena luz y el producto centrado.</div>
+  </div>
+  <div class="ft-cap-f">
+    <button id="ftVolver"><i class="bi bi-list-ul"></i> Lista</button>
+    <button class="sig" id="ftSig">Siguiente <i class="bi bi-arrow-right"></i></button>
+  </div>
+  <input type="file" id="ftInCam" accept="image/*" capture="environment" hidden>
+  <input type="file" id="ftInGal" accept="image/*" hidden>
+</div>
+
+<script src="/js/movil/core.js?v=<%= assetVersion %>"></script>
+<script>
+(function () {
+  'use strict';
+  const PUEDE_ADMIN = <%- jsonSeguro(!!puedeAdministrar) %>;
+  const $ = id => document.getElementById(id);
+  const esc = AX.esc;
+  const nom = p => (p && String(p.nombre || '').trim()) || 'Producto sin nombre';
+  const st = { q: '', filtro: 'sin', offset: 0, items: [], hayMas: false, actual: -1, nueva: null, giro: 0, guardando: false, pedido: 0 };
+
+  // ── Progreso ──
+  function progreso(d) {
+    const hechas = Math.max(0, (d.total || 0) - (d.sin_foto || 0));
+    $('ftFaltan').textContent = d.sin_foto ? `Faltan ${d.sin_foto.toLocaleString('es-AR')} fotos` : '¡Todos tienen foto!';
+    $('ftTotal').textContent = `${hechas.toLocaleString('es-AR')} de ${(d.total || 0).toLocaleString('es-AR')} con foto`;
+    $('ftBar').style.width = d.total ? Math.round(hechas * 100 / d.total) + '%' : '0';
+  }
+
+  // ── Lista ──
+  async function cargar(mas) {
+    const n = ++st.pedido;
+    if (!mas) { st.offset = 0; st.items = []; }
+    try {
+      const d = await AX.api(`/api/fotos/productos?q=${encodeURIComponent(st.q)}&filtro=${st.filtro}&offset=${st.offset}&limit=40`);
+      if (n !== st.pedido) return;
+      st.items = st.items.concat(d.items); st.offset += d.items.length; st.hayMas = d.hay_mas;
+      progreso(d); pintar();
+    } catch (e) {
+      if (n !== st.pedido) return;
+      $('ftLista').innerHTML = `<div class="mv-empty"><i class="bi bi-wifi-off"></i>${esc(e.message)}</div>`;
+    }
+  }
+  function thumb(p) {
+    return p.foto ? `<div class="ft-thumb con"><img src="${esc(p.foto)}" alt="" loading="lazy"></div>` : `<div class="ft-thumb"><i class="bi bi-camera"></i></div>`;
+  }
+  function pintar() {
+    const L = $('ftLista');
+    if (!st.items.length) {
+      L.innerHTML = `<div class="mv-empty"><i class="bi bi-${st.filtro === 'sin' && !st.q ? 'emoji-smile' : 'search'}"></i>${st.filtro === 'sin' && !st.q ? '¡No quedan productos sin foto!' : 'No hay productos con esa búsqueda'}</div>`;
+    } else {
+      L.innerHTML = st.items.map((p, i) => `
+        <button class="ft-row ${p.tiene_foto ? 'ok' : ''}" data-i="${i}">
+          ${thumb(p)}
+          <div class="info"><div class="nm">${esc(nom(p))}</div><div class="cod">Código ${esc(p.sku)}${p.tiene_foto ? ' · ya tiene foto' : ''}</div></div>
+          <div class="go"><i class="bi bi-${p.tiene_foto ? 'arrow-repeat' : 'camera-fill'}"></i></div>
+        </button>`).join('');
+    }
+    $('ftMas').classList.toggle('mv-hide', !st.hayMas);
+  }
+  $('ftLista').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (b) abrir(Number(b.dataset.i)); });
+  $('ftMas').onclick = () => cargar(true);
+  let tq;
+  $('ftQ').addEventListener('input', e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); cargar(); }, 280); });
+  $('ftFiltros').addEventListener('click', e => {
+    const b = e.target.closest('[data-f]'); if (!b) return;
+    [...$('ftFiltros').children].forEach(x => x.classList.toggle('on', x === b));
+    st.filtro = b.dataset.f; cargar();
+  });
+
+  // ── Escanear código ──
+  $('ftScan').onclick = () => AX.scanner.abrir(async codigo => {
+    AX.scanner.cerrar();
+    try {
+      const p = await AX.api('/api/fotos/codigo/' + encodeURIComponent(codigo));
+      st.items = [p].concat(st.items.filter(x => x.sku !== p.sku));
+      pintar(); abrir(0);
+    } catch (e) { AX.toast(e.message || 'No se encontró el producto', 'err'); }
+  }, { titulo: 'Escaneá el producto' });
+
+  // ── Pantalla de la foto ──
+  function abrir(i) {
+    const p = st.items[i]; if (!p) return;
+    st.actual = i; st.nueva = null; st.giro = 0;
+    $('ftNom').textContent = nom(p);
+    $('ftCod').textContent = 'Código ' + p.sku;
+    $('ftOk').classList.remove('on');
+    mostrarPrev();
+    $('ftCap').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    if (history.state !== 'ft') history.pushState('ft', '');
+  }
+  function cerrar(desdeAtras) {
+    $('ftCap').classList.remove('open');
+    document.body.style.overflow = '';
+    if (!desdeAtras && history.state === 'ft') history.back();
+  }
+  window.addEventListener('popstate', () => { if ($('ftCap').classList.contains('open')) cerrar(true); });
+  $('ftCerrar').onclick = () => cerrar();
+  $('ftVolver').onclick = () => cerrar();
+
+  function mostrarPrev() {
+    const p = st.items[st.actual];
+    const P = $('ftPrev');
+    if (st.nueva) {
+      P.innerHTML = `<img src="${st.nueva}" alt="Foto nueva"><span class="tag">Foto nueva — revisala</span><button class="rot" id="ftRot" aria-label="Girar"><i class="bi bi-arrow-clockwise"></i></button>`;
+      $('ftRot').onclick = () => { st.giro = (st.giro + 90) % 360; procesar(st._origen); };
+      P.style.borderStyle = 'solid';
+    } else if (p && p.foto) {
+      P.innerHTML = `<img src="${esc(p.foto)}" alt="Foto actual"><span class="tag">Foto actual</span>`;
+      P.style.borderStyle = 'solid';
+    } else {
+      P.innerHTML = `<div class="vacio"><i class="bi bi-camera"></i>Todavía no tiene foto</div>`;
+      P.style.borderStyle = 'dashed';
+    }
+    $('ftGuardar').classList.toggle('mv-hide', !st.nueva);
+    $('ftCam').innerHTML = st.nueva ? '<i class="bi bi-camera-fill"></i>Sacar otra' : '<i class="bi bi-camera-fill"></i>Sacar foto';
+    $('ftNota').textContent = st.nueva ? 'Si se ve bien, tocá Guardar. Si salió torcida, girala.' : 'Sacá la foto con buena luz y el producto centrado.';
+  }
+
+  $('ftCam').onclick = () => $('ftInCam').click();
+  $('ftGal').onclick = () => $('ftInGal').click();
+  ['ftInCam', 'ftInGal'].forEach(id => $(id).addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    if (!/^image\//.test(f.type)) { AX.toast('Eso no es una imagen', 'err'); return; }
+    st._origen = f; st.giro = 0; procesar(f);
+  }));
+
+  // Achica la foto (lado mayor 1000 px, JPG) para que se vea nítida y cargue rápido
+  function procesar(file) {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const MAX = 1000, k = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+      const w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k);
+      const rot = st.giro % 180 !== 0;
+      const c = document.createElement('canvas');
+      c.width = rot ? h : w; c.height = rot ? w : h;
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+      g.translate(c.width / 2, c.height / 2); g.rotate(st.giro * Math.PI / 180);
+      g.drawImage(im, -w / 2, -h / 2, w, h);
+      let q = 0.82, data = c.toDataURL('image/jpeg', q);
+      while (data.length > 900000 && q > 0.5) { q -= 0.08; data = c.toDataURL('image/jpeg', q); }
+      URL.revokeObjectURL(url);
+      st.nueva = data; $('ftOk').classList.remove('on'); mostrarPrev();
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); AX.toast('No se pudo abrir esa foto', 'err'); };
+    im.src = url;
+  }
+
+  $('ftGuardar').onclick = async () => {
+    const p = st.items[st.actual]; if (!p || !st.nueva || st.guardando) return;
+    st.guardando = true;
+    const b = $('ftGuardar'); b.disabled = true; b.innerHTML = '<i class="bi bi-hourglass-split"></i>Guardando…';
+    try {
+      const r = await AX.api('/api/fotos/' + encodeURIComponent(p.sku), { method: 'POST', body: { imagen: st.nueva }, timeout: 45000 });
+      const eraSin = !p.tiene_foto;
+      p.foto = r.foto; p.tiene_foto = true; st.nueva = null;
+      AX.vibrar(40);
+      $('ftOkTxt').textContent = eraSin ? '¡Foto guardada!' : '¡Foto cambiada!';
+      $('ftOk').classList.add('on');
+      mostrarPrev();
+      // actualizar contador sin recargar la lista
+      if (eraSin) {
+        AX.api(`/api/fotos/productos?limit=1&filtro=todos`).then(progreso).catch(() => {});
+      }
+      pintar();
+    } catch (e) {
+      AX.toast(e.message || 'No se pudo guardar', 'err');
+    } finally {
+      st.guardando = false; b.disabled = false; b.innerHTML = '<i class="bi bi-check-lg"></i>Guardar foto';
+    }
+  };
+
+  // Siguiente: el próximo de la lista que no tenga foto (o el que sigue)
+  $('ftSig').onclick = async () => {
+    if (st.nueva && !confirm('Todavía no guardaste esta foto. ¿Pasar al siguiente igual?')) return;
+    let j = st.items.findIndex((x, i) => i > st.actual && !x.tiene_foto);
+    if (j < 0 && st.hayMas) { await cargar(true); j = st.items.findIndex((x, i) => i > st.actual && !x.tiene_foto); }
+    if (j < 0) j = st.actual + 1 < st.items.length ? st.actual + 1 : -1;
+    if (j < 0) { AX.toast('No hay más productos en la lista'); cerrar(); return; }
+    abrir(j);
+  };
+
+  // ── Historial (administrador / Inventario) ──
+  if (PUEDE_ADMIN) {
+    let dias = 1;
+    document.querySelector('.ft-tabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]'); if (!b) return;
+      document.querySelectorAll('.ft-tabs button').forEach(x => x.classList.toggle('on', x === b));
+      $('tabCargar').classList.toggle('mv-hide', b.dataset.tab !== 'cargar');
+      $('tabHist').classList.toggle('mv-hide', b.dataset.tab !== 'hist');
+      if (b.dataset.tab === 'hist') historial(); else cargar();
+    });
+    $('ftDias').addEventListener('click', e => {
+      const b = e.target.closest('[data-d]'); if (!b) return;
+      [...$('ftDias').children].forEach(x => x.classList.toggle('on', x === b));
+      dias = Number(b.dataset.d); historial();
+    });
+    async function historial() {
+      const H = $('ftHist');
+      H.innerHTML = '<div class="mv-empty"><i class="bi bi-hourglass-split"></i>Cargando…</div>';
+      try {
+        const lista = await AX.api('/api/fotos/historial?dias=' + dias);
+        const porQuien = {};
+        lista.filter(x => !x.deshecha).forEach(x => { porQuien[x.usuario] = (porQuien[x.usuario] || 0) + 1; });
+        $('ftQuien').innerHTML = Object.entries(porQuien).map(([u, n]) => `<span>${esc(u)}: ${n} foto${n === 1 ? '' : 's'}</span>`).join('');
+        if (!lista.length) { H.innerHTML = `<div class="mv-empty"><i class="bi bi-images"></i>No se cargaron fotos ${dias === 1 ? 'hoy' : 'en estos días'}</div>`; return; }
+        H.innerHTML = lista.map(x => {
+          const hora = String(x.fecha || '').replace(/^(\d{4})-(\d\d)-(\d\d) (\d\d:\d\d).*$/, (m, a, mm, d, h) => dias === 1 ? h : `${d}/${mm} ${h}`);
+          const ant = x.tenia_anterior ? `<div class="ft-thumb con"><img src="/api/fotos/historial/${x.id}/anterior" alt="Anterior" loading="lazy"></div><i class="bi bi-arrow-right flecha"></i>` : '';
+          const nue = x.vigente && x.foto ? `<div class="ft-thumb con"><img src="${esc(x.foto)}" alt="" loading="lazy"></div>` : `<div class="ft-thumb"><i class="bi bi-${x.deshecha ? 'arrow-counterclockwise' : 'image'}"></i></div>`;
+          const estado = x.deshecha ? `Deshecha${x.deshecha_por ? ' por ' + esc(x.deshecha_por) : ''}` : (x.vigente ? (x.tenia_anterior ? 'Reemplazó la anterior' : 'Foto nueva') : 'Después se cargó otra');
+          return `<div class="ft-h ${x.deshecha ? 'desh' : ''}">${ant}${nue}
+            <div class="info"><div class="nm">${esc(x.producto || x.sku)}</div><div class="meta">${esc(x.usuario)} · ${esc(hora)} · ${estado}</div></div>
+            ${x.vigente ? `<button class="ft-undo" data-undo="${x.id}" data-nom="${esc(x.producto || x.sku)}" data-ant="${x.tenia_anterior ? 1 : 0}"><i class="bi bi-arrow-counterclockwise"></i> Deshacer</button>` : ''}
+          </div>`;
+        }).join('');
+      } catch (e) { H.innerHTML = `<div class="mv-empty"><i class="bi bi-wifi-off"></i>${esc(e.message)}</div>`; }
+    }
+    $('ftHist').addEventListener('click', async e => {
+      const b = e.target.closest('[data-undo]'); if (!b) return;
+      const ok = await AX.confirmar(b.dataset.ant === '1' ? `Vuelve la foto que tenía antes "${b.dataset.nom}".` : `"${b.dataset.nom}" va a quedar sin foto.`, { titulo: '¿Deshacer esta foto?', si: 'Deshacer', peligro: true });
+      if (!ok) return;
+      try { await AX.api(`/api/fotos/historial/${b.dataset.undo}/deshacer`, { method: 'POST', body: {} }); AX.toast('Listo, se deshizo', 'ok'); historial(); }
+      catch (err) { AX.toast(err.message, 'err'); }
+    });
+  }
+
+  cargar();
+})();
+</script>
+<%- include('../partials/movil_foot') %>

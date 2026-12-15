@@ -102,6 +102,7 @@ req.session.user = {
     let perms = Array.isArray(u.permisosArray) ? u.permisosArray : [];
     if (!perms.length && typeof u.permisos === 'string') { try { perms = JSON.parse(u.permisos) || []; } catch (_) { perms = []; } }
     if (perms.length && !perms.includes('ventas') && perms.includes('distribucion')) destinoEmpleado = '/movil';
+    if (perms.length && perms.every(x => x === 'fotos')) destinoEmpleado = '/movil/fotos';
   } catch (_) {}
   // Todavía con la contraseña de fábrica: primero elige su propio usuario y contraseña
   if (claveDeFabrica) {

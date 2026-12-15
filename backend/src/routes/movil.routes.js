@@ -65,6 +65,14 @@ router.get('/vender', requirePermiso('ventas'), requireModulo('movil_vender'), (
   }));
 });
 
+// Fotos de productos: con el permiso "Fotos de productos" (o Inventario).
+router.get('/fotos', requirePermiso('fotos', 'inventario'), (req, res) => {
+  const { esSoloFotos } = require('../middlewares/auth.middleware');
+  const u = req.session.user || {};
+  const puedeAdministrar = typeof res.locals.tienePermiso === 'function' ? res.locals.tienePermiso('inventario') : false;
+  res.render('pages/movil_fotos', base(req, res, { title: 'Fotos de productos', soloFotos: esSoloFotos(u), puedeAdministrar }));
+});
+
 router.get('/precio', requireModulo('movil_vender'), (req, res) => {
   res.render('pages/movil_vender', base(req, res, {
     title: 'Consultar precio', modo: 'consulta', pedidoId: null, editarId: null, clienteInicial: null,

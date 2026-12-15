@@ -1,6 +1,13 @@
 {
   "novedades": [
     {
+      "id": "v3-10-fotos-celular",
+      "version": "3.10",
+      "fecha": "2026-12-15",
+      "titulo": "Fotos de productos desde el celular",
+      "detalle": "Nueva pantalla para sacar o elegir de la galería la foto de cada producto desde el celular: muestra primero los que no tienen foto, cuántas faltan, busca por nombre o escaneando el código, y después de guardar pasa sola al siguiente. Nuevo permiso \"Fotos de productos\" (plantilla \"Solo fotos\" en Usuarios): ese empleado entra directo a esa pantalla, ve solo nombre y código, y no puede tocar precios, stock ni nada más. También se lo podés sumar a un cajero. El administrador ve quién cargó cada foto y puede deshacerla. Además, crear, editar o borrar productos ahora exige el permiso Inventario también en el servidor."
+    },
+    {
       "id": "v3-9-2-arreglo-agregar",
       "version": "3.9.2",
       "fecha": "2026-12-14",

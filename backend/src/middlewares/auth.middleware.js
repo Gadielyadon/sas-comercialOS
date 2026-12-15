@@ -147,4 +147,30 @@ function injectUser(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requireAdmin, requirePermiso, requireAccion, tieneAccion, injectUser, RUTA_PERMISO };
+/* ── "Solo fotos": empleado cuyo ÚNICO permiso es cargar fotos de productos.
+   Para él el sistema es una lista blanca: fuera de la pantalla de fotos no puede
+   abrir ni llamar nada (lo controla el servidor, no solo lo que muestra la pantalla). ── */
+function _permisosDe(user) {
+  if (Array.isArray(user.permisosArray)) return user.permisosArray;
+  if (Array.isArray(user.permisos)) return user.permisos;
+  if (typeof user.permisos === 'string') { try { return JSON.parse(user.permisos) || []; } catch (e) { return []; } }
+  return [];
+}
+function esSoloFotos(user) {
+  if (!user) return false;
+  const role = String(user.role || '').toLowerCase();
+  if (role === 'admin' || role === 'administrador') return false;
+  const p = _permisosDe(user);
+  return p.length > 0 && p.every(x => x === 'fotos');
+}
+const SOLO_FOTOS_PERMITIDO = [/^\/movil\/fotos(\/|$)/, /^\/api\/fotos(\/|$)/, /^\/img\//, /^\/logout$/, /^\/login$/, /^\/novedades\/?$/];
+function bloqueoSoloFotos(req, res, next) {
+  const user = req.session?.user;
+  if (!esSoloFotos(user)) return next();
+  if (SOLO_FOTOS_PERMITIDO.some(rx => rx.test(req.path))) return next();
+  const quiereJson = req.path.startsWith('/api/') || req.xhr || (req.headers.accept || '').includes('application/json');
+  if (quiereJson || req.method !== 'GET') return res.status(403).json({ error: 'Tu usuario solo puede cargar fotos de productos' });
+  return res.redirect('/movil/fotos');
+}
+
+module.exports = { esSoloFotos, bloqueoSoloFotos, requireAuth, requireAdmin, requirePermiso, requireAccion, tieneAccion, injectUser, RUTA_PERMISO };

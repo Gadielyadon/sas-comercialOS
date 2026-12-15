@@ -141,6 +141,11 @@
       <i class="bi bi-file-earmark-arrow-up"></i><span class="nav-text">Importar</span>
     </a>
     <% } %>
+    <% if (typeof tienePermiso === 'undefined' || tienePermiso('fotos') || tienePermiso('inventario')) { %>
+    <a href="/movil/fotos" data-kw="fotos imagenes camara celular productos sacar foto" class="nav-item">
+      <i class="bi bi-camera"></i><span class="nav-text">Fotos de productos</span>
+    </a>
+    <% } %>
 
     <div class="nav-section-label" data-sbc="#FFD0D8" style="margin-top:10px;">Compras y gastos</div>
     <% if (typeof tienePermiso === 'undefined' || tienePermiso('proveedores')) { %>

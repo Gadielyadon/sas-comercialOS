@@ -7,7 +7,7 @@ const SALT_ROUNDS = 10;
 // Secciones que se pueden restringir a empleados
 const SECCIONES = [
   'dashboard', 'ventas', 'historial', 'caja', 'clientes', 'presupuestos',
-  'inventario', 'stock', 'proveedores', 'gastos'
+  'inventario', 'stock', 'proveedores', 'gastos', 'fotos'
 ];
 
 // Acciones sensibles — a diferencia de las secciones, estas NO se habilitan

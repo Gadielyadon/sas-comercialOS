@@ -47,10 +47,15 @@ router.get('/health', (req, res) => res.json({ ok: true, time: new Date().toISOS
 
 // ── Products ──────────────────────────────────────────────────
 router.get('/products',              productsCtrl.list);
-router.post('/products',             productsCtrl.create);
+// Crear, editar o borrar productos: solo quien tiene Inventario (o Stock para mover cantidades).
+// Antes cualquier usuario con sesión podía hacerlo llamando directo al servidor.
+const { requirePermiso: _rp } = require('../middlewares/auth.middleware');
+const _inv = _rp('inventario');
+const _invStock = _rp('inventario', 'stock');
+router.post('/products',             _inv, productsCtrl.create);
 // Asignar IVA masivo (una sola operación en el servidor; todo o nada)
-router.post('/products/bulk-iva',    productsCtrl.bulkIva);
-router.post('/products/bulk-modo-precio', productsCtrl.bulkModoPrecio);
+router.post('/products/bulk-iva',    _inv, productsCtrl.bulkIva);
+router.post('/products/bulk-modo-precio', _inv, productsCtrl.bulkModoPrecio);
 // GET /api/products/next-sku — devuelve el próximo SKU corto automático
 router.get('/products/next-sku', (req, res) => {
   try {
@@ -96,10 +101,10 @@ router.get('/products/categories', (req, res) => {
 });
 
 router.get('/products/:sku',         productsCtrl.getBySku);
-router.put('/products/:sku',         productsCtrl.update);
-router.patch('/products/:sku/stock', productsCtrl.adjustStock);
-router.post('/products/:sku/transfer', productsCtrl.transfer);
-router.delete('/products/:sku',      productsCtrl.remove);
+router.put('/products/:sku',         _inv, productsCtrl.update);
+router.patch('/products/:sku/stock', _invStock, productsCtrl.adjustStock);
+router.post('/products/:sku/transfer', _invStock, productsCtrl.transfer);
+router.delete('/products/:sku',      _inv, productsCtrl.remove);
 router.get('/products.csv',          productsCtrl.exportCsv);
 router.get('/products.xlsx',         productsCtrl.exportXlsx);
 

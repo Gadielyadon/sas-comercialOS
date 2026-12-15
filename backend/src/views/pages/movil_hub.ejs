@@ -60,6 +60,9 @@
     <% if (tp('stock')) { %>
     <a class="mv-tile" href="/stock"><i class="bi bi-clipboard2-check" style="background:#9333ea"></i><div><b>Stock</b><small>Faltantes y conteo</small></div></a>
     <% } %>
+    <% if (tp('fotos') || tp('inventario')) { %>
+    <a class="mv-tile" href="/movil/fotos"><i class="bi bi-camera" style="background:#0F6E56"></i><div><b>Fotos de productos</b><small>Sacar y subir fotos</small></div></a>
+    <% } %>
     <a class="mv-tile" href="/dashboard"><i class="bi bi-grid-3x3-gap" style="background:#334155"></i><div><b>Sistema completo</b><small>Todas las secciones</small></div></a>
   </div>
 

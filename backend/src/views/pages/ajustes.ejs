@@ -977,6 +977,7 @@
           <button type="button" onclick="aplicarPlantilla('preventista')">Vendedor de calle</button>
           <button type="button" onclick="aplicarPlantilla('repartidor')">Repartidor</button>
           <% } %>
+          <button type="button" onclick="aplicarPlantilla('fotos')" title="Entra directo a cargar fotos de productos y no puede hacer nada más">Solo fotos</button>
         </div>
         <%
         const _grupos = [
@@ -996,6 +997,7 @@
             {key:'stock',        label:'Stock',              extra:'vencimientos y mermas'},
             {key:'pedidos',      label:'Pedidos de reposición'},
             {key:'importar',     label:'Importar Excel'},
+            {key:'fotos',        label:'Fotos de productos', extra:'solo sacar y subir fotos, desde el celular'},
           ]},
           { t: 'Compras y gastos', items: [
             {key:'proveedores',  label:'Proveedores'},
@@ -1933,7 +1935,7 @@ async function cargarUsuarios() {
     </tr>`).join('');
 }
 
-const SECCIONES_KEYS = ['dashboard','ventas','historial','reportes','caja','clientes','presupuestos','inventario','stock','pedidos','proveedores','gastos','importar','distribucion'];
+const SECCIONES_KEYS = ['dashboard','ventas','historial','reportes','caja','clientes','presupuestos','inventario','stock','pedidos','proveedores','gastos','importar','distribucion','fotos'];
 // Lo que ve un empleado nuevo (igual que el servidor: PERMISOS_DEFAULT_EMPLEADO)
 const PERMISOS_DEFAULT = ['dashboard','ventas','historial','caja','pedidos'];
 const PLANTILLAS = {
@@ -1942,6 +1944,7 @@ const PLANTILLAS = {
   repositor:   ['inventario','stock','pedidos'],
   preventista: ['distribucion','clientes'],
   repartidor:  ['distribucion','clientes','ventas','caja'],
+  fotos:       ['fotos'],
 };
 function aplicarPlantilla(nombre) { setPermisosActivos(PLANTILLAS[nombre] || []); }
 let _usuariosExistentes = [];

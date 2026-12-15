@@ -238,6 +238,9 @@ app.use((req, res, next) => {
   next();
 });
 
+// ── Usuario "solo fotos": fuera de la pantalla de fotos no puede abrir ni llamar nada ──
+app.use(require('./middlewares/auth.middleware').bloqueoSoloFotos);
+
 
 // ── Init schemas ──────────────────────────────────────────────
 // 1. Sucursales PRIMERO (crea tabla + columna sucursal_id en las demás)
@@ -591,6 +594,7 @@ try {
 
 // Versión para celular (vender, tomar pedidos, hoja de ruta)
 try {
+  app.use('/api/fotos', require('./routes/fotos.routes'));
   app.use('/movil', require('./routes/movil.routes'));
   console.log('✅  Móvil OK');
 } catch(e) { console.log('⚠️   movil.routes error:', e.message); }

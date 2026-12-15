@@ -220,3 +220,30 @@ Después se abre el Punto de Venta con el carrito cargado (a los precios del pre
   * Búsqueda de direcciones: Nominatim, como máximo 1 por segundo.
   * Escáner en iPhone: ZXing desde cdn.jsdelivr.
 * **Pruebas**: `node --test` desde `backend`.
+
+
+## 8. Fotos de productos desde el celular (v3.10)
+
+**Para qué sirve:** que un empleado le saque foto a cada producto con el celular, sin poder tocar nada más.
+
+**Cómo se habilita**
+1. Ajustes → Usuarios → nuevo usuario (o editar uno que ya exista).
+2. En "Qué puede usar":
+   - **Solo fotos** (plantilla): el empleado entra directo a la pantalla de fotos y no puede abrir nada más del sistema.
+   - O sumarle la casilla **Fotos de productos** a un cajero: sigue vendiendo como siempre y además le aparece "Fotos de productos" en el menú y en el inicio del celular.
+
+**Cómo se usa (empleado)**
+- Arriba dice cuántas fotos faltan. La lista muestra primero los productos sin foto.
+- Buscar por nombre o tocar el botón de código de barras y escanear el producto.
+- Tocar el producto → **Sacar foto** (abre la cámara) o **Galería** → revisar (se puede girar) → **Guardar foto** → **Siguiente**.
+- La foto se achica sola para que cargue rápido. Se publica al toque.
+
+**Qué ve y qué no**
+- Ve solo nombre, código y la foto. No ve precios, costos ni stock.
+- No puede cambiar nombre, precio ni stock, ni vender, ni borrar fotos: el servidor se lo rechaza.
+
+**Control (administrador)**
+- En la pantalla de fotos, pestaña **Cargadas**: quién cargó cada foto y a qué hora (hoy, 7 o 30 días).
+- **Deshacer**: vuelve la foto que había antes, o deja el producto sin foto si no tenía.
+
+**Cambio de seguridad que viene con esta versión:** crear, editar o borrar productos ahora exige el permiso **Inventario** también en el servidor (antes un usuario sin Inventario podía hacerlo llamando directo al sistema, aunque no viera la pantalla). Los que ya tienen Inventario y el administrador siguen igual.
