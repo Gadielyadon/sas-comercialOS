@@ -468,6 +468,19 @@ router.get('/pdf/:sale_id', async (req, res) => {
       y += 16;
     }
 
+    // Descuento / redondeo / recargo de la venta: una línea para que los ítems sumen el total facturado
+    {
+      const sumaItems = items.reduce((a, it) => a + Number(it.subtotal || 0), 0);
+      const dif = Math.round((Number(factura.importe_total || 0) - sumaItems) * 100) / 100;
+      if (Math.abs(dif) >= 0.01) {
+        doc.font('Helvetica-Oblique')
+          .text(dif < 0 ? 'Bonificación (descuento / redondeo)' : 'Recargo / redondeo', colX[1], y, { width: 260 })
+          .text(`${dif < 0 ? '-' : ''}$${Math.abs(dif).toFixed(2)}`, colX[4], y, { width: 60, align: 'right' });
+        doc.font('Helvetica');
+        y += 16;
+      }
+    }
+
     doc.moveTo(50, y + 4).lineTo(545, y + 4).stroke();
     y += 14;
 

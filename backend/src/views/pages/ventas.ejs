@@ -1704,8 +1704,9 @@
             <div class="res-row" id="discRow" style="display:none;"><span>Descuento</span><span id="discVal">-$0,00</span></div>
             <div class="res-row" id="netoRow" style="display:none;"><span>Neto</span><span id="netoVal">$0,00</span></div>
             <div class="res-row" id="ivaRow" style="display:none;"><span>IVA</span><span id="ivaVal">$0,00</span></div>
+            <div class="res-row" id="redRow" style="display:none;"><span>Redondeo</span><span id="redVal">$0,00</span></div>
             <div class="res-total pv-total">
-              <span>TOTAL</span>
+              <span>TOTAL <button type="button" class="pv-redondear" id="btnRedondear" onclick="abrirRedondeoTotal()" title="Redondear el total (cobrar un monto redondo)" disabled><i class="bi bi-pencil"></i> Redondear</button></span>
               <span id="totalVal">$0,00</span>
             </div>
           </div>
@@ -2982,7 +2983,7 @@ function renderCartList(){
       ${thumb}
       <div class="pv-info">
         <div class="cart-card-name" title="${_esc(item.name)}">${_esc(item.name)}${etiqueta}</div>
-        <div class="cart-card-unit"><span class="cart-price-editable" onclick="event.stopPropagation();editarPrecioItem('${_esc(skuJs)}', ${item.price})" title="Tocá para cambiar el precio">${fmt(item.price)}${unidadTxt}${item.precioEditado ? ' <b class="pv-edit" title="Precio modificado a mano">✎</b>' : ''}</span>${(_mostrarNetoPos && item.iva > 0) ? `<span class="pv-neto-u"> · s/IVA ${fmt(item.price / (1 + item.iva / 100))}</span>` : ''}</div>
+        <div class="cart-card-unit">${(item.precioEditado && item.price_original != null && Math.abs(item.price_original - item.price) > 0.001) ? `<s class="pv-orig" title="Precio real">${fmt(item.price_original)}</s> ` : ''}<span class="cart-price-editable${item.precioEditado ? ' pv-editado' : ''}" onclick="event.stopPropagation();editarPrecioItem('${_esc(skuJs)}', ${item.price})" title="${item.precioEditado ? 'Precio cambiado a mano' : 'Tocá para cambiar el precio'}">${fmt(item.price)}${unidadTxt}</span><button type="button" class="pv-lapiz${item.precioEditado ? ' on' : ''}" onclick="event.stopPropagation();editarPrecioItem('${_esc(skuJs)}', ${item.price})" title="Cambiar o redondear el precio" aria-label="Cambiar el precio de ${_esc(item.name)}"><i class="bi bi-pencil"></i></button>${(_mostrarNetoPos && item.iva > 0) ? `<span class="pv-neto-u"> · s/IVA ${fmt(item.price / (1 + item.iva / 100))}</span>` : ''}</div>
       </div>
       <div class="qty-ctrl">
         <button class="qty-btn" onclick="event.stopPropagation();chgQty('${_esc(skuJs)}',-1)" aria-label="Restar uno"><i class="bi bi-dash"></i></button>
@@ -3019,53 +3020,166 @@ function chgQty(sku,d){
 function editarPrecioItem(sku, precioActual) {
   const item = cart.find(i => i.sku === sku);
   if (!item) return;
-  const id = 'ci-' + CSS.escape(sku);
-  const el = document.getElementById(id);
-  if (!el) return;
-
-  // Buscar el div de precio visible en desktop
-  const precioDiv = el.querySelector('.cart-card-price');
-  if (!precioDiv) return;
-
-  const inp = document.createElement('input');
-  inp.type = 'number';
-  inp.min = '0';
-  inp.step = '1';
-  inp.value = precioActual;
-  inp.style.cssText = 'width:90px;padding:2px 6px;border-radius:5px;border:2px solid var(--color-primary);background:var(--bg-surface);color:var(--text-primary);font-size: 16px;font-weight:700;font-family:var(--font-mono);text-align:right;outline:none;';
-
-  // Guardar contenido original
-  const contenidoOriginal = precioDiv.innerHTML;
-  precioDiv.innerHTML = '';
-  precioDiv.appendChild(inp);
-  inp.focus();
-  inp.select();
-
-  function confirmar() {
-    const nuevo = parseFloat(inp.value);
-    if (!isNaN(nuevo) && nuevo >= 0) {
+  const real = (item.price_original != null) ? Number(item.price_original) : Number(item.price);
+  AxRedondeo.abrir({
+    titulo: 'Precio de ' + item.name,
+    etiquetaReal: 'Precio real',
+    real,
+    actual: Number(item.price),
+    pie: item.qty !== 1 ? ('× ' + String(item.qty).replace('.', ',') + ' = ') : '',
+    cantidad: Number(item.qty) || 1,
+    editado: !!item.precioEditado,
+    textoQuitar: 'Volver al precio real',
+    aplicar(nuevo) {
       // Guardamos con qué precio venía justo ANTES de tocarlo a mano (una sola vez).
       // Usamos item.price (el precio efectivo: ya incluye escalón/promo) y no price_base,
       // para que el descuento por cantidad no se cuente como descuento manual del cajero.
       if (item.price_original === undefined || item.price_original === null) {
         item.price_original = item.price;
+        item._price_base_prev = item.price_base;
       }
-      item.price      = nuevo;
-      item.price_base = nuevo;
-      item.precioEditado = true;
-      renderCartList();
-      updateTotals();
-    } else {
-      precioDiv.innerHTML = contenidoOriginal;
-    }
-  }
-
-  inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); confirmar(); }
-    if (e.key === 'Escape') { precioDiv.innerHTML = contenidoOriginal; }
+      item.price = nuevo; item.price_base = nuevo; item.precioEditado = true;
+      if (Math.abs(nuevo - item.price_original) < 0.001) { item.precioEditado = false; }
+      renderCartList(); updateTotals();
+    },
+    quitar() {
+      if (item.price_original != null) item.price = item.price_original;
+      if (item._price_base_prev !== undefined) item.price_base = item._price_base_prev;
+      item.precioEditado = false; item.price_original = null; delete item._price_base_prev;
+      renderCartList(); updateTotals();
+    },
   });
-  inp.addEventListener('blur', confirmar);
 }
+
+// Redondear el total: el cajero escribe a cuánto cobrar (o toca una sugerencia)
+function abrirRedondeoTotal() {
+  if (!cart.length) return;
+  const { base, total } = getBaseTotal();
+  AxRedondeo.abrir({
+    titulo: 'Redondear el total',
+    etiquetaReal: 'Total real',
+    real: base,
+    actual: total,
+    editado: !!_redondeo,
+    textoQuitar: 'Quitar redondeo',
+    limite: PUEDE_DESC_POS ? null : Math.max(base * 0.10, 100),
+    aplicar(nuevo) {
+      _redondeo = Math.abs(nuevo - base) < 0.005 ? null : { base, a: nuevo };
+      updateTotals();
+    },
+    quitar() { _redondeo = null; updateTotals(); },
+  });
+}
+
+// ── Ventanita para cambiar/redondear un monto ──
+const AxRedondeo = (function () {
+  let ov = null, cfg = null;
+  const r2 = n => Math.round(n * 100) / 100;
+  function parse(t) {
+    t = String(t || '').trim().replace(/\$|\s/g, '');
+    if (!t) return NaN;
+    if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+    return parseFloat(t);
+  }
+  function sugerencias(v) {
+    const abajo = new Set(), arriba = new Set();
+    if (v % 1 > 0.004) abajo.add(Math.floor(v));
+    [10, 50, 100, 500, 1000].forEach(m => {
+      if (m >= 500 && v < m * 4) return;
+      const f = Math.floor(v / m) * m, c = Math.ceil(v / m) * m;
+      if (f > 0 && Math.abs(f - v) > 0.004) abajo.add(f);
+      if (m <= 100 && Math.abs(c - v) > 0.004) arriba.add(c);
+    });
+    return {
+      abajo: [...abajo].sort((a, b) => b - a).slice(0, 3),
+      arriba: [...arriba].sort((a, b) => a - b).slice(0, 2),
+    };
+  }
+  function crear() {
+    ov = document.createElement('div');
+    ov.className = 'axr-ov';
+    ov.innerHTML = `
+      <div class="axr-card" role="dialog" aria-modal="true" aria-labelledby="axrT">
+        <div class="axr-t" id="axrT"></div>
+        <div class="axr-real"></div>
+        <label class="axr-lbl" for="axrIn">Cobrar</label>
+        <div class="axr-in"><span>$</span><input id="axrIn" inputmode="decimal" autocomplete="off"></div>
+        <div class="axr-pie"></div>
+        <div class="axr-chips"></div>
+        <div class="axr-dif"></div>
+        <div class="axr-btns">
+          <button type="button" class="axr-quitar"></button>
+          <span style="flex:1"></span>
+          <button type="button" class="axr-cancel">Cancelar</button>
+          <button type="button" class="axr-ok">Aplicar</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    ov.addEventListener('mousedown', e => { if (e.target === ov) cerrar(); });
+    ov.querySelector('.axr-cancel').onclick = cerrar;
+    ov.querySelector('.axr-ok').onclick = aplicar;
+    ov.querySelector('.axr-quitar').onclick = () => { const c = cfg; cerrar(); c.quitar && c.quitar(); };
+    ov.querySelector('.axr-chips').addEventListener('click', e => {
+      const b = e.target.closest('[data-v]'); if (!b) return;
+      ov.querySelector('#axrIn').value = String(b.dataset.v).replace('.', ',');
+      actualizar(); aplicar();
+    });
+    const inp = ov.querySelector('#axrIn');
+    inp.addEventListener('input', actualizar);
+    // Teclas: que no lleguen a los atajos del punto de venta
+    ov.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); aplicar(); }
+      else if (e.key === 'Escape') { e.preventDefault(); cerrar(); }
+    });
+    ov.addEventListener('keyup', e => e.stopPropagation());
+  }
+  function actualizar() {
+    const v = parse(ov.querySelector('#axrIn').value);
+    const d = ov.querySelector('.axr-dif'), ok = ov.querySelector('.axr-ok');
+    ov.querySelector('.axr-pie').textContent = (cfg.pie && isFinite(v)) ? cfg.pie + fmt(r2(v * cfg.cantidad)) : '';
+    if (!isFinite(v) || v < 0) { d.textContent = 'Escribí un monto'; d.className = 'axr-dif'; ok.disabled = true; return; }
+    const dif = r2(v - cfg.real);
+    if (cfg.limite != null && Math.abs(dif) > cfg.limite + 0.004) {
+      d.textContent = 'Diferencia muy grande: para más del 10% hace falta permiso de descuentos';
+      d.className = 'axr-dif mal'; ok.disabled = true; return;
+    }
+    ok.disabled = false;
+    d.className = 'axr-dif ' + (dif < 0 ? 'baja' : dif > 0 ? 'sube' : '');
+    d.textContent = dif === 0 ? 'Sin cambios' : (dif < 0 ? 'Cobrás ' + fmt(-dif) + ' menos' : 'Cobrás ' + fmt(dif) + ' más');
+  }
+  function aplicar() {
+    const v = r2(parse(ov.querySelector('#axrIn').value));
+    if (!isFinite(v) || v < 0 || ov.querySelector('.axr-ok').disabled) return;
+    const c = cfg; cerrar(); c.aplicar(v);
+  }
+  function cerrar() {
+    if (!ov) return;
+    ov.classList.remove('open');
+    cfg = null;
+    try { focusScanner(); } catch (_) {}
+  }
+  function abrir(c) {
+    if (!ov) crear();
+    cfg = c;
+    ov.querySelector('.axr-t').textContent = c.titulo;
+    ov.querySelector('.axr-real').innerHTML = `${c.etiquetaReal}: <b>${fmt(c.real)}</b>`;
+    const sg = sugerencias(c.real);
+    const lim = c.limite;
+    const chip = (v, cls) => (lim != null && Math.abs(v - c.real) > lim + 0.004) ? '' : `<button type="button" class="${cls}" data-v="${v}">${fmt(v)}</button>`;
+    ov.querySelector('.axr-chips').innerHTML = sg.abajo.map(v => chip(v, 'baja')).join('') + sg.arriba.map(v => chip(v, 'sube')).join('');
+    const q = ov.querySelector('.axr-quitar');
+    q.textContent = c.textoQuitar || 'Quitar';
+    q.style.visibility = c.editado ? 'visible' : 'hidden';
+    const inp = ov.querySelector('#axrIn');
+    inp.value = String(r2(c.actual)).replace('.', ',');
+    actualizar();
+    ov.classList.add('open');
+    setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  }
+  return { abrir, cerrar, _sugerencias: sugerencias };
+})();
 
 function removeItem(sku){
   cart=cart.filter(i=>i.sku!==sku);
@@ -3081,6 +3195,7 @@ function removeItem(sku){
 function clearCart(){
   const skus=cart.map(i=>i.sku);
   cart=[];
+  _redondeo=null;
   presupuestoOrigenId = null;
   skus.forEach(updateCardState);
   renderCartList();
@@ -3103,9 +3218,19 @@ function getDiscount(sub){
   if(v<=0)return 0;
   return discType==='pct'?sub*(Math.min(v,100)/100):Math.min(v,sub);
 }
+// Redondeo del total elegido por el cajero: { base: total sin redondear, a: monto a cobrar }.
+// Si cambia el carrito o el descuento, el redondeo deja de valer solo (hay que volver a elegirlo).
+const PUEDE_DESC_POS = <%- jsonSeguro(typeof tieneAccion === 'function' ? !!tieneAccion('dar_descuentos') : true) %>;
+let _redondeo = null;
 function getBaseTotal(){
   const sub=cart.reduce((s,i)=>s+i.price*i.qty,0),disc=getDiscount(sub);
-  return{sub,disc,total:Math.max(0,sub-disc)};
+  const base=Math.max(0,sub-disc);
+  let red=0;
+  if(_redondeo){
+    if(Math.abs(_redondeo.base-base)<0.005 && cart.length) red=Math.round((_redondeo.a-base)*100)/100;
+    else _redondeo=null;
+  }
+  return{sub,disc,red,base,total:Math.max(0,red?Math.round((base+red)*100)/100:base)};
 }
 /* ── Tipo de comprobante ── */
 let _tipoComprobante = 'venta';
@@ -3126,9 +3251,13 @@ function setComprobante(tipo) {
 }
 
 function updateTotals(){
-  const{sub,disc,total}=getBaseTotal();
+  const{sub,disc,red,total}=getBaseTotal();
   document.getElementById('subtotalVal').textContent=fmt(sub);
   document.getElementById('totalVal').textContent=fmt(total);
+  const rr=document.getElementById('redRow');
+  if(rr){ rr.style.display=red?'flex':'none'; document.getElementById('redVal').textContent=(red<0?'-':'+')+fmt(Math.abs(red)); }
+  const br=document.getElementById('btnRedondear');
+  if(br){ br.disabled=!cart.length; br.classList.toggle('on',!!red); br.innerHTML=red?'<i class="bi bi-pencil"></i> Redondeado':'<i class="bi bi-pencil"></i> Redondear'; }
 
   const dr=document.getElementById('discRow');
   dr.style.display=disc>0?'flex':'none';
@@ -3154,7 +3283,7 @@ function updateTotals(){
         netoTotal += linea;
       }
     });
-    if (disc > 0) { const r = (total / sub); netoTotal *= r; ivaTotal *= r; }
+    if (sub > 0 && Math.abs(total - sub) > 0.005) { const r = (total / sub); netoTotal *= r; ivaTotal *= r; }
   }
   const netoRow = document.getElementById('netoRow');
   const ivaRow  = document.getElementById('ivaRow');
@@ -4000,6 +4129,7 @@ async function confirmSale() {
     discount_pct: pctVal,
     discount_fixed: fixedVal,
     recargo_pct: recargoVal,
+    redondeo: getBaseTotal().red || 0,
     cliente_id: clienteId || null,
     es_cuenta_corriente: isCuentaCorriente ? 1 : 0,
     sucursal_id: SUCURSAL_ID,
@@ -4085,7 +4215,7 @@ async function confirmSale() {
 }
 
 function mostrarExito(conRecargo,metodoFinal,isEfectivo,received,offline){
-  const { sub, disc } = getBaseTotal();
+  const { sub, disc, red } = getBaseTotal();
   const clienteNombre = (document.getElementById('posClienteSearch')?.value || '').trim() || 'Consumidor Final';
   const vuelto = isEfectivo && !mixtoActivo && received > 0 ? Math.max(received-conRecargo,0) : 0;
 
@@ -4095,6 +4225,7 @@ function mostrarExito(conRecargo,metodoFinal,isEfectivo,received,offline){
     metodo: metodoFinal,
     subtotal: sub,
     descuento: disc,
+    redondeo: red || 0,
     total: conRecargo,
     recibido: isEfectivo && !mixtoActivo ? received : null,
     vuelto,
@@ -4373,6 +4504,8 @@ function construirHtmlTicket(esCopia) {
     ? `<div class="tot-row"><span>Subtotal</span><span>${fmt(lastSaleData.subtotal)}</span></div>` : ''}
   ${lastSaleData.descuento > 0
     ? `<div class="tot-row"><span>Descuento</span><span>- ${fmt(lastSaleData.descuento)}</span></div>` : ''}
+  ${lastSaleData.redondeo
+    ? `<div class="tot-row"><span>Redondeo</span><span>${lastSaleData.redondeo < 0 ? '- ' : '+ '}${fmt(Math.abs(lastSaleData.redondeo))}</span></div>` : ''}
 
   <div class="tot-row tot-main">
     <span>Total</span>
@@ -6933,6 +7066,45 @@ function buscarVerificador(q) {
      PUNTO DE VENTA v3.9 — productos a la izquierda, carrito a la derecha
      (solo diseño: la lógica de cobro, AFIP, offline y atajos no cambia)
      ══════════════════════════════════════════════════════════════ -->
+
+<style id="pos-redondeo">
+  .pv-lapiz { width: 20px; height: 20px; margin-left: 4px; padding: 0; border: none; border-radius: 5px; background: transparent; color: var(--text-secondary); opacity: .55; font-size: 11px; line-height: 1; cursor: pointer; vertical-align: middle; display: inline-flex; align-items: center; justify-content: center; }
+  .pv-lapiz:hover, .pv-lapiz:focus-visible { opacity: 1; color: var(--color-primary); background: rgba(27,79,216,.08); }
+  .pv-lapiz.on { opacity: 1; color: #d97706; }
+  .pv-orig { color: var(--text-secondary); opacity: .7; font-size: .92em; }
+  .cart-price-editable.pv-editado { color: #b45309 !important; }
+  .pos-right .cart-card-unit { overflow: visible !important; white-space: normal !important; }
+  .pv-redondear { margin-left: 8px; padding: 2px 8px; border: 1px solid var(--border-color); border-radius: 999px; background: transparent; color: var(--text-secondary); font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: 0; cursor: pointer; vertical-align: middle; text-transform: none; }
+  .pv-redondear i { font-size: 10.5px; }
+  .pv-redondear:hover:not(:disabled) { border-color: var(--color-primary); color: var(--color-primary); }
+  .pv-redondear.on { border-color: #f59e0b; color: #b45309; background: rgba(245,158,11,.08); }
+  .pv-redondear:disabled { opacity: .35; cursor: default; }
+  #redVal { color: #b45309; font-weight: 700; }
+  .axr-ov { position: fixed; inset: 0; z-index: 5000; background: rgba(15,27,51,.45); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .axr-ov.open { display: flex; }
+  .axr-card { width: 100%; max-width: 360px; background: var(--bg-surface, #fff); color: var(--text-primary); border-radius: 18px; padding: 20px 20px 16px; box-shadow: 0 24px 60px rgba(0,0,0,.25); font-family: var(--font-body); }
+  .axr-t { font-size: 16px; font-weight: 800; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .axr-real { font-size: 14px; color: var(--text-secondary); margin-top: 4px; }
+  .axr-lbl { display: block; font-size: 12.5px; font-weight: 800; color: var(--text-secondary); margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .4px; }
+  .axr-in { display: flex; align-items: center; gap: 6px; border: 2px solid var(--color-primary); border-radius: 12px; padding: 0 12px; background: var(--bg-surface, #fff); }
+  .axr-in span { font-size: 20px; font-weight: 700; color: var(--text-secondary); }
+  .axr-in input { flex: 1; min-width: 0; height: 50px; border: none; outline: none; background: transparent; color: var(--text-primary); font-size: 24px; font-weight: 800; font-family: var(--font-mono); }
+  .axr-pie { font-size: 13px; color: var(--text-secondary); margin-top: 6px; min-height: 0; }
+  .axr-pie:empty { display: none; }
+  .axr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .axr-chips:empty { display: none; }
+  .axr-chips button { padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--border-color); background: var(--bg-surface-2, #f3f6fb); color: var(--text-primary); font: inherit; font-size: 14px; font-weight: 700; font-family: var(--font-mono); cursor: pointer; }
+  .axr-chips button.baja { border-color: rgba(18,163,109,.35); }
+  .axr-chips button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+  .axr-dif { margin-top: 10px; font-size: 13.5px; font-weight: 700; color: var(--text-secondary); }
+  .axr-dif.baja { color: #0F7A55; } .axr-dif.sube { color: #b45309; } .axr-dif.mal { color: #b91c1c; }
+  .axr-btns { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
+  .axr-btns button { height: 42px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .axr-quitar { border: none; background: transparent; color: #b45309; padding: 0 4px !important; }
+  .axr-cancel { border: 1.5px solid var(--border-color); background: transparent; color: var(--text-primary); }
+  .axr-ok { border: none; background: var(--color-primary); color: #fff; }
+  .axr-ok:disabled { opacity: .45; cursor: default; }
+</style>
 <style id="pos-v39">
   /* Proporciones: el carrito tiene ancho fijo y usa todo el alto */
   @media (min-width: 861px) {

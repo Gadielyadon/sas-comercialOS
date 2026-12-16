@@ -240,6 +240,7 @@ router.get('/ventas/buscar', (req, res) => {
         COALESCE(s.discount_pct, 0)   AS discount_pct,
         COALESCE(s.discount_fixed, 0) AS discount_fixed,
         COALESCE(s.recargo_pct, 0)    AS recargo_pct,
+        COALESCE(s.redondeo, 0)       AS redondeo,
         s.usuario,
         COALESCE(s.monto_mixto2, NULL) AS monto_mixto2,
         COALESCE(s.status,'completada') AS status,

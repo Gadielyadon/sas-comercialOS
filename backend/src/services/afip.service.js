@@ -486,6 +486,31 @@ function resolveItemIvaPct(item) {
   return ivaPct;
 }
 
+// La factura tiene que ser por lo que se COBRÓ. Los ítems se guardan a precio de lista,
+// así que si la venta tuvo descuento general, redondeo o recargo, se reparte esa diferencia
+// entre los ítems (proporcional) para que la suma dé exactamente el total cobrado.
+function ajustarItemsAlTotal(items, totalObjetivo) {
+  const T = round2(Number(totalObjetivo));
+  if (!items.length || !(T > 0)) return items;
+  const subs = items.map(resolveItemSubtotal);
+  const S = round2(subs.reduce((a, b) => a + b, 0));
+  if (!(S > 0) || Math.abs(S - T) < 0.01) return items;
+  const f = T / S;
+  let acum = 0;
+  const out = items.map((it, i) => {
+    const nuevo = round2(subs[i] * f);
+    acum += nuevo;
+    return { ...it, subtotal: nuevo };
+  });
+  // Los centavos que sobran o faltan por redondear van al ítem más grande
+  const dif = round2(T - acum);
+  if (dif !== 0) {
+    let k = 0; out.forEach((x, i) => { if (x.subtotal > out[k].subtotal) k = i; });
+    out[k] = { ...out[k], subtotal: round2(out[k].subtotal + dif) };
+  }
+  return out;
+}
+
 function calcularImportes(items, tipoCbte) {
   if (tipoCbte === TIPO_CBTE.C) {
     const subtotal = items.reduce((acc, item) => acc + resolveItemSubtotal(item), 0);
@@ -722,7 +747,7 @@ async function emitirFactura({ sale_id, tipo, cliente, servicio }) {
   const sale = get(`SELECT * FROM sales WHERE id = ?`, [sale_id]);
   if (!sale) throw new Error(`Venta #${sale_id} no encontrada`);
 
-  const items = getSaleItemsForAfip(sale_id);
+  const items = ajustarItemsAlTotal(getSaleItemsForAfip(sale_id), sale.total);
   if (!items.length) {
     throw new Error('La venta no tiene items');
   }
@@ -919,7 +944,8 @@ async function emitirNotaCredito({ sale_id, motivo }) {
   // Recalculamos neto/IVA/exento igual que al facturar, a partir de los
   // mismos items de la venta — así el desglose por alícuota coincide
   // exactamente con lo que se le declaró a AFIP en su momento.
-  const items = getSaleItemsForAfip(sale_id);
+  // Por el mismo importe que la factura original (aunque esa factura sea de antes de este ajuste)
+  const items = ajustarItemsAlTotal(getSaleItemsForAfip(sale_id), factura.importe_total);
   const imp = calcularImportes(items, Number(factura.tipo_cbte));
 
   const docInfo = buildDocInfo({ cuit: factura.cliente_cuit || '' });
@@ -1099,6 +1125,8 @@ async function testConexion() {
 }
 
 module.exports = {
+  ajustarItemsAlTotal,
+  calcularImportes,
   _internos: { obtenerToken, nuevoClienteAfip, afipCall, normalizeArray, URLS },
   initAfipSchema,
   emitirFactura,

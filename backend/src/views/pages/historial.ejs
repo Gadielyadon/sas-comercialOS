@@ -638,9 +638,10 @@ function renderTabla(ventas) {
 
     const extraInfo = [
       v.usuario ? `Vendedor: <strong>${v.usuario}</strong>` : null,
-      tieneDesc ? `Subtotal: <strong>${fmt(v.subtotal||0)}</strong>` : null,
+      (tieneDesc || Number(v.redondeo)) ? `Subtotal: <strong>${fmt(v.subtotal||0)}</strong>` : null,
       tieneDesc ? `<span style="color:#dc2626;">Descuento${Number(v.discount_pct)>0?` (${Number(v.discount_pct)}%)`:' ($)'}: <strong>−${fmt(descMonto)}</strong></span>` : null,
       nEditados > 0 ? `<span style="color:#b45309;">Precios editados: <strong>${nEditados}</strong>${ajusteMan>0?` · resignado <strong>−${fmt(ajusteMan)}</strong>`:''}</span>` : null,
+      Number(v.redondeo) ? `<span style="color:#b45309;">Redondeo: <strong>${Number(v.redondeo) < 0 ? '−' : '+'}${fmt(Math.abs(Number(v.redondeo)))}</strong></span>` : null,
       Number(v.recargo_pct) > 0 ? `Recargo: <strong>+${Number(v.recargo_pct)}%</strong>` : null,
       esMixto && tieneMontosDetalle
         ? `<span style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -977,6 +978,8 @@ async function reimprimirTicket(id) {
     <thead><tr><th>Producto</th><th style="text-align:center;">Cant</th><th style="text-align:right;">Total</th></tr></thead>
     <tbody>${itemsHtml}</tbody>
   </table>
+  ${Number(v.descuento_monto) > 0 ? `<div class="tot-row"><span>Descuento</span><span>- ${money(v.descuento_monto)}</span></div>` : ''}
+  ${Number(v.redondeo) ? `<div class="tot-row"><span>Redondeo</span><span>${Number(v.redondeo) < 0 ? '- ' : '+ '}${money(Math.abs(Number(v.redondeo)))}</span></div>` : ''}
   <div class="tot-row tot-main"><span>Total</span><span>${money(v.total)}</span></div>
   <div class="line-dashed"></div>
   <div class="meta-row bold"><span>Pagos:</span><span></span></div>

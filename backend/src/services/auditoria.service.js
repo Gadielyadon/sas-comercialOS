@@ -150,6 +150,7 @@ function listar({ sucursal_id = null, tipo = null, usuario = null, desde = null,
 function etiquetaTipo(tipo) {
   const map = {
     precio_manual: 'Cambio de precio manual',
+    redondeo:      'Redondeo del total',
     ajuste_config: 'Cambio en Ajustes',
     pin_fallido: 'PIN de vendedor incorrecto',
     cierre_caja: 'Cierre de caja',

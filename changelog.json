@@ -1,6 +1,13 @@
 {
   "novedades": [
     {
+      "id": "v3-10-1-redondeo",
+      "version": "3.10.1",
+      "fecha": "2026-12-16",
+      "titulo": "Lapicito para cambiar precios y Redondear el total",
+      "detalle": "En el punto de venta vuelve el lapicito chiquito en cada producto del carrito: tocás, escribís el precio o elegís un redondeo rápido, y se ve el precio real tachado. Nuevo botón \"Redondear\" al lado del TOTAL: escribís a cuánto querés cobrar (o tocás una sugerencia) y aparece la línea \"Redondeo\" en el carrito, el ticket y el historial. No cambia el stock ni el precio del producto. Un redondeo de más del 10% pide permiso de descuentos. Arreglo: la factura electrónica ahora sale siempre por el total cobrado (incluye descuentos, redondeo y recargo); antes ignoraba el descuento general."
+    },
+    {
       "id": "v3-10-fotos-celular",
       "version": "3.10",
       "fecha": "2026-12-15",

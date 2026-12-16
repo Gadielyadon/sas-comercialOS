@@ -40,6 +40,7 @@ function initSalesSchema() {
     `ALTER TABLE sales ADD COLUMN discount_pct   REAL    DEFAULT 0`,
     `ALTER TABLE sales ADD COLUMN discount_fixed REAL    DEFAULT 0`,
     `ALTER TABLE sales ADD COLUMN recargo_pct    REAL    DEFAULT 0`,
+    `ALTER TABLE sales ADD COLUMN redondeo       REAL    DEFAULT 0`,
     `ALTER TABLE sales ADD COLUMN cliente_id     INTEGER DEFAULT 1`,
     `ALTER TABLE sales ADD COLUMN sucursal_id    INTEGER DEFAULT 1`,
     `ALTER TABLE sales ADD COLUMN status         TEXT    DEFAULT 'completada'`,
@@ -228,6 +229,7 @@ function createSale({
   discount_pct,
   discount_fixed,
   recargo_pct,
+  redondeo,
   cliente_id,
   es_cuenta_corriente,
   sucursal_id,
@@ -323,6 +325,8 @@ function createSale({
     );
 
     const sale_id = Number(saleRes.lastInsertRowid);
+    // Redondeo del total que eligió el cajero (negativo = cobró menos; positivo = cobró más)
+    if (toNumber(redondeo, 0) !== 0) run('UPDATE sales SET redondeo = ? WHERE id = ?', [toNumber(redondeo, 0), sale_id]);
 
     for (const it of items) {
       const sku = String(it?.sku || '').trim();

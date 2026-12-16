@@ -33,7 +33,13 @@ exports.create = async (req, res) => {
     if (discount_pct   > 0) descuento = subtotal * (Math.min(Number(discount_pct), 100) / 100);
     if (discount_fixed > 0) descuento = Math.min(Number(discount_fixed), subtotal);
     const base  = Math.max(0, subtotal - descuento);
-    const total = base * (1 + (Number(recargo_pct) || 0) / 100);
+    // Redondeo opcional del total (el cajero elige a cuánto cobrar). Se aplica antes del recargo.
+    let redondeo = Math.round((Number(req.body.redondeo) || 0) * 100) / 100;
+    if (!isFinite(redondeo) || base + redondeo < 0) redondeo = 0;
+    if (redondeo !== 0 && Math.abs(redondeo) > Math.max(base * 0.10, 100) && !tieneAccion(req.session?.user, 'dar_descuentos')) {
+      return res.status(403).json({ error: 'Ese redondeo es muy grande (más del 10%). Para eso necesitás permiso de descuentos — pedíselo a un administrador.' });
+    }
+    const total = (base + redondeo) * (1 + (Number(recargo_pct) || 0) / 100);
 
     const result = salesService.createSale({
       total:                parseFloat(total.toFixed(2)),
@@ -43,6 +49,7 @@ exports.create = async (req, res) => {
       discount_pct:         Number(discount_pct)   || 0,
       discount_fixed:       Number(discount_fixed) || 0,
       recargo_pct:          Number(recargo_pct)    || 0,
+      redondeo,
       cliente_id:           cliente_id ? Number(cliente_id) : 1,
       es_cuenta_corriente:  es_cuenta_corriente ? 1 : 0,
       monto_mixto2:         monto_mixto2 != null ? Number(monto_mixto2) : null,
@@ -58,6 +65,18 @@ exports.create = async (req, res) => {
       offline:              offline ? 1 : 0,
       items
     });
+
+    // Auditoría del redondeo del total
+    if (redondeo !== 0 && !result.duplicada) {
+      try {
+        const sid = result?.sale_id || result?.id || result?.sale?.id;
+        require('../services/auditoria.service').registrar({
+          tipo: 'redondeo', usuario: req.session?.user?.username || null, sucursal_id,
+          detalle: `Venta #${sid} · total $${base.toLocaleString('es-AR')} redondeado a $${(base + redondeo).toLocaleString('es-AR')} (${redondeo > 0 ? '+' : ''}${redondeo.toLocaleString('es-AR')})`,
+          entidad: `venta_${sid}`,
+        });
+      } catch (_) {}
+    }
 
     // Venta que viene de un pedido de cliente (distribución): el pedido queda "entregado"
     // y enlazado a esta venta. Si algo falla acá, la venta ya está guardada igual.
