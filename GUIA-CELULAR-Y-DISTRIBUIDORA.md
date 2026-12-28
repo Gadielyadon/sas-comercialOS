@@ -247,3 +247,38 @@ Después se abre el Punto de Venta con el carrito cargado (a los precios del pre
 - **Deshacer**: vuelve la foto que había antes, o deja el producto sin foto si no tenía.
 
 **Cambio de seguridad que viene con esta versión:** crear, editar o borrar productos ahora exige el permiso **Inventario** también en el servidor (antes un usuario sin Inventario podía hacerlo llamando directo al sistema, aunque no viera la pantalla). Los que ya tienen Inventario y el administrador siguen igual.
+
+
+## 9. Cobro del abono y Central AxSoft (v3.11)
+
+**Qué es:** cada comercio ve su abono en **Mi plan AxSoft** y le llegan avisos al celular. Vos ves y confirmás todos los pagos desde la **Central AxSoft**, en tu celular. Solo transferencia: sin tarjeta y sin comisiones.
+
+### Una sola vez: activar tu Central
+1. Entrá a **TU sistema** (no al de un cliente): `https://TU-SISTEMA/admin/sistema` con la clave maestra.
+2. En **Abono AxSoft**, tocá *"Este es mi sistema: usarlo como Central AxSoft"* y después **Abrir la Central**.
+3. En la pestaña **Datos de cobro**, cargá alias, CVU/CBU, titular y banco. Es lo que ven tus clientes.
+4. En el celular, abrí `https://TU-SISTEMA/central`, agregala a la pantalla de inicio (iPhone: Compartir → Agregar a inicio; Android: menú → Instalar app) y tocá la **campanita** para recibir un aviso cada vez que un cliente diga que pagó.
+
+### Por cada cliente
+1. En la Central, **+ Nuevo cliente**: nombre, dirección de su sistema, abono y primer vencimiento.
+2. Te muestra un **código de conexión** (empieza con `AXC1.`). Copialo.
+3. Entrá a `https://CLIENTE/admin/sistema` con la clave maestra. En **Abono AxSoft**, pegá el código y tocá **Conectar**. Listo: no se toca el `.env`.
+   - Si perdés el código: en la ficha del cliente, **Nuevo código** (el anterior deja de andar).
+
+### Lo que pasa después, solo
+- **El día de pago lo elige el cliente**, una sola vez, en Mi plan (del 1 al 28). Después solo vos lo cambiás, desde su ficha en la Central.
+- **El monto tiene centavos de código**: el cliente 7 transfiere $25.000,07. Así sabés de quién es cada transferencia.
+- **Notificaciones al celular del dueño:** 3 días antes, el día del vencimiento, al día siguiente y a los 3 días de vencido. Se mandan entre las 9 y las 21 y nunca se repiten.
+  - Al entrar a la app desde el celular, le aparece un cartel **"Activá las notificaciones"**.
+  - **iPhone:** solo funciona con el sistema agregado a la pantalla de inicio (iOS 16.4 o más nuevo).
+- **Franja de respaldo:** arriba de las pantallas, solo para el administrador (nunca en Ventas). Roja y fija si está vencido.
+- **Nunca se bloquea la caja.**
+
+### Cuando un cliente paga
+- Toca **Ya transferí** (el comprobante es opcional). Te llega la notificación y queda en **Para revisar**.
+- Fijate que la plata haya entrado y tocá **Confirmar pago**: el vencimiento pasa al mes siguiente y se le van los avisos.
+- Si te paga sin avisar: en su ficha, **Registrar pago**.
+
+### Probar
+- En el `/admin/sistema` de un cliente: **Probar conexión**.
+- En Mi plan: **Mandar una de prueba** (llega al celular).

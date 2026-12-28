@@ -57,15 +57,24 @@ function render(req, res, extra = {}) {
   let empresa = '';
   try { empresa = require('../services/config.service').getValue('empresa_nombre') || ''; } catch (_) {}
   res.set('Cache-Control', 'no-store');
+  let cobro = { esCentral: false, conectado: false };
+  try {
+    const cs = require('../services/cobro.service');
+    const cx = cs.conexion(), e = cs.estadoGuardado();
+    cobro = { esCentral: cs.esCentral(), conectado: !!cx, central: cx ? cx.u : '',
+      ultimo: e && e.sincronizado ? new Date(e.sincronizado).toLocaleString('es-AR', { timeZone: 'America/Argentina/Buenos_Aires' }) : '' };
+  } catch (_) {}
   res.render('pages/admin_sistema', {
+    cobro,
     estado: modulos.getEstado(), MODULOS: modulos.MODULOS, TIPOS: modulos.TIPOS, empresa,
-    autorizado: false, hayClave: hayClave(), error: null, ...extra,
+    autorizado: false, hayClave: hayClave(), error: null, volver: req.query?.volver === 'central' || req.body?.volver === 'central' ? 'central' : '', ...extra,
   });
 }
 
 router.get('/admin/sistema', (req, res) => {
   if (autorizado(req)) {
     if (req.session) req.session.axsoftMaestro = true;
+    if (req.query.volver === 'central') return res.redirect('/central');
     return render(req, res, { autorizado: true });
   }
   render(req, res);
@@ -80,7 +89,8 @@ router.post('/admin/sistema/entrar', (req, res) => {
   }
   _intentos.delete(ip);
   req.session.axsoftMaestro = true;
-  req.session.save(() => res.redirect('/admin/sistema'));
+  const volver = req.body?.volver === 'central' ? '/central' : '/admin/sistema';
+  req.session.save(() => res.redirect(volver));
 });
 
 router.post('/admin/sistema/salir', (req, res) => {
@@ -105,6 +115,26 @@ router.post('/admin/sistema/guardar', (req, res) => {
   } catch (e) {
     res.status(500).json({ ok: false, error: e.message });
   }
+});
+
+// Abono AxSoft: Central y conexión de este sistema
+router.post('/admin/sistema/cobro', async (req, res) => {
+  if (!(req.session && req.session.axsoftMaestro)) return res.status(401).json({ ok: false, error: 'Tu sesión del panel venció. Recargá e ingresá la clave.' });
+  const cs = require('../services/cobro.service');
+  try {
+    const acc = req.body?.accion;
+    if (acc === 'central_on') { cs.activarCentral(true); return res.json({ ok: true, mensaje: 'Listo: este sistema es la Central AxSoft' }); }
+    if (acc === 'central_off') { cs.activarCentral(false); return res.json({ ok: true, mensaje: 'Central desactivada' }); }
+    if (acc === 'conectar') {
+      cs.conectar(req.body?.codigo);
+      try { const e = await cs.sincronizar(); return res.json({ ok: true, mensaje: 'Conectado: ' + (e.nombre || 'cliente') }); }
+      catch (e) { cs.desconectar(); return res.status(400).json({ ok: false, error: 'El código parece bien pero la Central no respondió: ' + e.message }); }
+    }
+    if (acc === 'desconectar') { cs.desconectar(); return res.json({ ok: true, mensaje: 'Desconectado' }); }
+    if (acc === 'probar') { const e = await cs.sincronizar(); return res.json({ ok: true, mensaje: `Conexión OK · ${e.nombre} · vence ${e.vence}` }); }
+    if (acc === 'avisos') { const r = await cs.tareaAvisos({ forzarHora: true }); return res.json({ ok: true, mensaje: r.enviada ? `Aviso enviado (${r.enviada}) a ${r.enviadas} celular(es)` : r.sin_celulares ? 'Todavía ningún celular activó las notificaciones' : r.nada ? 'Hoy no corresponde ningún aviso' : (r.error || r.omitido || 'Listo'), detalle: r }); }
+    res.status(400).json({ ok: false, error: 'Acción desconocida' });
+  } catch (e) { res.status(e.status && e.status < 500 ? 400 : 500).json({ ok: false, error: e.message }); }
 });
 
 module.exports = router;

@@ -6,17 +6,19 @@ const test   = require('node:test');
 const assert = require('node:assert/strict');
 const bcrypt = require('bcrypt');
 const { iniciarServidor } = require('./helpers');
-const { ajustarItemsAlTotal, calcularImportes } = require('../src/services/afip.service');
+let ajustarItemsAlTotal, calcularImportes;
 
 let api, cerrar;
 test.before(async () => {
   ({ api, cerrar } = await iniciarServidor());
+  process.env.DB_PATH = api.db.name;   // la base temporal, nunca la real
+  ({ ajustarItemsAlTotal, calcularImportes } = require('../src/services/afip.service'));
   api.db.prepare(`INSERT INTO products (sku, name, price, stock, sucursal_id) VALUES ('R1','Queso',1287.5,50,1)`).run();
   api.db.prepare(`INSERT OR REPLACE INTO existencias (sku, sucursal_id, stock) VALUES ('R1',1,50)`).run();
   api.db.prepare(`INSERT INTO users (username, password, nombre, role, permisos, acciones) VALUES ('caja1', ?, 'Caja', 'empleado', '["ventas","caja"]', '[]')`)
     .run(bcrypt.hashSync('empleado123', 4));
 });
-test.after(async () => { await cerrar(); });
+test.after(async () => { await cerrar(); setTimeout(() => process.exit(0), 200).unref(); });
 
 const venta = (extra) => ({ payment_method: 'Efectivo', items: [{ sku: 'R1', name: 'Queso', price: 1287.5, qty: 2 }], ...extra });
 const fila = id => api.db.prepare('SELECT total, redondeo FROM sales WHERE id = ?').get(id);

@@ -1,3 +1,4 @@
+<% if (typeof user !== 'undefined' && user && ['admin','administrador'].includes(String(user.role || '').toLowerCase())) { %><script data-silencio="/ventas,/movil/vender" src="/js/avisos-axsoft.js?v=<%= typeof assetVersion !== 'undefined' ? assetVersion : '1' %>" defer></script><% } %>
 <script>
 // Modo sin internet: el mismo Service Worker del resto del sistema
 (function () {

@@ -1,6 +1,20 @@
 {
   "novedades": [
     {
+      "id": "v3-12-mi-plan-celular",
+      "version": "3.12",
+      "fecha": "2026-12-28",
+      "titulo": "Instalá el sistema en tu celular",
+      "detalle": "Al entrar desde el celular, el administrador puede instalar el sistema como aplicación y activar las notificaciones. En \"Mi plan\" elegís pagar el 5, 10, 15 o 20, y te avisamos cuando se acerca el vencimiento y cuando confirmamos tu pago. Los cajeros no ven nada de esto."
+    },
+    {
+      "id": "v3-11-abono-central",
+      "version": "3.11",
+      "fecha": "2026-12-27",
+      "titulo": "Mi plan AxSoft y avisos al celular",
+      "detalle": "Nueva sección \"Mi plan AxSoft\" (solo para el administrador): ves tu abono, el próximo vencimiento y los datos para pagar por transferencia, con botón Copiar. La primera vez elegís qué día del mes te queda mejor pagar. Cuando transferís, tocás \"Ya transferí\" (el comprobante es opcional). Activá las notificaciones y te avisamos en el celular antes de que venza. El punto de venta no cambia y los cajeros no ven nada de esto."
+    },
+    {
       "id": "v3-10-1-redondeo",
       "version": "3.10.1",
       "fecha": "2026-12-16",

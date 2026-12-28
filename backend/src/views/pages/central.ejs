@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1B4FD8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Central AxSoft">
+<link rel="manifest" href="/central/manifest.json">
+<link rel="apple-touch-icon" href="/img/axsoft-icon.png">
+<title>Central AxSoft</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root { --az: #1B4FD8; --vd: #0F6E56; --ok: #12A36D; --tx: #0F1B33; --gr: #4A5672; --ln: #E2E8F2; --bg: #E9EEF5; --cd: #fff; }
+  html, body { margin: 0; background: var(--bg); color: var(--tx); font-family: 'Plus Jakarta Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  .top { position: sticky; top: 0; z-index: 20; background: linear-gradient(90deg, var(--az), var(--vd)); color: #fff; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; display: flex; align-items: center; gap: 10px; }
+  .top img { width: 34px; height: 34px; border-radius: 9px; }
+  .top h1 { font-size: 18px; margin: 0; flex: 1; font-weight: 800; }
+  .top h1 small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+  .ib { width: 42px; height: 42px; border-radius: 12px; border: none; background: rgba(255,255,255,.16); color: #fff; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .ib.on { background: #fff; color: var(--az); }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 14px 14px 100px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { background: var(--cd); border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(15,27,51,.08); }
+  .kpi small { display: block; font-size: 11.5px; font-weight: 800; color: var(--gr); letter-spacing: .4px; }
+  .kpi b { display: block; font-size: 24px; font-weight: 800; margin-top: 2px; }
+  .kpi span { font-size: 12.5px; color: var(--gr); }
+  .tabs { display: flex; gap: 6px; background: #DCE3EE; padding: 4px; border-radius: 14px; margin: 14px 0 12px; }
+  .tabs button { flex: 1; height: 42px; border: none; border-radius: 10px; background: transparent; font-weight: 800; font-size: 14.5px; color: var(--gr); cursor: pointer; position: relative; }
+  .tabs button.on { background: var(--cd); color: var(--az); box-shadow: 0 1px 3px rgba(15,27,51,.12); }
+  .tabs .bd { display: inline-block; min-width: 20px; height: 20px; border-radius: 99px; background: #C62828; color: #fff; font-size: 12px; line-height: 20px; margin-left: 6px; padding: 0 6px; }
+  .lista { display: flex; flex-direction: column; gap: 8px; }
+  .fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--cd); border: 1.5px solid var(--ln); cursor: pointer; text-align: left; width: 100%; }
+  .fila:active { transform: scale(.99); }
+  .av { width: 42px; height: 42px; border-radius: 12px; background: #EAF0FF; color: var(--az); font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .fila .i { flex: 1; min-width: 0; }
+  .fila .n { font-weight: 800; font-size: 15.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila .d { font-size: 12.5px; color: var(--gr); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fila .m { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip { display: inline-block; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; white-space: nowrap; }
+  .c-al_dia { background: #E6F6EF; color: #0F7A55; } .c-por_vencer, .c-vence_hoy { background: #FFF4E0; color: #9A5B00; }
+  .c-vencido { background: #FDECEC; color: #C62828; } .c-informado { background: #EEF3FF; color: var(--az); } .c-inactivo { background: #EEF1F5; color: #64748B; }
+  .vacio { text-align: center; color: var(--gr); padding: 30px 10px; font-weight: 600; }
+  .card { background: var(--cd); border-radius: 16px; padding: 16px; box-shadow: 0 1px 3px rgba(15,27,51,.08); }
+  .rev { display: flex; flex-direction: column; gap: 10px; }
+  .rev .img { border-radius: 12px; background: #F3F6FB; border: 1px solid var(--ln); display: flex; align-items: center; justify-content: center; min-height: 90px; overflow: hidden; }
+  .rev .img img { max-width: 100%; max-height: 360px; display: block; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .b { height: 48px; padding: 0 16px; border-radius: 13px; border: none; font-weight: 800; font-size: 15px; cursor: pointer; }
+  .b.ok { background: var(--ok); color: #fff; flex: 2; } .b.no { background: #fff; color: #C62828; border: 1.5px solid #F3A9A9; flex: 1; }
+  .b.az { background: var(--az); color: #fff; } .b.sec { background: #fff; color: var(--az); border: 1.5px solid #C9D8FF; } .b.gris { background: #fff; color: var(--gr); border: 1.5px solid var(--ln); }
+  .b:disabled { opacity: .55; }
+  label.f { display: block; font-size: 12.5px; font-weight: 800; color: var(--gr); margin: 12px 0 5px; letter-spacing: .3px; }
+  .in { width: 100%; height: 48px; border-radius: 12px; border: 1.5px solid #D3DBE8; padding: 0 12px; font-size: 16px; background: #fff; }
+  textarea.in { height: 80px; padding: 10px 12px; }
+  .fab { position: fixed; right: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); height: 56px; padding: 0 20px; border-radius: 18px; border: none; background: var(--ok); color: #fff; font-weight: 800; font-size: 16px; box-shadow: 0 12px 28px rgba(18,163,109,.35); cursor: pointer; z-index: 30; }
+  .hoja { position: fixed; inset: 0; z-index: 50; background: rgba(15,27,51,.5); display: none; align-items: flex-end; justify-content: center; }
+  .hoja.open { display: flex; }
+  .hoja .c { width: 100%; max-width: 560px; max-height: 92vh; overflow: auto; background: var(--bg); border-radius: 22px 22px 0 0; padding: 18px 16px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  @media (min-width: 700px) { .hoja { align-items: center; } .hoja .c { border-radius: 22px; } }
+  .hoja h2 { margin: 0 0 4px; font-size: 20px; }
+  .cod { font-family: ui-monospace, Menlo, monospace; font-size: 13px; word-break: break-all; background: #fff; border: 1.5px dashed #9DB7FF; border-radius: 12px; padding: 12px; margin-top: 10px; user-select: all; }
+  .nota { font-size: 13px; color: var(--gr); margin-top: 8px; line-height: 1.45; }
+  .hist div { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid var(--ln); font-size: 14px; }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 90px; background: #0F1B33; color: #fff; padding: 12px 16px; border-radius: 12px; font-weight: 700; font-size: 14px; z-index: 90; display: none; max-width: calc(100% - 30px); }
+  .toast.err { background: #B91C1C; }
+  .dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: 1fr 1fr; } .kpi b { font-size: 21px; } .fila .m { display: none; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="/img/axsoft-icon.png" alt="">
+  <h1>Central AxSoft<small id="tHoy"></small></h1>
+  <button class="ib" id="bPush" title="Notificaciones en este celular" aria-label="Notificaciones en este celular">🔔</button>
+  <a class="ib" href="/admin/sistema" title="Panel del sistema" aria-label="Panel del sistema">⚙️</a>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+  <div class="tabs" role="tablist">
+    <button class="on" data-t="clientes">Clientes</button>
+    <button data-t="revisar">Para revisar<span class="bd" id="bdRev" hidden></span></button>
+    <button data-t="datos">Datos de cobro</button>
+  </div>
+  <section id="tClientes"><div class="lista" id="lClientes"></div></section>
+  <section id="tRevisar" hidden><div class="lista" id="lRevisar"></div></section>
+  <section id="tDatos" hidden>
+    <div class="card">
+      <div style="font-weight:800;font-size:17px">Dónde te transfieren</div>
+      <div class="nota" style="margin-top:2px">Esto es lo que ven tus clientes en "Mi plan". Solo transferencia: sin tarjeta, sin comisiones.</div>
+      <label class="f" for="dAlias">ALIAS</label><input class="in" id="dAlias" placeholder="tu.alias.mp">
+      <label class="f" for="dCvu">CVU / CBU</label><input class="in" id="dCvu" inputmode="numeric" placeholder="22 números">
+      <label class="f" for="dTitular">TITULAR</label><input class="in" id="dTitular" placeholder="Nombre y CUIT">
+      <label class="f" for="dBanco">BANCO O BILLETERA</label><input class="in" id="dBanco" placeholder="Ej: Mercado Pago">
+      <label class="f" for="dUrl">DIRECCIÓN DE ESTA CENTRAL</label><input class="in" id="dUrl" placeholder="https://…">
+      <div class="nota">Es la que va dentro del código de conexión. Normalmente no hace falta tocarla.</div>
+      <button class="b az" id="dGuardar" style="width:100%;margin-top:14px">Guardar</button>
+    </div>
+  </section>
+</div>
+<button class="fab" id="bNuevo">+ Nuevo cliente</button>
+
+<div class="hoja" id="hoja"><div class="c" id="hojaC"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>window.AX_AVISOS_ROL = 'central';</script>
+<script src="/js/avisos-axsoft.js"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pesos = n => '$' + Number(n || 0).toLocaleString('es-AR', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+  const fc = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}` : ''; };
+  const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  let D = null, tab = 'clientes';
+
+  async function api(url, opts) {
+    const r = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json', Accept: 'application/json' } }, opts || {}));
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { location.href = '/admin/sistema?volver=central'; throw new Error('Sesión vencida'); }
+    if (!r.ok || d.ok === false) throw new Error(d.error || 'No se pudo completar');
+    return d;
+  }
+  function toast(t, err) { const e = $('toast'); e.textContent = t; e.className = 'toast' + (err ? ' err' : ''); e.style.display = 'block'; clearTimeout(e._t); e._t = setTimeout(() => e.style.display = 'none', 2800); }
+  function hace(s) {
+    if (!s) return 'nunca se conectó';
+    const ms = Date.now() - Date.parse(String(s).replace(' ', 'T') + '-03:00');
+    if (!isFinite(ms)) return s;
+    const m = Math.round(ms / 60000);
+    return m < 2 ? 'conectado recién' : m < 60 ? `conectado hace ${m} min` : m < 1440 ? `conectado hace ${Math.round(m / 60)} h` : `sin conectar hace ${Math.round(m / 1440)} días`;
+  }
+  function chip(c) {
+    if (!c.activo) return '<span class="chip c-inactivo">Pausado</span>';
+    const t = c.estado === 'informado' ? 'Para revisar' : c.estado === 'al_dia' ? 'Al día' : c.estado === 'vence_hoy' ? 'Vence hoy'
+      : c.estado === 'por_vencer' ? `Vence en ${c.dias} d` : `Vencido hace ${-c.dias} d`;
+    return `<span class="chip c-${c.estado}">${t}</span>`;
+  }
+
+  async function cargar() {
+    D = await api('/central/api/todo');
+    const R = D.resumen;
+    $('tHoy').textContent = `${R.clientes} clientes · ${pesos(R.mensual)} por mes`;
+    $('kpis').innerHTML = `
+      <div class="kpi"><small>COBRADO ESTE MES</small><b style="color:#0F7A55">${pesos(R.cobrado_mes)}</b><span>${R.pagos_mes} pago${R.pagos_mes === 1 ? '' : 's'}</span></div>
+      <div class="kpi"><small>PARA REVISAR</small><b style="color:#1B4FD8">${R.para_revisar}</b><span>avisos de pago</span></div>
+      <div class="kpi"><small>POR VENCER</small><b style="color:#9A5B00">${pesos(R.por_vencer.monto)}</b><span>${R.por_vencer.n} cliente${R.por_vencer.n === 1 ? '' : 's'}</span></div>
+      <div class="kpi"><small>VENCIDOS</small><b style="color:#C62828">${pesos(R.vencidos.monto)}</b><span>${R.vencidos.n} cliente${R.vencidos.n === 1 ? '' : 's'}</span></div>`;
+    const bd = $('bdRev'); bd.hidden = !D.pendientes.length; bd.textContent = D.pendientes.length;
+    $('bPush').classList.toggle('on', D.celulares > 0 && window.Notification && Notification.permission === 'granted');
+    pintarClientes(); pintarRevisar(); pintarDatos();
+  }
+
+  function pintarClientes() {
+    const orden = { informado: 0, vencido: 1, vence_hoy: 2, por_vencer: 3, al_dia: 4 };
+    const cs = D.clientes.slice().sort((a, b) => (b.activo - a.activo) || (orden[a.estado] - orden[b.estado]) || a.nombre.localeCompare(b.nombre));
+    $('lClientes').innerHTML = cs.length ? cs.map(c => `
+      <button class="fila" data-id="${c.id}"><div class="av">${esc(ini(c.nombre))}</div>
+        <div class="i"><div class="n">${esc(c.nombre)}</div><div class="d">Vence ${fc(c.vence)} · día ${c.dia_pago}${c.dia_fijado ? '' : ' (sin elegir)'} · ${esc(hace(c.ultimo_sync))}${c.version ? ' · v' + esc(c.version) : ''}</div></div>
+        <div class="m">${pesos(c.monto_exacto)}</div>${chip(c)}</button>`).join('')
+      : '<div class="vacio">Todavía no cargaste clientes. Tocá "+ Nuevo cliente".</div>';
+  }
+  function pintarRevisar() {
+    $('lRevisar').innerHTML = D.pendientes.length ? D.pendientes.map(p => {
+      const c = D.clientes.find(x => x.id === p.cliente_id) || {};
+      return `<div class="card rev"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center">
+          <div><div style="font-weight:800;font-size:16px">${esc(p.nombre)}</div><div class="nota" style="margin:0">Avisó el ${esc(String(p.created_at).slice(8, 10) + '/' + String(p.created_at).slice(5, 7))} a las ${esc(String(p.created_at).slice(11, 16))}</div></div>
+          <b style="font-size:18px">${pesos(c.monto_exacto)}</b></div>
+        ${p.con_comprobante ? `<div class="img" data-comp="${p.id}">Cargando comprobante…</div>` : '<div class="nota" style="margin:0">Sin comprobante: fijate en tu cuenta que haya entrado <b>' + pesos(c.monto_exacto) + '</b> (' + ((c.centavos || 0) === 1 ? 'el centavo de más es' : 'los ' + (c.centavos || 0) + ' centavos son') + ' de este cliente).</div>'}
+        ${p.nota ? `<div class="nota" style="margin:0">Nota: ${esc(p.nota)}</div>` : ''}
+        <div class="btns"><button class="b no" data-rech="${p.id}" data-cli="${p.cliente_id}">Rechazar</button><button class="b ok" data-conf="${p.id}" data-cli="${p.cliente_id}">Confirmar pago</button></div>
+      </div>`;
+    }).join('') : '<div class="vacio">No hay avisos de pago para revisar. 👌</div>';
+    document.querySelectorAll('[data-comp]').forEach(async el => {
+      try {
+        const r = await fetch(`/central/api/informes/${el.dataset.comp}/comprobante`);
+        const t = r.headers.get('content-type') || '', b = await r.blob(), u = URL.createObjectURL(b);
+        el.innerHTML = t.includes('pdf') ? `<a href="${u}" target="_blank" rel="noopener" class="b sec" style="display:inline-flex;align-items:center;margin:14px">📄 Ver comprobante (PDF)</a>` : `<img src="${u}" alt="Comprobante">`;
+      } catch (_) { el.textContent = 'No se pudo cargar el comprobante'; }
+    });
+  }
+  function pintarDatos() {
+    const d = D.datos || {};
+    $('dAlias').value = d.alias || ''; $('dCvu').value = d.cvu || ''; $('dTitular').value = d.titular || ''; $('dBanco').value = d.banco || ''; $('dUrl').value = d.url_central || '';
+  }
+
+  document.querySelector('.tabs').onclick = e => {
+    const b = e.target.closest('[data-t]'); if (!b) return; tab = b.dataset.t;
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
+    $('tClientes').hidden = tab !== 'clientes'; $('tRevisar').hidden = tab !== 'revisar'; $('tDatos').hidden = tab !== 'datos';
+    $('bNuevo').style.display = tab === 'clientes' ? '' : 'none';
+  };
+  $('lClientes').onclick = e => { const b = e.target.closest('[data-id]'); if (b) abrirCliente(Number(b.dataset.id)); };
+  $('lRevisar').onclick = async e => {
+    const c = e.target.closest('[data-conf]'), r = e.target.closest('[data-rech]');
+    if (c) { if (!confirm('¿Confirmás que entró la plata? El vencimiento pasa al mes siguiente.')) return; c.disabled = true;
+      try { await api(`/central/api/clientes/${c.dataset.cli}/confirmar`, { method: 'POST', body: JSON.stringify({ informe_id: Number(c.dataset.conf) }) }); toast('Pago confirmado'); cargar(); } catch (er) { toast(er.message, true); c.disabled = false; } }
+    if (r) { const nota = prompt('¿Por qué lo rechazás? (lo ves vos; opcional)') ; if (nota === null) return;
+      try { await api(`/central/api/informes/${r.dataset.rech}/rechazar`, { method: 'POST', body: JSON.stringify({ cliente_id: Number(r.dataset.cli), nota }) }); toast('Aviso rechazado'); cargar(); } catch (er) { toast(er.message, true); } }
+  };
+  $('dGuardar').onclick = async () => {
+    try { await api('/central/api/datos', { method: 'PUT', body: JSON.stringify({ alias: $('dAlias').value, cvu: $('dCvu').value, titular: $('dTitular').value, banco: $('dBanco').value, url_central: $('dUrl').value }) }); toast('Datos guardados'); cargar(); }
+    catch (e) { toast(e.message, true); }
+  };
+
+  function hoja(html) { $('hojaC').innerHTML = html; $('hoja').classList.add('open'); }
+  function cerrarHoja() { $('hoja').classList.remove('open'); }
+  $('hoja').onclick = e => { if (e.target.id === 'hoja' || e.target.closest('[data-cerrar]')) cerrarHoja(); };
+
+  function mostrarCodigo(nombre, codigo, url) {
+    hoja(`<h2>Código de conexión</h2><div class="nota" style="margin-top:0">Para <b>${esc(nombre)}</b>. Copialo y pegalo en su sistema:</div>
+      <div class="cod" id="cCod">${esc(codigo)}</div>
+      <button class="b az" id="cCopiar" style="width:100%;margin-top:10px">Copiar código</button>
+      <div class="nota">1. Entrá a <b>${esc(url ? url.replace(/\/+$/, '') : 'https://CLIENTE')}/admin/sistema</b> con tu clave maestra.<br>2. En <b>Abono AxSoft</b>, pegá el código y tocá <b>Conectar</b>.<br>Este código se muestra una sola vez. Si lo perdés, generás otro desde la ficha del cliente.</div>
+      ${url ? `<a class="b sec" style="display:flex;align-items:center;justify-content:center;margin-top:10px;text-decoration:none" href="${esc(url.replace(/\/+$/, ''))}/admin/sistema" target="_blank" rel="noopener">Abrir su panel del sistema</a>` : ''}
+      <button class="b gris" data-cerrar style="width:100%;margin-top:10px">Listo</button>`);
+    $('cCopiar').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(codigo) : Promise.reject()).then(() => toast('Código copiado')).catch(() => prompt('Copiá el código:', codigo));
+  }
+
+  $('bNuevo').onclick = () => {
+    const hoy = D.hoy, [y, m] = hoy.split('-').map(Number), sig = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-10`;
+    hoja(`<h2>Nuevo cliente</h2>
+      <label class="f" for="nNom">NOMBRE</label><input class="in" id="nNom" placeholder="Ej: Ferretería Ali-Jav">
+      <label class="f" for="nUrl">DIRECCIÓN DE SU SISTEMA</label><input class="in" id="nUrl" placeholder="https://alijav.comercialos.com" inputmode="url">
+      <div class="dos"><div><label class="f" for="nMonto">ABONO MENSUAL ($)</label><input class="in" id="nMonto" inputmode="decimal" placeholder="25000"></div>
+      <div><label class="f" for="nVence">PRIMER VENCIMIENTO</label><input class="in" id="nVence" type="date" value="${sig}"></div></div>
+      <div class="nota">El día de pago lo elige el cliente la primera vez que entra a "Mi plan" (y después solo vos lo podés cambiar).</div>
+      <div class="btns" style="margin-top:14px"><button class="b gris" data-cerrar style="flex:1">Cancelar</button><button class="b ok" id="nOk">Crear y ver código</button></div>`);
+    $('nOk').onclick = async () => {
+      const b = $('nOk'); b.disabled = true;
+      try {
+        const r = await api('/central/api/clientes', { method: 'POST', body: JSON.stringify({ nombre: $('nNom').value, url: $('nUrl').value, monto: Number(String($('nMonto').value).replace(/\./g, '').replace(',', '.')) || 0, vence: $('nVence').value }) });
+        await cargar(); mostrarCodigo(r.cliente.nombre, r.codigo, r.cliente.url);
+      } catch (e) { toast(e.message, true); b.disabled = false; }
+    };
+  };
+
+  async function abrirCliente(id) {
+    const c = D.clientes.find(x => x.id === id); if (!c) return;
+    hoja(`<div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><h2>${esc(c.nombre)}</h2><div class="nota" style="margin:0">${esc(c.empresa || '')} ${esc(hace(c.ultimo_sync))}${c.version ? ' · v' + esc(c.version) : ''}</div></div>${chip(c)}</div>
+      <div class="card" style="margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div><div class="nota" style="margin:0">Transfiere exacto</div><b style="font-size:22px">${pesos(c.monto_exacto)}</b></div>
+        <button class="b ok" id="eCobrar" style="flex:0 0 auto">Registrar pago</button></div>
+      <div class="dos"><div><label class="f" for="eMonto">ABONO ($)</label><input class="in" id="eMonto" inputmode="decimal" value="${c.monto}"></div>
+        <div><label class="f" for="eVence">VENCE</label><input class="in" id="eVence" type="date" value="${c.vence}"></div></div>
+      <div class="dos"><div><label class="f" for="eDia">DÍA DE PAGO</label><input class="in" id="eDia" type="number" min="1" max="28" value="${c.dia_pago}"></div>
+        <div><label class="f" for="eFij">¿LO ELIGIÓ EL CLIENTE?</label><select class="in" id="eFij"><option value="1" ${c.dia_fijado ? 'selected' : ''}>Sí, queda fijo</option><option value="0" ${c.dia_fijado ? '' : 'selected'}>No: que lo elija</option></select></div></div>
+      <label class="f" for="eNom">NOMBRE</label><input class="in" id="eNom" value="${esc(c.nombre)}">
+      <label class="f" for="eUrl">DIRECCIÓN DE SU SISTEMA</label><input class="in" id="eUrl" value="${esc(c.url)}" inputmode="url">
+      <label class="f" for="eNotas">NOTAS (solo vos)</label><textarea class="in" id="eNotas">${esc(c.notas)}</textarea>
+      <label class="f" for="eAct">ESTADO</label><select class="in" id="eAct"><option value="1" ${c.activo ? 'selected' : ''}>Activo</option><option value="0" ${c.activo ? '' : 'selected'}>Pausado (no recibe avisos)</option></select>
+      <button class="b az" id="eGuardar" style="width:100%;margin-top:14px">Guardar cambios</button>
+      <div class="btns" style="margin-top:10px">
+        ${c.url ? `<a class="b sec" style="flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none" href="${esc(c.url.replace(/\/+$/, ''))}/admin/sistema" target="_blank" rel="noopener">Su panel</a>` : ''}
+        <button class="b sec" id="eCodigo" style="flex:1">Nuevo código</button></div>
+      <div class="card hist" style="margin-top:12px"><b>Movimientos</b><div id="eHist" class="nota">Cargando…</div></div>
+      <button class="b gris" id="eBorrar" style="width:100%;margin-top:12px;color:#C62828">Borrar cliente</button>
+      <button class="b gris" data-cerrar style="width:100%;margin-top:8px">Cerrar</button>`);
+    api(`/central/api/clientes/${id}/historial`).then(r => {
+      $('eHist').innerHTML = r.movs.length ? r.movs.map(m => `<div><span>${m.tipo === 'pago' ? '✅ Pago' : m.estado === 'rechazado' ? '✖️ Aviso rechazado' : m.estado === 'pendiente' ? '⏳ Avisó que pagó' : '📨 Aviso confirmado'} · ${fc(m.periodo)}</span><span>${pesos(m.monto)} · ${esc(String(m.resuelto_at || m.created_at).slice(0, 10).split('-').reverse().join('/'))}</span></div>`).join('') : 'Sin movimientos todavía.';
+    }).catch(() => {});
+    $('eGuardar').onclick = async () => {
+      try {
+        await api(`/central/api/clientes/${id}`, { method: 'PUT', body: JSON.stringify({ nombre: $('eNom').value, url: $('eUrl').value, monto: Number(String($('eMonto').value).replace(',', '.')) || 0, vence: $('eVence').value, dia_pago: Number($('eDia').value), dia_fijado: $('eFij').value === '1', notas: $('eNotas').value, activo: $('eAct').value === '1' }) });
+        toast('Guardado'); cerrarHoja(); cargar();
+      } catch (e) { toast(e.message, true); }
+    };
+    $('eCobrar').onclick = async () => {
+      if (!confirm(`¿Registrar el pago de ${c.nombre} (${pesos(c.monto_exacto)})? El vencimiento pasa al mes siguiente.`)) return;
+      try { await api(`/central/api/clientes/${id}/confirmar`, { method: 'POST', body: '{}' }); toast('Pago registrado'); cerrarHoja(); cargar(); } catch (e) { toast(e.message, true); }
+    };
+    $('eCodigo').onclick = async () => {
+      if (!confirm('Se genera un código nuevo y el anterior deja de funcionar. Vas a tener que pegarlo de nuevo en su sistema. ¿Seguir?')) return;
+      try { const r = await api(`/central/api/clientes/${id}/codigo`, { method: 'POST', body: '{}' }); mostrarCodigo(c.nombre, r.codigo, c.url); } catch (e) { toast(e.message, true); }
+    };
+    $('eBorrar').onclick = async () => {
+      if (!confirm(`¿Borrar a ${c.nombre} y todo su historial de pagos? Si solo querés frenarlo, mejor ponelo en Pausado.`)) return;
+      try { await api(`/central/api/clientes/${id}`, { method: 'DELETE' }); toast('Cliente borrado'); cerrarHoja(); cargar(); } catch (e) { toast(e.message, true); }
+    };
+  }
+
+  $('bPush').onclick = async () => {
+    try {
+      if (Notification.permission === 'granted' && D.celulares > 0) {
+        const r = await api('/api/push/probar', { method: 'POST', body: JSON.stringify({ rol: 'central' }) });
+        return toast(r.enviadas ? 'Te mandé una notificación de prueba' : 'No llegó: volvé a tocar para activarlas', !r.enviadas);
+      }
+      await AxAvisos.activar('central'); toast('Listo: te aviso acá cuando un cliente diga que pagó'); cargar();
+    } catch (e) { toast(e.message, true); }
+  };
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  cargar().catch(e => toast(e.message, true));
+  setInterval(() => { if (!document.hidden && !$('hoja').classList.contains('open')) cargar().catch(() => {}); }, 60000);
+})();
+</script>
+</body>
+</html>

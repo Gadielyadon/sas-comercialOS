@@ -19,12 +19,12 @@ function puertoLibre() {
 
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
-async function iniciarServidor() {
+async function iniciarServidor(opts = {}) {
   const dbPath = path.join(os.tmpdir(), `axsoft-test-${Date.now()}-${Math.random().toString(36).slice(2)}.sqlite`);
   const port = await puertoLibre();
   const proc = spawn(process.execPath, ['src/app.js'], {
     cwd: BACKEND,
-    env: { ...process.env, DB_PATH: dbPath, PORT: String(port), SESSION_SECRET: 'test', NODE_ENV: 'development' },
+    env: { ...process.env, DB_PATH: dbPath, PORT: String(port), SESSION_SECRET: 'test', NODE_ENV: 'development', ...(opts.env || {}) },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let log = '';

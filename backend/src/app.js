@@ -202,7 +202,8 @@ app.use((req, res, next) => {
   const openPaths = ['/login', '/logout'];
   // La vidriera digital (catálogo público) y su panel oculto de activación
   // no requieren sesión — son para clientes finales y para vos por URL secreta.
-  if (openPaths.includes(req.path) || req.path === '/vidriera' || req.path.startsWith('/admin/vidriera') || req.path.startsWith('/admin/sistema') || req.path.startsWith('/img/p/') || req.path === '/img/login-foto') {
+  if (openPaths.includes(req.path) || req.path === '/vidriera' || req.path.startsWith('/admin/vidriera') || req.path.startsWith('/admin/sistema') || req.path.startsWith('/img/p/') || req.path === '/img/login-foto'
+      || req.path.startsWith('/api/central/') || req.path === '/central' || req.path.startsWith('/central/')) {
     return next();
   }
 
@@ -240,6 +241,8 @@ app.use((req, res, next) => {
 
 // ── Usuario "solo fotos": fuera de la pantalla de fotos no puede abrir ni llamar nada ──
 app.use(require('./middlewares/auth.middleware').bloqueoSoloFotos);
+// ── Suspendido desde la Central de cobros ──
+app.use(require('./middlewares/suspension.middleware'));
 
 
 // ── Init schemas ──────────────────────────────────────────────
@@ -443,6 +446,13 @@ try {
 
 // API
 const apiRoutes = require('./routes/api.routes');
+// Abono AxSoft: Mi plan, notificaciones al celular y Central AxSoft
+try {
+  app.use('/', require('./routes/cobro.routes'));
+  require('./services/cobro.service').iniciarTareas();
+  console.log('✅  Abono y notificaciones OK');
+} catch (e) { console.error('❌  Abono y notificaciones:', e.message); }
+
 app.use('/api', apiRoutes);
 
 // Proveedores

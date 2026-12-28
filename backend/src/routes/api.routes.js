@@ -631,6 +631,8 @@ router.get('/config', (req, res) => {
     rows.forEach(r => { if (esAdmin || !SECRETO.test(r.key)) cfg[r.key] = r.value; });
     // La foto de la pantalla de ingreso es pesada: no viaja acá (se ve en /img/login-foto)
     if ('login_foto' in cfg) { cfg.login_foto_tiene = cfg.login_foto ? '1' : ''; delete cfg.login_foto; }
+    // Claves internas de notificaciones y de la conexión con la Central AxSoft: nunca salen por acá
+    Object.keys(cfg).forEach(k => { if (/^(vapid_|cobro_)/.test(k)) delete cfg[k]; });
     res.json(cfg);
   } catch(e) { res.json({}); }
 });
@@ -650,6 +652,8 @@ router.put('/config', requireAdmin, (req, res) => {
     const cfg  = {};
     rows.forEach(r => { cfg[r.key] = r.value; });
     if ('login_foto' in cfg) { cfg.login_foto_tiene = cfg.login_foto ? '1' : ''; delete cfg.login_foto; }
+    // Claves internas de notificaciones y de la conexión con la Central AxSoft: nunca salen por acá
+    Object.keys(cfg).forEach(k => { if (/^(vapid_|cobro_)/.test(k)) delete cfg[k]; });
     res.json(cfg);
   } catch(e) { res.status(500).json({ error: e.message }); }
 });

@@ -1,0 +1,14 @@
+<%- include('../partials/head', { title }) %>
+<div class="app-wrapper">
+  <%- include('../partials/sidebar', { active: 'mi-plan', user }) %>
+  <div class="main-content">
+    <%- include('../partials/header', { module: 'Mi plan AxSoft', user }) %>
+    <main class="page-body" style="padding:18px 22px;">
+      <%- include('../partials/mi_plan_cuerpo') %>
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+<%- include('../partials/scripts') %>
+</body>
+</html>

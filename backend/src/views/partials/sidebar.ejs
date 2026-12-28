@@ -181,6 +181,11 @@
     <a href="/catalogo" data-kw="tienda online catalogo publico web" class="nav-item <%= (typeof active !== 'undefined' && active === 'catalogo') ? 'active' : '' %>">
       <i class="bi bi-shop"></i><span class="nav-text">Catálogo</span>
     </a>
+    <% if (typeof user !== 'undefined' && user && user.role === 'admin') { %>
+    <a href="/mi-plan" data-kw="abono plan pago axsoft vencimiento transferencia" class="nav-item <%= (typeof active !== 'undefined' && active === 'mi-plan') ? 'active' : '' %>">
+      <i class="bi bi-credit-card-2-front"></i><span class="nav-text">Mi plan AxSoft</span>
+    </a>
+    <% } %>
     <a href="/ajustes" data-kw="configuracion usuarios permisos empleados empresa medios de pago" class="nav-item <%= (typeof active !== 'undefined' && active === 'ajustes') ? 'active' : '' %>">
       <i class="bi bi-sliders"></i><span class="nav-text">Ajustes</span>
     </a>

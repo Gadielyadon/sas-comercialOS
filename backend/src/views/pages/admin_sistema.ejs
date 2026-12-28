@@ -65,6 +65,7 @@
   <% } else { %>
   <form method="POST" action="/admin/sistema/entrar" class="mod" style="flex-direction:column;align-items:stretch;gap:12px;padding:18px">
     <label style="font-size:13px;font-weight:800;color:var(--sub);text-transform:uppercase;letter-spacing:.5px">Clave maestra</label>
+    <% if (typeof volver !== 'undefined' && volver) { %><input type="hidden" name="volver" value="<%= volver %>"><% } %>
     <input type="password" name="clave" autofocus autocomplete="current-password" required
       style="height:50px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--text);padding:0 14px;font-size:17px;font-family:inherit">
     <% if (error) { %><div style="color:#f87171;font-weight:700;font-size:14px"><i class="bi bi-x-circle"></i> <%= error %></div><% } %>
@@ -110,6 +111,34 @@
   <div class="nota">
     Al elegir un tipo de negocio se prenden los módulos que corresponden. Después podés prender o apagar cada uno a mano
     (por ejemplo, un comercio que también reparte). Los datos del cliente no se borran al apagar un módulo: solo se oculta.
+  </div>
+
+  <h2>Abono AxSoft</h2>
+  <div class="mod" style="flex-direction:column;align-items:stretch;gap:12px;padding:16px">
+    <% if (cobro.esCentral) { %>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="mi" style="background:#1B4FD8"><i class="bi bi-broadcast"></i></div>
+        <div class="tx" style="flex:1;min-width:200px"><div class="mt">Este sistema es la Central AxSoft</div>
+          <div class="md">Desde acá cobrás a todos tus clientes y les generás el código de conexión.</div></div>
+        <a href="/central" style="background:#1B4FD8;color:#fff;padding:10px 16px;border-radius:10px;font-weight:800;text-decoration:none;font-size:14px"><i class="bi bi-box-arrow-up-right"></i> Abrir la Central</a>
+      </div>
+      <button type="button" class="cb-acc" data-acc="central_off" style="align-self:flex-start;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline">Dejar de usar este sistema como Central</button>
+    <% } else if (cobro.conectado) { %>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="mi" style="background:#0F6E56"><i class="bi bi-link-45deg"></i></div>
+        <div class="tx" style="flex:1;min-width:200px"><div class="mt">Conectado a la Central AxSoft</div>
+          <div class="md"><%= cobro.central %><% if (cobro.ultimo) { %> · última consulta <%= cobro.ultimo %><% } %></div></div>
+        <button type="button" class="cb-acc btn" data-acc="probar" style="padding:9px 14px;font-size:13px"><i class="bi bi-arrow-repeat"></i> Probar conexión</button>
+      </div>
+      <button type="button" class="cb-acc" data-acc="desconectar" style="align-self:flex-start;background:none;border:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;text-decoration:underline">Desconectar</button>
+    <% } else { %>
+      <div class="tx"><div class="mt">Conectar este sistema a la Central AxSoft</div>
+        <div class="md">Pegá el código que te da la Central al dar de alta este cliente (empieza con AXC1.).</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <input id="cbCodigo" placeholder="AXC1.…" autocomplete="off" spellcheck="false" style="flex:1;min-width:220px;height:44px;border-radius:10px;border:1.5px solid var(--line);padding:0 12px;font:inherit;font-size:14px;background:var(--card);color:var(--text)">
+        <button type="button" class="cb-acc btn" data-acc="conectar" style="padding:0 16px"><i class="bi bi-link-45deg"></i> Conectar</button>
+      </div>
+    <% } %>
   </div>
 
   <h2>Accesos</h2>
@@ -158,6 +187,22 @@
     tipo = coincide ? coincide[0] : 'personalizado';
     document.querySelectorAll('.tipo').forEach(x => x.classList.toggle('sel', x.dataset.tipo === tipo));
     pintarMods(); sucio();
+  }));
+
+  document.querySelectorAll('.cb-acc').forEach(b => b.addEventListener('click', async () => {
+    const acc = b.dataset.acc;
+    if (acc === 'central_off' && !confirm('¿Dejar de usar este sistema como Central? Los datos de tus clientes quedan guardados.')) return;
+    if (acc === 'desconectar' && !confirm('¿Desconectar este sistema de la Central? Dejará de recibir los avisos del abono.')) return;
+    if (acc === 'central_on' && !confirm('¿Usar ESTE sistema como Central AxSoft? Hacelo solo en tu propio sistema, no en el de un cliente.')) return;
+    b.disabled = true;
+    try {
+      const r = await fetch('/admin/sistema/cobro', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accion: acc, codigo: (document.getElementById('cbCodigo') || {}).value || '' }) });
+      const d = await r.json();
+      if (!r.ok || !d.ok) throw new Error(d.error || 'No se pudo');
+      toast(d.mensaje || 'Listo');
+      if (acc !== 'probar') setTimeout(() => location.reload(), 700);
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
   }));
 
   btn.addEventListener('click', async () => {

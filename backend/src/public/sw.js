@@ -6,7 +6,7 @@
      y las envía solo cuando vuelve la conexión.
    Para forzar que todos los equipos bajen una versión nueva: subir VERSION.
    ============================================================ */
-const VERSION   = 'v8';
+const VERSION   = 'v9';
 const C_STATIC  = `axsoft-static-${VERSION}`;
 const C_PAGES   = `axsoft-pages-${VERSION}`;
 const C_API     = `axsoft-api-${VERSION}`;
@@ -289,4 +289,31 @@ self.addEventListener('message', (event) => {
   if (d.type === 'WARM' && Array.isArray(d.urls)) event.waitUntil(calentar(d.urls));
   else if (d.type === 'ASSETS' && Array.isArray(d.urls)) event.waitUntil(calentarArchivos(d.urls));
   else if (d.type === 'CLEAR') event.waitUntil(limpiarDatosDeUsuario());
+});
+
+
+// ── Notificaciones al celular (abono AxSoft, Central) ──────────────────
+self.addEventListener('push', (event) => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (_) { d = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'AxSoft', {
+    body: d.body || '',
+    icon: '/img/axsoft-icon.png',
+    badge: '/img/axsoft-icon.png',
+    tag: d.tag || 'axsoft',
+    renotify: true,
+    data: { url: d.url || '/' },
+  }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const destino = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  event.waitUntil((async () => {
+    const ventanas = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const v of ventanas) {
+      if (v.url.startsWith(self.location.origin)) { try { await v.focus(); return v.navigate(destino); } catch (_) {} }
+    }
+    return self.clients.openWindow(destino);
+  })());
 });
